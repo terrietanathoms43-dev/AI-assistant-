@@ -3,8 +3,8 @@ import {createContext,useContext,useState,type ReactNode} from "react";
 import {messages as initialMessages, topics as initialTopics} from "@/lib/demo";
 import {validExcerpt,validTopic,validChatLabel,renameSelectedChat,removeSelectedEvidence,newImportRows} from "@/lib/intelligence";
 import {MAX_EXPORT_MESSAGES,type ExportMessage} from "@/lib/whatsapp-export";
-import type { Message, Topic, SelectedChat, AssistantThread } from "@/lib/types";
-type Workspace={assistantName:string;setAssistantName:(name:string)=>boolean;threads:AssistantThread[];activeThread:string;setActiveThread:(id:string)=>void;newThread:()=>void;deleteThread:(id:string)=>void;updateThread:(thread:AssistantThread)=>void;messages:Message[];topics:Topic[];selectedChats:SelectedChat[];importChat:(label:string,kind:SelectedChat["kind"],rows:ExportMessage[],consent:boolean,targetId?:string)=>{id:string;added:number;skipped:number}|null;addChat:(label:string,kind:SelectedChat["kind"],consent:boolean)=>string|null;renameChat:(id:string,label:string)=>boolean;removeChat:(id:string)=>void;addExcerpt:(text:string,consent:boolean,chatId?:string)=>boolean;clearExcerpts:()=>void;toggleTopic:(id:string)=>void;addTopic:(name:string,query:string)=>boolean;removeTopic:(id:string)=>void};
+import type { Message, Topic, SelectedChat, AssistantThread, ChatCategory } from "@/lib/types";
+type Workspace={assistantName:string;setAssistantName:(name:string)=>boolean;threads:AssistantThread[];activeThread:string;setActiveThread:(id:string)=>void;newThread:()=>void;deleteThread:(id:string)=>void;updateThread:(thread:AssistantThread)=>void;messages:Message[];topics:Topic[];selectedChats:SelectedChat[];importChat:(label:string,kind:SelectedChat["kind"],rows:ExportMessage[],consent:boolean,targetId?:string)=>{id:string;added:number;skipped:number}|null;addChat:(label:string,kind:SelectedChat["kind"],consent:boolean)=>string|null;renameChat:(id:string,label:string)=>boolean;setChatCategory:(id:string,category:ChatCategory)=>void;removeChat:(id:string)=>void;addExcerpt:(text:string,consent:boolean,chatId?:string)=>boolean;clearExcerpts:()=>void;toggleTopic:(id:string)=>void;addTopic:(name:string,query:string)=>boolean;removeTopic:(id:string)=>void};
 const Context=createContext<Workspace|null>(null);
 export function WorkspaceProvider({children}:{children:ReactNode}) {
  const [assistantName,setName]=useState("Bubbli");
@@ -27,6 +27,7 @@ export function WorkspaceProvider({children}:{children:ReactNode}) {
   setMessages(old=>[...old,...additions]);return {id,added:additions.length,skipped:rows.length-additions.length};
  }
  function renameChat(id:string,label:string){const chat=selectedChats.find(c=>c.id===id);if(!chat||!validChatLabel(label))return false;const next=label.trim();setSelectedChats(old=>old.map(c=>c.id===id?{...c,label:next}:c));setMessages(old=>renameSelectedChat(old,chat,next));return true;}
+ function setChatCategory(id:string,category:ChatCategory){setSelectedChats(old=>old.map(c=>c.id===id?{...c,category}:c));}
  function removeChat(id:string){resetThreads();setSelectedChats(old=>old.filter(c=>c.id!==id));setMessages(old=>removeSelectedEvidence(old,id));}
  function addExcerpt(text:string,consent:boolean,chatId?:string) {
   if(!validExcerpt(text,consent)) return false;
@@ -37,6 +38,6 @@ export function WorkspaceProvider({children}:{children:ReactNode}) {
   if(!validTopic(name,query)||topics.some(t=>t.name.toLowerCase()===name.trim().toLowerCase()))return false;
   setTopics(old=>[...old,{id:crypto.randomUUID(),name:name.trim(),query:query.trim(),following:true}]);return true;
  }
- return <Context.Provider value={{assistantName,setAssistantName:name=>{if(!name.trim()||name.trim().length>40)return false;setName(name.trim());return true;},threads,activeThread,setActiveThread,newThread,deleteThread,updateThread:thread=>setThreads(old=>old.map(t=>t.id===thread.id?thread:t)),messages,topics,selectedChats,addChat,importChat,renameChat,removeChat,addTopic,removeTopic:id=>setTopics(old=>old.filter(t=>t.id!==id)),addExcerpt,clearExcerpts:()=>{resetThreads();setSelectedChats([]);setMessages(old=>old.filter(m=>m.source==="demo"));},toggleTopic:id=>setTopics(old=>old.map(t=>t.id===id?{...t,following:!t.following}:t))}}>{children}</Context.Provider>;
+ return <Context.Provider value={{assistantName,setAssistantName:name=>{if(!name.trim()||name.trim().length>40)return false;setName(name.trim());return true;},threads,activeThread,setActiveThread,newThread,deleteThread,updateThread:thread=>setThreads(old=>old.map(t=>t.id===thread.id?thread:t)),messages,topics,selectedChats,addChat,importChat,renameChat,setChatCategory,removeChat,addTopic,removeTopic:id=>setTopics(old=>old.filter(t=>t.id!==id)),addExcerpt,clearExcerpts:()=>{resetThreads();setSelectedChats([]);setMessages(old=>old.filter(m=>m.source==="demo"));},toggleTopic:id=>setTopics(old=>old.map(t=>t.id===id?{...t,following:!t.following}:t))}}>{children}</Context.Provider>;
 }
 export function useWorkspace(){const context=useContext(Context);if(!context)throw new Error("WorkspaceProvider missing");return context;}
