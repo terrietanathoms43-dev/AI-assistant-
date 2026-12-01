@@ -6,7 +6,7 @@ import java.util.regex.Matcher;
 import java.util.ArrayList;
 import java.util.List;
 final class ExportRange {
- static final int LIMIT=128*1024, MAX=100;
+ static final int MAX=100;
  private static final String STAMP="(\\d{1,4})[/.-](\\d{1,2})[/.-](\\d{1,4}),?\\s+(\\d{1,2}):(\\d{2})(?::(\\d{2}))?(?:\\s*([AP]M))?";
  private static final Pattern TIME=Pattern.compile("^"+STAMP+"$",Pattern.CASE_INSENSITIVE);
  private static final Pattern ANDROID=Pattern.compile("^("+STAMP+")\\s+-\\s+(.+)$",Pattern.CASE_INSENSITIVE);
@@ -39,7 +39,7 @@ final class ExportRange {
   Result r=new Result();if(start.isAfter(end))return r;
   String stamp=null,body=null;
   for(String original:raw.split("\\r?\\n")){
-   String line=original.replaceFirst("^[\\uFEFF\\u200E\\u200F]+","").replace('\u202F',' ');
+   String line=original.replaceFirst("^[\\uFEFF\\u200E\\u200F]+","").replace('\u202F',' ').replace('\u00A0',' ');
    Matcher m=ANDROID.matcher(line);if(!m.matches())m=IOS.matcher(line);
    if(m.matches()){
     finish(r,stamp,body,order,start,end);stamp=null;body=null;

@@ -87,3 +87,6 @@ The browser intent fallback now goes to /download, not the repository. The downl
 
 ### WhatsApp handoff correction
 Opening a conversation is not an authorization or data transfer. Explain the supported explicit share step before launching WhatsApp, show a waiting status, and accept only a single explicitly shared text document through standard Android URI handoff. No private database access or additional permissions. Actual device handoff and web transfer remain unverified/incomplete.
+
+## Import reliability correction
+Native preview 0.1.1 broadens explicitly shared document MIME compatibility, accepts a bounded single-text ZIP or plain UTF-8 text, raises the native input cap to 2 MB, supports inline text, and permits range/date-format correction after receipt. No extra permissions or background collection. Added pure-Java reader checks including archive expansion limits. Native-to-browser transfer remains a separate unresolved feature. Build and on-device handoff must pass before claiming complete functionality.

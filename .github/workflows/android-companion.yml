@@ -26,9 +26,10 @@ jobs:
       - name: Check local signal boundaries
         run: |
           mkdir -p /tmp/contextbridge-test
-          javac -d /tmp/contextbridge-test android/app/src/main/java/com/contextbridge/companion/SignalSession.java android/tests/SignalSessionTest.java android/app/src/main/java/com/contextbridge/companion/ExportRange.java android/tests/ExportRangeTest.java
+          javac -d /tmp/contextbridge-test android/app/src/main/java/com/contextbridge/companion/SignalSession.java android/tests/SignalSessionTest.java android/app/src/main/java/com/contextbridge/companion/ExportRange.java android/tests/ExportRangeTest.java android/app/src/main/java/com/contextbridge/companion/SharedExport.java android/tests/SharedExportTest.java
           java -ea -cp /tmp/contextbridge-test com.contextbridge.companion.SignalSessionTest
           java -ea -cp /tmp/contextbridge-test com.contextbridge.companion.ExportRangeTest
+          java -ea -cp /tmp/contextbridge-test com.contextbridge.companion.SharedExportTest
       - name: Build companion APK
         working-directory: android
         run: gradle --no-daemon :app:assembleDebug :app:lintDebug

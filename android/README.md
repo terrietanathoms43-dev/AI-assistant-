@@ -32,3 +32,6 @@ Users can use the ContextBridge /download page instead of visiting Actions. A se
 
 ### Explicit share handoff
 Opening a WhatsApp chat does not deliver its history to another app. The import screen explains the supported share steps before launching WhatsApp and shows a waiting state until shared content is received. The receiver accepts a single text/plain content URI through EXTRA_STREAM or ClipData, including a single-file SEND_MULTIPLE intent; it rejects multiple files and non-content URIs. It does not request access to WhatsApp internal data. Verify with one fictional or consented redacted conversation on-device; selecting a conversation alone must not import anything.
+
+## Preview 0.1.1
+Explicit sharing now recognizes text/plain, ZIP and binary document labels. The app validates the content as UTF-8 text or an archive containing exactly one text entry. No archive extraction to disk; 2 MB input and expanded-text caps; 100 message preview cap. Inline text is supported in the requested import flow. The user may adjust date format and range after handoff. Clear errors distinguish missing, unreadable and unmatched history. No extra device permissions, networking, or automated retrieval. Device validation remains required.
