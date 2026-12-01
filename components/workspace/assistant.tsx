@@ -8,6 +8,7 @@ import type {AssistantThread} from "@/lib/types";
 import {useWorkspace} from "./provider";
 import {Evidence} from "./evidence";
 import {BubbleMascot} from "@/components/shell/brand-mark";
+import {CloudArt} from "./welcome-art";
 const desktopQuery="(min-width: 1024px)";
 function subscribeDesktop(onChange:()=>void){
  const media=window.matchMedia(desktopQuery);
@@ -48,9 +49,9 @@ export function Assistant(){
  const historyContent=<div className="flex min-h-0 flex-1 flex-col gap-2">
  <div className="flex items-center gap-2"><BubbleMascot className="size-9 shrink-0"/><h2 id="assistant-history-title" className="min-w-0 flex-1 text-sm font-semibold">Your chats</h2><button type="button" aria-label="Close chat history" className="grid size-11 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-accent" onClick={closeHistory}><X className="size-5" aria-hidden/></button></div>
  <Button variant="primary" aria-label="New chat" className="w-full min-h-11 justify-center" onClick={startThread}><Plus className="size-4" aria-hidden/>New chat</Button>
- <div className="mt-3 grid min-h-0 flex-1 gap-1 overflow-y-auto">{threads.map(t=><div key={t.id} className={"flex min-w-0 items-center gap-1 rounded-md "+(t.id===thread.id?"bg-accent":"")}><button className="flex min-h-11 min-w-0 flex-1 items-center gap-2 px-2 text-left text-sm" aria-current={t.id===thread.id?"true":undefined} onClick={()=>switchThread(t.id)}><MessageSquare className="size-4 shrink-0" aria-hidden/><span className="truncate">{t.title}</span></button><button className="grid size-11 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-muted" aria-label={"Delete "+t.title} onClick={()=>setDeleting(t.id)}><Trash2 className="size-4" aria-hidden/></button></div>)}</div>
+ <div className="mt-3 grid min-h-0 flex-1 content-start gap-1 overflow-y-auto">{threads.map(t=><div key={t.id} className={"flex min-w-0 items-center gap-1 rounded-md "+(t.id===thread.id?"bg-accent":"")}><button className="flex min-h-11 min-w-0 flex-1 items-center gap-2 px-2 text-left text-sm" aria-current={t.id===thread.id?"true":undefined} onClick={()=>switchThread(t.id)}><MessageSquare className="size-4 shrink-0" aria-hidden/><span className="truncate">{t.title}</span></button><button className="grid size-11 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-muted" aria-label={"Delete "+t.title} onClick={()=>setDeleting(t.id)}><Trash2 className="size-4" aria-hidden/></button></div>)}</div>
  {deleting&&<div className="mt-3 grid gap-2 border-t pt-3"><p className="text-xs">Delete this assistant chat?</p><div className="flex flex-wrap gap-2"><Button onClick={()=>{deleteThread(deleting);setDeleting(null);setQuery("");setFeedback("");}}>Delete chat</Button><Button onClick={()=>setDeleting(null)}>Cancel</Button></div></div>}
-
+ <div className="mt-auto flex justify-center pt-4"><CloudArt className="w-24"/></div>
  </div>;
  return <section className={"grid min-w-0 gap-3 "+(history&&desktop?"lg:grid-cols-[240px_minmax(0,1fr)]":"grid-cols-1")}>
  {history&&desktop&&<aside id="assistant-history-desktop" aria-labelledby="assistant-history-title" className="bubbli-paper sticky top-4 flex max-h-[calc(100dvh-2rem)] min-w-0 flex-col self-start overflow-hidden rounded-xl border bg-card p-3">{historyContent}</aside>}
