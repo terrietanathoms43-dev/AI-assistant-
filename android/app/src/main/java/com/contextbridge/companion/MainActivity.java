@@ -1,6 +1,8 @@
 package com.contextbridge.companion;
 
 import android.app.Activity;
+import android.content.Context;
+import android.content.res.Configuration;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Intent;
@@ -51,9 +53,47 @@ public final class MainActivity extends Activity {
     private final Runnable ticker=new Runnable() {
         @Override public void run(){refresh();handler.postDelayed(this,1000);}
     };
+    private static final String THEME_PREFS="bubbli_appearance", THEME_KEY="theme";
+    private String appliedTheme="system";
+    private static String savedTheme(Context context){
+        String theme=context.getSharedPreferences(THEME_PREFS,MODE_PRIVATE).getString(THEME_KEY,"system");
+        return "light".equals(theme)||"dark".equals(theme)?theme:"system";
+    }
+    @Override protected void attachBaseContext(Context base){
+        appliedTheme=savedTheme(base);
+        if("system".equals(appliedTheme)){super.attachBaseContext(base);return;}
+        Configuration config=new Configuration(base.getResources().getConfiguration());
+        config.uiMode=(config.uiMode&~Configuration.UI_MODE_NIGHT_MASK)|("dark".equals(appliedTheme)?Configuration.UI_MODE_NIGHT_YES:Configuration.UI_MODE_NIGHT_NO);
+        super.attachBaseContext(base.createConfigurationContext(config));
+    }
+    private static boolean importLink(Intent intent){
+        if(intent==null||!Intent.ACTION_VIEW.equals(intent.getAction()))return false;
+        Uri link=intent.getData();
+        if(link==null||!"contextbridge".equals(link.getScheme())||!"import".equals(link.getHost())||!"/".equals(link.getPath())||link.getFragment()!=null||link.getUserInfo()!=null||link.getPort()!=-1)return false;
+        String q=link.getEncodedQuery();
+        return q==null||"theme=light".equals(q)||"theme=dark".equals(q)||"theme=system".equals(q);
+    }
+    private boolean applyLaunchTheme(Intent intent){
+        if(!importLink(intent))return false;
+        String theme=intent.getData().getQueryParameter("theme");
+        if(theme==null||theme.equals(appliedTheme))return false;
+        // Only an appearance preference is persisted. No conversation data is added to links or preferences.
+        getSharedPreferences(THEME_PREFS,MODE_PRIVATE).edit().putString(THEME_KEY,theme).apply();
+        recreate();
+        return true;
+    }
+    private static final class RetainedImport {
+        final java.util.List<String> rows;
+        final String label;
+        RetainedImport(java.util.List<String> rows,String label){this.rows=new java.util.ArrayList<>(rows);this.label=label;}
+    }
+    @Override public Object onRetainNonConfigurationInstance(){return new RetainedImport(importedRows,importedLabel);}
     private int dp(int v){return Math.round(v*getResources().getDisplayMetrics().density);}
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
+        Object retained=getLastNonConfigurationInstance();
+        if(retained instanceof RetainedImport){RetainedImport previous=(RetainedImport)retained;importedRows.addAll(previous.rows);importedLabel=previous.label;}
+        if(applyLaunchTheme(getIntent()))return;
         PURPLE=getColor(R.color.bubbli_primary);INK=getColor(R.color.bubbli_ink);MUTED=getColor(R.color.bubbli_muted);BG=getColor(R.color.bubbli_background);CARD=getColor(R.color.bubbli_card);BORDER=getColor(R.color.bubbli_border);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setBackground(new BubbliPaper(getResources().getDisplayMetrics().density,BG,getColor(R.color.bubbli_doodle)));
@@ -70,7 +110,7 @@ public final class MainActivity extends Activity {
         android.widget.ImageView mascot=new android.widget.ImageView(this);mascot.setImageResource(R.drawable.brand);mascot.setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO);brand.addView(mascot,new LinearLayout.LayoutParams(dp(52),dp(52)));
         LinearLayout words=new LinearLayout(this);words.setOrientation(LinearLayout.VERTICAL);words.setPadding(dp(12),0,0,0);brand.addView(words,new LinearLayout.LayoutParams(0,-2,1));
         heading(words,"Bubbli",24);text(words,"Stay in the loop",14,MUTED);root.addView(brand);
-        text(root,"Preview 0.1.3, local only",12,MUTED);
+        text(root,"Preview 0.1.4, local only",12,MUTED);
         if(state!=null){
             try{plannedStart=LocalDateTime.parse(state.getString("start"));plannedEnd=LocalDateTime.parse(state.getString("end"));plannedOrder=state.getString("order","DMY");awaitingShare=state.getBoolean("awaiting");}catch(RuntimeException ignored){awaitingShare=false;}
         }
@@ -103,12 +143,11 @@ public final class MainActivity extends Activity {
         button(share,"Discard excerpt",()->{pending="";preview.setText("No text shared.");});
         receive(getIntent());refresh();
     }
-    @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);receive(intent);}
+    @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);if(!applyLaunchTheme(intent))receive(intent);}
     private void receive(Intent intent){
         if(intent==null)return;
         if(Intent.ACTION_VIEW.equals(intent.getAction())){
-            Uri link=intent.getData();
-            if(link!=null&&"contextbridge".equals(link.getScheme())&&"import".equals(link.getHost())&&"/".equals(link.getPath())&&link.getQuery()==null&&link.getFragment()==null){
+            if(importLink(intent)){
                 awaitingShare=false;showImportStart();
                 // A browser link opens the import form only; it cannot grant access or trigger retrieval.
             }
