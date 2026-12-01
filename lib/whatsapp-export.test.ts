@@ -31,3 +31,5 @@ test("date range applies before message cap and includes the ending minute",()=>
  assert.deepEqual(result.messages.map(m=>m.body),["Start","End"]);assert.equal(result.outsideRange,121);assert.equal(result.limited,false);
  assert.equal(validExportRange({...range,start:"2026-12-02T00:00"}),false);
 });
+
+test("locale punctuation and nonbreaking spaces in export timestamp",()=>{const result=parseWhatsAppExport("01/12/2026, 9:00 a.m. – Sample: Hello\n01/12/2026, 9:01\u00a0AM - Sample: Next",{order:"DMY",start:"2026-12-01T09:00",end:"2026-12-01T09:02"});assert.equal(result.messages.length,2);});
