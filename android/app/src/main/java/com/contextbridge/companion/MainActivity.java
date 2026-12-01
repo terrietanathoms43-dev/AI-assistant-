@@ -4,7 +4,6 @@ import android.app.Activity;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Intent;
-import android.graphics.Color;
 import android.net.Uri;
 import android.widget.CheckBox;
 import android.widget.Spinner;
@@ -48,15 +47,16 @@ public final class MainActivity extends Activity {
     private boolean awaitingShare=false;
     private final DateTimeFormatter dateFormat=DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
     private String rendered="";
-    private static final int PURPLE=0xff7356b2, INK=0xff26223a, MUTED=0xff625b73, BG=0xfff6f3fb;
+    private int PURPLE, INK, MUTED, BG, CARD, BORDER;
     private final Runnable ticker=new Runnable() {
         @Override public void run(){refresh();handler.postDelayed(this,1000);}
     };
     private int dp(int v){return Math.round(v*getResources().getDisplayMetrics().density);}
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
+        PURPLE=getColor(R.color.bubbli_primary);INK=getColor(R.color.bubbli_ink);MUTED=getColor(R.color.bubbli_muted);BG=getColor(R.color.bubbli_background);CARD=getColor(R.color.bubbli_card);BORDER=getColor(R.color.bubbli_border);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
-        scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setBackgroundColor(BG);
+        scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setBackground(new BubbliPaper(getResources().getDisplayMetrics().density,BG,getColor(R.color.bubbli_doodle)));
         root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setPadding(dp(20),dp(20),dp(20),dp(24));
         scroll.addView(root);setContentView(scroll);
         root.setOnApplyWindowInsetsListener((v,insets)->{
@@ -66,7 +66,11 @@ public final class MainActivity extends Activity {
             }
             return insets;
         });
-        heading(root,"ContextBridge",28);text(root,"Your chat companion · Preview 0.1.1 · Local only",14,MUTED);
+        LinearLayout brand=new LinearLayout(this);brand.setOrientation(LinearLayout.HORIZONTAL);brand.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        android.widget.ImageView mascot=new android.widget.ImageView(this);mascot.setImageResource(R.drawable.brand);mascot.setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO);brand.addView(mascot,new LinearLayout.LayoutParams(dp(52),dp(52)));
+        LinearLayout words=new LinearLayout(this);words.setOrientation(LinearLayout.VERTICAL);words.setPadding(dp(12),0,0,0);brand.addView(words,new LinearLayout.LayoutParams(0,-2,1));
+        heading(words,"Bubbli",24);text(words,"Stay in the loop",14,MUTED);root.addView(brand);
+        text(root,"Preview 0.1.2, local only",12,MUTED);
         if(state!=null){
             try{plannedStart=LocalDateTime.parse(state.getString("start"));plannedEnd=LocalDateTime.parse(state.getString("end"));plannedOrder=state.getString("order","DMY");awaitingShare=state.getBoolean("awaiting");}catch(RuntimeException ignored){awaitingShare=false;}
         }
@@ -74,7 +78,7 @@ public final class MainActivity extends Activity {
         importedPanel=panel();showImported();
         LinearLayout access=panel();
         heading(access,"Live chat signals",20);
-        text(access,"Optional notification access is broad Android permission. ContextBridge ignores other apps and does not read message bodies. Only conversations you select are counted during a 15-minute session. A signal is not a message or full synchronization.",14,MUTED);
+        text(access,"Optional notification access is broad Android permission. Bubbli ignores other apps and does not read message bodies. Only conversations you select are counted during a 15-minute session. A signal is not a message or full synchronization.",14,MUTED);
         status=text(access,"Checking connection…",14,INK);
         button(access,"Open Android notification settings",()->{
             try{startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));}
@@ -92,7 +96,7 @@ public final class MainActivity extends Activity {
         button(share,"Copy reviewed excerpt",()->{
             if(pending.isEmpty())return;
             ClipboardManager clipboard=(ClipboardManager)getSystemService(CLIPBOARD_SERVICE);
-            ClipData data=ClipData.newPlainText("ContextBridge excerpt",pending);
+            ClipData data=ClipData.newPlainText("Bubbli excerpt",pending);
             if(android.os.Build.VERSION.SDK_INT>=33){PersistableBundle extra=new PersistableBundle();extra.putBoolean("android.content.extra.IS_SENSITIVE",true);data.getDescription().setExtras(extra);}
             clipboard.setPrimaryClip(data);pending="";preview.setText("Copied. Paste only into your chosen destination.");
         });
@@ -154,8 +158,8 @@ public final class MainActivity extends Activity {
     private void showImportStart(){
         historyGeneration++;historyUri=null;sharedText=null;history.removeAllViews();
         heading(history,"Import from WhatsApp",20);
-        text(history,"Choose the dates first. WhatsApp must explicitly share the intended conversation before ContextBridge can read it. No file saving or browsing is required.",14,MUTED);
-        text(history,"In WhatsApp: open the intended chat → ⋮ → More → Export chat → Without media → ContextBridge. Opening a chat alone does not share its history.",14,INK);
+        text(history,"Choose the dates first. WhatsApp must explicitly share the intended conversation before Bubbli can read it. No file saving or browsing is required.",14,MUTED);
+        text(history,"In WhatsApp: open the intended chat → ⋮ → More → Export chat → Without media → Bubbli. Opening a chat alone does not share its history.",14,INK);
         TextView from=text(history,"From: "+dateFormat.format(plannedStart),14,INK);
         button(history,"Start date and time",()->pickTime(plannedStart,d->{plannedStart=d;from.setText("From: "+dateFormat.format(d));}));
         TextView to=text(history,"To: "+dateFormat.format(plannedEnd),14,INK);
@@ -174,7 +178,7 @@ public final class MainActivity extends Activity {
             if(launch==null){feedback.setText("WhatsApp is not available on this device.");return;}
             new android.app.AlertDialog.Builder(this)
                 .setTitle("Share the selected conversation")
-                .setMessage("After WhatsApp opens, select the intended chat, then ⋮ → More → Export chat → Without media → ContextBridge. Your chosen date range will be applied after sharing. Simply opening a chat does not grant access.")
+                .setMessage("After WhatsApp opens, select the intended chat, then ⋮ → More → Export chat → Without media → Bubbli. Your chosen date range will be applied after sharing. Simply opening a chat does not grant access.")
                 .setNegativeButton("Cancel",null)
                 .setPositiveButton("Open WhatsApp",(dialog,which)->{
                     awaitingShare=true;
@@ -250,7 +254,7 @@ public final class MainActivity extends Activity {
         if(status==null)return;
         long now=SystemClock.elapsedRealtime();
         boolean active=ChatSignals.SESSION.active(now);
-        status.setText(!ChatSignals.connected?"Not connected":active?"Session active · expires automatically":"Connected · session off");
+        status.setText(!ChatSignals.connected?"Not connected":active?"Session active, expires automatically":"Connected, session off");
         java.util.List<SignalSession.Chat> chats=ChatSignals.SESSION.snapshot(now);
         StringBuilder key=new StringBuilder().append(active);
         for(SignalSession.Chat c:chats)key.append('|').append(c.id).append(':').append(c.label).append(':').append(c.count).append(':').append(c.selected);
@@ -262,8 +266,8 @@ public final class MainActivity extends Activity {
             button(signals,c.selected?"Remove selection":"Select chat",()->{ChatSignals.SESSION.select(c.id,!c.selected,SystemClock.elapsedRealtime());rendered="";refresh();});
         }
     }
-    private LinearLayout panel(){LinearLayout p=new LinearLayout(this);p.setOrientation(LinearLayout.VERTICAL);p.setPadding(dp(16),dp(16),dp(16),dp(16));GradientDrawable shape=new GradientDrawable();shape.setColor(Color.WHITE);shape.setCornerRadius(dp(12));shape.setStroke(dp(1),0xffe2dced);p.setBackground(shape);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=dp(16);root.addView(p,lp);return p;}
+    private LinearLayout panel(){LinearLayout p=new LinearLayout(this);p.setOrientation(LinearLayout.VERTICAL);p.setPadding(dp(16),dp(16),dp(16),dp(16));GradientDrawable shape=new GradientDrawable();shape.setColor(CARD);shape.setCornerRadius(dp(16));shape.setStroke(dp(1),BORDER);p.setBackground(shape);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=dp(16);root.addView(p,lp);return p;}
     private TextView text(LinearLayout parent,String value,int size,int color){TextView t=new TextView(this);t.setText(value);t.setTextSize(size);t.setTextColor(color);t.setPadding(0,dp(4),0,dp(8));parent.addView(t);return t;}
     private void heading(LinearLayout parent,String value,int size){text(parent,value,size,INK).setTypeface(Typeface.DEFAULT,Typeface.BOLD);}
-    private void button(LinearLayout parent,String label,Runnable action){Button b=new Button(this);b.setText(label);b.setTextColor(PURPLE);b.setAllCaps(false);b.setMinHeight(dp(48));b.setOnClickListener(v->action.run());parent.addView(b,new LinearLayout.LayoutParams(-1,-2));}
+    private void button(LinearLayout parent,String label,Runnable action){Button b=new Button(this);b.setText(label);b.setTextColor(PURPLE);b.setTextSize(14);b.setAllCaps(false);b.setMinHeight(dp(48));b.setOnClickListener(v->action.run());parent.addView(b,new LinearLayout.LayoutParams(-1,-2));}
 }

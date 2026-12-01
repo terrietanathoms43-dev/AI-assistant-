@@ -1,4 +1,4 @@
-# ContextBridge builder handoff
+# Bubbli builder handoff
 
 Read docs/BRIEF.md and docs/PLAN.md before making changes. Apex reference: https://github.com/terrietanathoms43-dev/Apex-Team-Skills.
 
@@ -14,3 +14,6 @@ Read docs/DESIGN.md before changing screens. Keep four primary destinations, mak
 Account-mode foundation: read docs/INFRASTRUCTURE.md and the dated decision log in docs/PLAN.md. Supabase Auth SSR, explicit account-mode gate, server-side user verification, scoped DAL and RLS. No service key or actual conversation persistence. Do not provision against an existing unrelated project. Do not mark A1 complete until real build and two-account isolation tests pass.
 
 Product scope correction: Overview, Chats, Assistant, Connections. No task management or task creation. ContextBridge returns conversation intelligence to agents; agents own downstream productivity actions. Follow the updated brief over earlier task references.
+
+## Mandatory brand direction
+Read docs/DESIGN.md before any UI changes. Use the approved Bubbli mascot, subtle decorative wallpaper and soft playful surfaces, retaining Apex type, spacing, responsive rules and accessible controls. Use natural punctuation, not unnecessary dashes. Do not modify integration or data behavior for visual styling. Preserve technical identifiers.

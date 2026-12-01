@@ -90,3 +90,6 @@ Opening a conversation is not an authorization or data transfer. Explain the sup
 
 ## Import reliability correction
 Native preview 0.1.1 broadens explicitly shared document MIME compatibility, accepts a bounded single-text ZIP or plain UTF-8 text, raises the native input cap to 2 MB, supports inline text, and permits range/date-format correction after receipt. No extra permissions or background collection. Added pure-Java reader checks including archive expansion limits. Native-to-browser transfer remains a separate unresolved feature. Build and on-device handoff must pass before claiming complete functionality.
+
+## Approved Bubbli brand
+Owner approved the playful illustrated Bubbli concept. Shared web and Android visual primitives now follow docs/DESIGN.md, preserving Apex typography and layout and existing functionality. Android uses matching light/dark resource palettes, platform sans and scalable text. Brand change is display-only; identifiers and download routes remain stable. Visual screenshots, Android preview 0.1.2 build and device verification are outstanding.
