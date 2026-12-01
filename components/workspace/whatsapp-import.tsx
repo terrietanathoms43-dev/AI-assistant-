@@ -1,8 +1,8 @@
 "use client";
 import {useState,useRef} from "react";
 import {useTheme} from "next-themes";
-import {Button,primaryClass} from "@/components/ui/button";
-import {Panel} from "@/components/panel";
+import {Button} from "@/components/ui/button";
+import {ArrowRight,MessageCircle,Phone} from "lucide-react";
 import {parseWhatsAppExport,suggestedChatLabel,MAX_EXPORT_BYTES,validExportRange,type DateOrder,type ExportPreview} from "@/lib/whatsapp-export";
 import type {SelectedChat} from "@/lib/types";
 import {useWorkspace} from "./provider";
@@ -20,12 +20,11 @@ export function WhatsAppImport({onImported}:{onImported:(id:string)=>void}){
  const [order,setOrder]=useState<DateOrder>("DMY");const [start,setStart]=useState("");const [end,setEnd]=useState("");
  const range={order,start,end};const rangeOK=validExportRange(range);const seq=useRef(0);
  function reset(){seq.current++;setPreview(null);setPicked([]);setAllowed(false);setLabel("");setFeedback("");setStart("");setEnd("");setTargetId("");}
- return <Panel title="Import WhatsApp chat"><div className="grid gap-3 p-4">
- <p className="text-sm text-muted-foreground">Choose a period in the Android companion, then explicitly share the permitted conversation from WhatsApp back to Bubbli. Opening a chat alone does not share history. No intermediate file saving is needed.</p>
- <a className={"bubbli-whatsapp-action "+primaryClass+" justify-self-start min-h-11"} href={companionLink}>Import from WhatsApp</a>
- <p className="text-xs text-muted-foreground">Requires Android companion preview 0.1.4 or later for matching appearance. Imported history currently stays in the companion session; it does not appear automatically in this browser. <a className="text-link underline" href="/download">Download Android companion</a></p>
- <Button className="justify-self-start" aria-expanded={open} onClick={()=>{reset();setOpen(v=>!v);}}>{open?"Close file fallback":"Other import options"}</Button>
- {open&&<div className="grid gap-3 border-t pt-3">
+ return <section aria-label="Import WhatsApp chat" className="grid min-w-0 gap-2">
+ <a className="bubbli-import-pill flex min-h-12 w-full items-center justify-center gap-3 rounded-full px-4 py-3 text-sm font-semibold" href={companionLink}><span className="relative grid size-6 shrink-0 place-items-center" aria-hidden="true"><MessageCircle className="absolute size-6"/><Phone className="size-3"/></span><span>Import from WhatsApp</span><ArrowRight className="size-5 shrink-0" aria-hidden/></a>
+ <details className="rounded-xl px-2 text-sm text-muted-foreground"><summary className="min-h-11 cursor-pointer content-center font-medium">How importing works</summary><p className="pb-2">Choose a period in the Android companion and explicitly share the permitted conversation from WhatsApp. Opening a chat alone does not share its history. Imported Android history remains local to that companion session. <a className="text-link underline" href="/download">Download Android companion</a> (preview 0.1.4 or later for matching appearance).</p></details>
+ <Button className="justify-self-start rounded-full" aria-expanded={open} onClick={()=>{reset();setOpen(v=>!v);}}>{open?"Close file fallback":"Other import options"}</Button>
+ {open&&<div className="grid gap-3 rounded-2xl border bg-card p-4">
  <p className="text-sm">In WhatsApp, open a test chat, choose More options → More → Export chat → Without media. Choose Bubbli on Android when available, or save the text file and select it below.</p>
  <label className="flex items-start gap-3 text-sm"><input type="checkbox" checked={allowed} className="mt-1 size-4 shrink-0 accent-primary" onChange={e=>{reset();setAllowed(e.target.checked);}}/>I am using a fictional or permission-based test file with sensitive information removed.</label>
  <div className="grid gap-3 sm:grid-cols-2"><label className="grid gap-2 text-sm font-medium sm:col-span-2">Date format used in the export<select className="min-h-11 rounded-md border bg-background px-3" value={order} onChange={e=>{seq.current++;setPreview(null);setPicked([]);setOrder(e.target.value as DateOrder);}}><option value="DMY">Day / month / year</option><option value="MDY">Month / day / year</option><option value="YMD">Year / month / day</option></select></label><label className="grid gap-2 text-sm font-medium">Start date and time<input type="datetime-local" className="min-h-11 min-w-0 rounded-md border bg-background px-3" value={start} onChange={e=>{seq.current++;setPreview(null);setPicked([]);setStart(e.target.value);}} required/></label><label className="grid gap-2 text-sm font-medium">End date and time<input type="datetime-local" className="min-h-11 min-w-0 rounded-md border bg-background px-3" value={end} onChange={e=>{seq.current++;setPreview(null);setPicked([]);setEnd(e.target.value);}} required/></label></div><p className="text-xs text-muted-foreground">Use the local clock shown in the export. Both ending and starting minutes are included. Changing the range requires selecting the file again.</p><label className="grid gap-2 text-sm font-medium">Chat text file<input type="file" accept=".txt,text/plain" disabled={!allowed||!rangeOK} className="min-w-0 text-sm" onChange={async e=>{const file=e.target.files?.[0];e.target.value="";const token=++seq.current;setPreview(null);setPicked([]);setFeedback("");if(!file)return;if(!file.name.toLowerCase().endsWith(".txt")||file.size>MAX_EXPORT_BYTES){setFeedback("Choose a text file under 2 MB.");return;}try{const result=parseWhatsAppExport(await file.text(),range);if(token!==seq.current)return;setPreview(result);setLabel(suggestedChatLabel(file.name));if(!result.messages.length)setFeedback("No supported messages in the selected period. Check the range and export date format.");}catch{if(token===seq.current)setFeedback("Unable to read this file.");}}}/></label>
@@ -35,5 +34,5 @@ export function WhatsAppImport({onImported}:{onImported:(id:string)=>void}){
  <Button variant="primary" disabled={!allowed||!picked.length||(!target&&!label.trim())} className="justify-self-start" onClick={()=>{const outcome=importChat(label,kind,preview.messages.filter((_,i)=>picked.includes(i)),allowed,target?.id);if(!outcome){setFeedback("Check the chat name and selected messages.");return;}reset();setOpen(false);setFeedback(`${outcome.added} added; ${outcome.skipped} exact matches skipped.`);onImported(outcome.id);}}>Import {picked.length} selected messages</Button></>}
  </div>}
  <p className="text-xs text-muted-foreground" aria-live="polite">{feedback}</p>
- </div></Panel>;
+ </section>;
 }
