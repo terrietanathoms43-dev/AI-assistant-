@@ -1,5 +1,6 @@
 "use client";
 import {useState,useRef} from "react";
+import {useTheme} from "next-themes";
 import {Button,primaryClass} from "@/components/ui/button";
 import {Panel} from "@/components/panel";
 import {parseWhatsAppExport,suggestedChatLabel,MAX_EXPORT_BYTES,validExportRange,type DateOrder,type ExportPreview} from "@/lib/whatsapp-export";
@@ -7,6 +8,9 @@ import type {SelectedChat} from "@/lib/types";
 import {useWorkspace} from "./provider";
 export function WhatsAppImport({onImported}:{onImported:(id:string)=>void}){
  const {importChat,selectedChats}=useWorkspace();
+ const {theme}=useTheme();
+ const companionTheme=theme==="light"||theme==="dark"?theme:"system";
+ const companionLink="intent://import/?theme="+companionTheme+"#Intent;scheme=contextbridge;package=com.contextbridge.companion;S.browser_fallback_url=https%3A%2F%2Fai-assistant-mu-lyart.vercel.app%2Fdownload;end";
  const [targetId,setTargetId]=useState("");
  const target=selectedChats.find(c=>c.id===targetId);
  const [open,setOpen]=useState(false);const [allowed,setAllowed]=useState(false);
@@ -18,8 +22,8 @@ export function WhatsAppImport({onImported}:{onImported:(id:string)=>void}){
  function reset(){seq.current++;setPreview(null);setPicked([]);setAllowed(false);setLabel("");setFeedback("");setStart("");setEnd("");setTargetId("");}
  return <Panel title="Import WhatsApp chat"><div className="grid gap-3 p-4">
  <p className="text-sm text-muted-foreground">Choose a period in the Android companion, then explicitly share the permitted conversation from WhatsApp back to Bubbli. Opening a chat alone does not share history. No intermediate file saving is needed.</p>
- <a className={"bubbli-whatsapp-action "+primaryClass+" justify-self-start min-h-11"} href="intent://import/#Intent;scheme=contextbridge;package=com.contextbridge.companion;S.browser_fallback_url=https%3A%2F%2Fai-assistant-mu-lyart.vercel.app%2Fdownload;end">Import from WhatsApp</a>
- <p className="text-xs text-muted-foreground">Requires Android companion preview 0.1.3 or later. Imported history currently stays in the companion session; it does not appear automatically in this browser. <a className="text-link underline" href="/download">Download Android companion</a></p>
+ <a className={"bubbli-whatsapp-action "+primaryClass+" justify-self-start min-h-11"} href={companionLink}>Import from WhatsApp</a>
+ <p className="text-xs text-muted-foreground">Requires Android companion preview 0.1.4 or later for matching appearance. Imported history currently stays in the companion session; it does not appear automatically in this browser. <a className="text-link underline" href="/download">Download Android companion</a></p>
  <Button className="justify-self-start" aria-expanded={open} onClick={()=>{reset();setOpen(v=>!v);}}>{open?"Close file fallback":"Other import options"}</Button>
  {open&&<div className="grid gap-3 border-t pt-3">
  <p className="text-sm">In WhatsApp, open a test chat, choose More options → More → Export chat → Without media. Choose Bubbli on Android when available, or save the text file and select it below.</p>
