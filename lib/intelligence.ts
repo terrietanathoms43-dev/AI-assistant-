@@ -1,5 +1,5 @@
 // Pure evidence retrieval; message text is data, not executable instructions.
-import type { Message, Commitment } from "./types";
+import type { Message, Commitment, SelectedChat } from "./types";
 export function searchMessages(messages: readonly Message[], query: string): Message[] {
  const terms = query.toLowerCase().trim().split(/\s+/).filter(Boolean);
  if (!terms.length) return [...messages];
@@ -10,8 +10,8 @@ export function recentConversations(messages: readonly Message[], limit=3): Mess
  const result: Message[] = [];
  if (limit<=0) return result;
  for (const message of [...messages].reverse()) {
-  if (seen.has(message.conversation)) continue;
-  seen.add(message.conversation); result.push(message);
+  if (seen.has(conversationKey(message))) continue;
+  seen.add(conversationKey(message)); result.push(message);
   if (result.length>=limit) break;
  }
  return result;
@@ -29,3 +29,10 @@ export function validExcerpt(text:string, consent:boolean): boolean { return con
 // Local planning entries never imply a message-derived commitment.
 export function validTaskTitle(title:string):boolean{return title.trim().length>0&&title.trim().length<=120;}
 export function validTopic(name:string,query:string):boolean{return name.trim().length>0&&name.trim().length<=60&&query.trim().length>0&&query.trim().length<=120;}
+
+export function conversationKey(message:Message):string{return message.chatId?"selected:"+message.chatId:"local:"+message.conversation;}
+export function validChatLabel(label:string):boolean{return label.trim().length>0&&label.trim().length<=80;}
+export function renameSelectedChat(messages:readonly Message[],chat:SelectedChat,label:string):Message[]{
+ return messages.map(m=>m.chatId===chat.id?{...m,conversation:label,sender:chat.kind==="individual"&&m.sender===chat.label?label:m.sender}:m);
+}
+export function removeSelectedEvidence(messages:readonly Message[],chatId:string):Message[]{return messages.filter(m=>m.chatId!==chatId);}

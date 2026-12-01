@@ -52,3 +52,6 @@ For the first account slice, use Supabase Auth SSR and the user-scoped Data API 
 
 ## Local productivity improvements
 Create and complete practice tasks, optionally choose a due date, create and remove session topics, and view the resulting task dashboard and matching evidence. All new entries remain in browser memory and reset on refresh. These are not durable reminders, automated message extraction, or external AI. No extra primary navigation tabs.
+
+## Selected-chat requirement
+For a future supported messaging connection, display the user's own saved contact label or group title when explicitly provided by an authorized source. Never merge chats by a display label: use distinct opaque IDs. The current session-only prototype lets users manually add fictional aliases for selected individual or group chats, rename them, explicitly add redacted excerpts and remove a selected chat with its local evidence. Assistant retrieval can be restricted to a selected chat. No device contacts permission, real WhatsApp sync, background access, phone number collection, server persistence, or automatic sending is implemented. User declined test account creation and signup changes; authentication verification remains deferred.

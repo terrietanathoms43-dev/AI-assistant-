@@ -6,7 +6,7 @@ import {EmptyState} from "@/components/empty-state";
 import {primaryClass} from "@/components/ui/button";
 import {useWorkspace} from "./provider";
 import {WelcomeArt} from "./welcome-art";
-import {recentConversations} from "@/lib/intelligence";
+import {recentConversations,conversationKey} from "@/lib/intelligence";
 
 export function Today(){
  const {commitments,messages,topics}=useWorkspace();
@@ -26,7 +26,7 @@ export function Today(){
    <WelcomeArt/>
   </section>
   <div className="flex flex-wrap items-center gap-x-5 gap-y-3 border-b pb-4">
-   <Link href="/conversations" className="flex items-center gap-2 text-sm hover:text-link"><span className="grid size-8 shrink-0 place-items-center rounded-lg bg-mint-soft text-mint-ink"><MessagesSquare className="size-4" aria-hidden/></span><span><strong className="font-medium">{new Set(messages.map(m=>m.conversation)).size}</strong> chats</span></Link>
+   <Link href="/conversations" className="flex items-center gap-2 text-sm hover:text-link"><span className="grid size-8 shrink-0 place-items-center rounded-lg bg-mint-soft text-mint-ink"><MessagesSquare className="size-4" aria-hidden/></span><span><strong className="font-medium">{new Set(messages.map(conversationKey)).size}</strong> chats</span></Link>
    <Link href="/topics" className="flex items-center gap-2 text-sm hover:text-link"><span className="grid size-8 shrink-0 place-items-center rounded-lg bg-violet-soft text-violet-ink"><Hash className="size-4" aria-hidden/></span><span><strong className="font-medium">{topics.filter(t=>t.following).length}</strong> topics</span></Link>
    <Link href="/commitments" className="flex items-center gap-2 text-sm hover:text-link"><span className="grid size-8 shrink-0 place-items-center rounded-lg bg-peach-soft text-peach-ink"><Clock className="size-4" aria-hidden/></span><span><strong className="font-medium">{review.length}</strong> to review</span></Link>
   </div>

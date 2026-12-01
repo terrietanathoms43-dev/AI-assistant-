@@ -15,3 +15,5 @@ The above intentionally adapts Apex UI's monochrome-first guidance at the owner'
 
 ## Done criteria
 At 390x844 and 1280x900, in both themes: four primary destinations are visible, all routes accessible, text contrast and focus indicators work, no horizontal scroll or content hidden by the bottom bar, no unnecessary competing actions, and secondary forms/history open and close predictably. Review actual screenshots and complete the walkthrough before calling a redesign verified.
+
+Selected chats live within Chats, not a new navigation destination. Show the supplied saved name rather than a phone number; labels are editable, not identities. Clearly distinguish sample evidence, locally selected chats and actual connected sources. Selection and removal must be explicit. Never imply a manual selection establishes WhatsApp access.

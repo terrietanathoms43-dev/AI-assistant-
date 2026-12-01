@@ -14,3 +14,15 @@ test("excerpts require consent and bounded nonempty text",()=>{assert.equal(vali
 
 import {validTaskTitle,validTopic} from "./intelligence.ts";
 test("local planning inputs require bounded nonblank text",()=>{assert.equal(validTaskTitle(" "),false);assert.equal(validTaskTitle("a".repeat(121)),false);assert.equal(validTaskTitle("Plan a workshop"),true);assert.equal(validTopic("Study",""),false);assert.equal(validTopic("Study","probability"),true);assert.equal(validTopic("a".repeat(61),"x"),false);});
+
+import {conversationKey,validChatLabel,renameSelectedChat,removeSelectedEvidence} from "./intelligence.ts";
+test("selected chat identity is distinct from a display label",()=>{
+ const first={...m,chatId:"first",conversation:"Study",source:"excerpt" as const};
+ const second={...first,id:"2",chatId:"second"};
+ assert.notEqual(conversationKey(first),conversationKey(second));
+ assert.equal(recentConversations([first,second]).length,2);
+ assert.deepEqual(removeSelectedEvidence([first,second],"first"),[second]);
+ assert.equal(renameSelectedChat([first,second],{id:"first",label:"Study",kind:"group"},"New name")[0].conversation,"New name");
+ assert.equal(renameSelectedChat([first,second],{id:"first",label:"Study",kind:"group"},"New name")[1].conversation,"Study");
+ assert.equal(validChatLabel(" "),false);assert.equal(validChatLabel("a".repeat(81)),false);assert.equal(validChatLabel("Study"),true);
+});
