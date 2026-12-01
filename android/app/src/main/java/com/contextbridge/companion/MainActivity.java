@@ -100,7 +100,16 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);receive(intent);}
     private void receive(Intent intent){
-        if(intent==null||!Intent.ACTION_SEND.equals(intent.getAction())||!"text/plain".equals(intent.getType()))return;
+        if(intent==null)return;
+        if(Intent.ACTION_VIEW.equals(intent.getAction())){
+            Uri link=intent.getData();
+            if(link!=null&&"contextbridge".equals(link.getScheme())&&"import".equals(link.getHost())&&"/".equals(link.getPath())&&link.getQuery()==null&&link.getFragment()==null){
+                awaitingShare=false;showImportStart();
+                // A browser link opens the import form only; it cannot grant access or trigger retrieval.
+            }
+            return;
+        }
+        if(!Intent.ACTION_SEND.equals(intent.getAction())||!"text/plain".equals(intent.getType()))return;
         Uri shared=intent.getParcelableExtra(Intent.EXTRA_STREAM);
         intent.removeExtra(Intent.EXTRA_STREAM);
         if(shared!=null&&"content".equals(shared.getScheme())){showHistory(shared);return;}

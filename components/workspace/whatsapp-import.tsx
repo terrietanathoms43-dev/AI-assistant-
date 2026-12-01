@@ -1,6 +1,6 @@
 "use client";
 import {useState,useRef} from "react";
-import {Button} from "@/components/ui/button";
+import {Button,primaryClass} from "@/components/ui/button";
 import {Panel} from "@/components/panel";
 import {parseWhatsAppExport,suggestedChatLabel,MAX_EXPORT_BYTES,validExportRange,type DateOrder,type ExportPreview} from "@/lib/whatsapp-export";
 import type {SelectedChat} from "@/lib/types";
@@ -17,8 +17,10 @@ export function WhatsAppImport({onImported}:{onImported:(id:string)=>void}){
  const range={order,start,end};const rangeOK=validExportRange(range);const seq=useRef(0);
  function reset(){seq.current++;setPreview(null);setPicked([]);setAllowed(false);setLabel("");setFeedback("");setStart("");setEnd("");setTargetId("");}
  return <Panel title="Import WhatsApp chat"><div className="grid gap-3 p-4">
- <p className="text-sm text-muted-foreground">On Android, start in the ContextBridge companion: select dates, continue to WhatsApp, and share the conversation back to the companion. The native import stays local. This browser file importer is an optional fallback.</p>
- <Button className="justify-self-start" variant="primary" aria-expanded={open} onClick={()=>{reset();setOpen(v=>!v);}}>{open?"Cancel import":"Import text file (fallback)"}</Button>
+ <p className="text-sm text-muted-foreground">Choose a period in the Android companion, continue to WhatsApp, and share the permitted conversation directly back to ContextBridge. No file to save or locate.</p>
+ <a className={primaryClass+" justify-self-start min-h-11"} href="intent://import/#Intent;scheme=contextbridge;package=com.contextbridge.companion;S.browser_fallback_url=https%3A%2F%2Fgithub.com%2Fterrietanathoms43-dev%2FAI-assistant-%2Factions%2Fworkflows%2Fandroid-companion.yml;end">Import from WhatsApp</a>
+ <p className="text-xs text-muted-foreground">Requires the updated Android companion. Imported history currently stays in the companion session; it does not appear automatically in this browser. <a className="text-link underline" href="https://github.com/terrietanathoms43-dev/AI-assistant-/actions/workflows/android-companion.yml" target="_blank" rel="noreferrer">Android build status</a></p>
+ <Button className="justify-self-start" aria-expanded={open} onClick={()=>{reset();setOpen(v=>!v);}}>{open?"Close file fallback":"Other import options"}</Button>
  {open&&<div className="grid gap-3 border-t pt-3">
  <p className="text-sm">In WhatsApp, open a test chat, choose More options → More → Export chat → Without media. Choose ContextBridge on Android when available, or save the text file and select it below.</p>
  <label className="flex items-start gap-3 text-sm"><input type="checkbox" checked={allowed} className="mt-1 size-4 shrink-0 accent-primary" onChange={e=>{reset();setAllowed(e.target.checked);}}/>I am using a fictional or permission-based test file with sensitive information removed.</label>

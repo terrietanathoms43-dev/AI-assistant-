@@ -73,3 +73,6 @@ The owner clarified the product is Slack-style conversation intelligence for Wha
 
 ## App-first native import
 The Android companion now initiates the requested date range before opening personal WhatsApp via its launcher. WhatsApp's explicit share action remains necessary. The receiving activity previews the shared text using the retained range and supports a named, searchable local conversation without saving a file. Range preferences only may survive activity recreation; no content persistence. One native imported conversation at a time; browser fallback remains separate. Direct browser/agent transfer is not implemented.
+
+## Browser entry point correction
+The Chats screen now presents Import from WhatsApp as the primary action. A package-targeted Android browser intent opens the companion's import form, with an Android build-status fallback if the installed app cannot handle the link. Manual file intake is explicitly secondary and collapsed. The deep link carries no conversation content, never starts data retrieval, and never grants permissions. Native session and browser session remain separate; do not imply automatic transfer. Device/browser and APK verification remain outstanding.

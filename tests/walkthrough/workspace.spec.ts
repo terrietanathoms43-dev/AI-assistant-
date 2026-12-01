@@ -83,3 +83,11 @@ test("assistant search and editing remain local",async({page})=>{
  await page.getByLabel("Draft",{exact:true}).fill("");
  await expect(page.getByRole("button",{name:"Copy draft"})).toBeDisabled();
 });
+
+test("WhatsApp import is app-first and file picker is secondary",async({page})=>{
+ await page.goto("/conversations");
+ await expect(page.getByRole("link",{name:"Import from WhatsApp",exact:true})).toHaveAttribute("href",/^intent:\/\/import\//);
+ await expect(page.locator('input[type="file"]')).toHaveCount(0);
+ await page.getByRole("button",{name:"Other import options"}).click();
+ await expect(page.locator('input[type="file"]')).toHaveCount(1);
+});

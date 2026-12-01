@@ -25,3 +25,5 @@ After reviewing a consented/redacted date range, explicitly save the resulting t
 
 ## App-first import (supersedes the file-picker handoff)
 Choose the range in ContextBridge, confirm permission, tap Continue to WhatsApp, select the desired chat and use WhatsApp's supported Export chat without media / Share to ContextBridge. The Android activity retains the requested range (no message content in saved state), receives the shared content URI, and previews only matching records. Confirm the saved chat label and import into the local searchable conversation session. No intermediate saved file is required. The current native session retains one imported conversation; importing another replaces it. No automatic web transfer, external agent sharing, background history access, or extra storage permission. WhatsApp still requires the user to authorize its export/share action.
+
+The web Chats screen now opens the native import form through a package-targeted browser intent (`contextbridge://import/`). The updated APK must be installed; unsupported browsers or missing apps may not open it. Only the import form opens, never an automatic share or permissions grant.
