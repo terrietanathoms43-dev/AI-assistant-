@@ -1,0 +1,48 @@
+# ContextBridge — Build plan
+
+Decisions are locked for the first prototype. Production integration decisions require validation.
+
+Status: initial UI and local domain prototype; verification pending. Reference: Apex-Team-Skills main at d508e4a80827f6e0a78e219becf75145475c5043.
+
+## 0. Ground rules
+Node 22, Next.js 16 App Router, strict TypeScript, Tailwind v4, Geist, Lucide, next-themes. Exact direct dependency versions are in package.json. Generate and commit a lockfile after the first successful dependency install. Development port 3021. No paid services are needed initially. No real message data in Git, logs, telemetry, or external services. The Apex UX file returned 404; use the README and UI recipes pending access.
+
+## 1. Architecture
+Server-rendered route shell and page headers; small client components for filters and session interactions. Production: Next server actions with Zod validation → authenticated viewer → permission → transaction → typed ActionResult. PostgreSQL + Drizzle, Better Auth with database sessions, per-user DAL scope. Supabase may supply managed PostgreSQL; no separate auth provider selected for production yet. AI provider adapter initially local, then optionally hosted with explicit permission. No Redis or queue dependency in the prototype. An isolated worker may be added only after validating continuous operation. No deployment is configured.
+
+## 2. Routes
+/ Today — next action and relevant context
+/conversations — selected sources, search, evidence and redacted excerpt
+/topics — explicit topic watch list and source links
+/commitments — personal tasks and review
+/assistant — local evidence retrieval; clearly labelled non-AI prototype
+/settings — theme, source permissions and integrations
+
+Desktop six destinations; phone four destinations with More exposing the remainder.
+
+## 3. Roles and permissions
+Prototype has no login and no server persistence; sample data only by default. Excerpts require an affirmative consent checkbox and are discarded on refresh. Production: owner and scoped external agent; agents cannot see data outside explicit grants; revocation takes effect before subsequent access. No covert access, no automatic reply sending.
+
+## 4. Planned schema (not provisioned)
+users; sessions; sources(owner_id, provider, consent_state); conversations(owner_id, source_id, title, coverage); messages(owner_id, conversation_id, timestamp, body, provenance); topics(owner_id, name); topic_messages(owner_id, topic_id, message_id); commitments(owner_id, message_id, title, due_at, status); agent_grants(owner_id, scopes, revoked_at); audit_events(owner_id, action, created_at). Enforce owner scope in SQL and authorization. Cascade deletion; minimize retention; no raw message logs.
+
+## 5. Core behavior
+Search is deterministic term matching in this prototype and returns evidence, not invented conclusions. A topic can be followed/unfollowed. Commitment candidates are confirmed or dismissed by the user; completion can be undone. Explicit excerpts are local, never automatically collected, and can be removed. Connection screens never claim an unconnected provider is active.
+
+## 6. Design system
+Adapt Apex semantic tokens with a single violet brand hue. Neutral panels, 4px rhythm, 10px radius, consistent outline icons, PageHeader and Panel. No gradients or card shadows. Responsive 390×844 and 1280×900; light and dark; keyboard focus and meaningful labels.
+
+## 7. Tests and personas
+Fictional demo owner and separate future isolation persona. Pure search and task-transition tests; walkthrough should verify navigation, search, consent gating, removal, theme, mobile overflow and no external connection. Real auth, DAL isolation and signed-in persona walkthroughs are required before persistence. Screenshots at both widths and themes must be reviewed. No test bypass in production.
+
+## 8. Steps
+A0 — repository, docs, tokens, responsive shell, demo state; run typecheck/lint/unit/build and browser walkthrough.
+A1 — auth, DB, permissions and isolation, seeded test users.
+B — authorized source import, evidence and topic tracking with persistent user controls.
+C — local intelligence adapter, candidate commitments, draft review and reminders.
+D — validate supported WhatsApp integration with consenting test participants; measure coverage; no unsupported account automation.
+E — scoped MCP/API integration, then additional supported channels.
+F — security review, QA, accessibility, retention and deployment.
+
+## Risks
+Full personal WhatsApp live history is not available through the official Business API. Exact access and reply coverage remain unresolved. ChatGPT custom MCP availability depends on account and workspace. Always-on hosting and cloud model usage may cost money. No production claims until verified.

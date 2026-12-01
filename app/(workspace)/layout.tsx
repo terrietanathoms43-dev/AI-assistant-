@@ -1,0 +1,3 @@
+import {Navigation} from "@/components/shell/navigation";
+import {WorkspaceProvider} from "@/components/workspace/provider";
+export default function WorkspaceLayout({children}:{children:React.ReactNode}) {return <WorkspaceProvider><Navigation>{children}</Navigation></WorkspaceProvider>;}

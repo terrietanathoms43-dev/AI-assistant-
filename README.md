@@ -1,5 +1,21 @@
 # ContextBridge
 
-A WhatsApp-first, consent-based conversation intelligence assistant. Built using the Apex team standards.
+A WhatsApp-first conversation intelligence workspace, built using Apex standards.
 
-This repository is starting with a local, fictional-data prototype. Live WhatsApp access, external agent connections and production storage are not enabled.
+## Run the first prototype
+
+Requires Node.js 22 or later.
+```sh
+npm install
+npm run dev
+```
+Open http://localhost:3021. The prototype uses fictional sample conversations and locally entered, redacted excerpts held in browser memory only. No live WhatsApp account, AI provider, database, or external agent is connected. Refreshing clears session edits.
+
+```sh
+npm run typecheck
+npm run lint
+npm run test:unit
+npm run build
+```
+
+See [product brief](docs/BRIEF.md), [build plan](docs/PLAN.md) and [builder handoff](AGENTS.md). Do not put actual conversations or credentials in this public repository. Production deployment is not approved until security and integration checks pass.

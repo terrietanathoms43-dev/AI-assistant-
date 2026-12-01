@@ -1,0 +1,6 @@
+import type { ButtonHTMLAttributes } from "react";
+export const primaryClass="inline-flex min-h-9 items-center justify-center gap-2 rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground transition-colors hover:opacity-90 disabled:opacity-50";
+export const secondaryClass="inline-flex min-h-9 items-center justify-center gap-2 rounded-md border bg-card px-3 py-2 text-sm font-medium transition-colors hover:bg-accent disabled:opacity-50";
+export function Button({variant="secondary",className="",...props}: ButtonHTMLAttributes<HTMLButtonElement> & {variant?:"primary"|"secondary"}) {
+ return <button {...props} className={(variant==="primary"?primaryClass:secondaryClass)+" "+className}/>;
+}
