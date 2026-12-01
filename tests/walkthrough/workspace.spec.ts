@@ -4,11 +4,11 @@ test("workspace navigation, viewport and layout",async({page},info)=>{
  const errors:string[]=[];
  page.on("pageerror",error=>errors.push(error.message));
  await page.goto("/");
- await expect(page.getByRole("heading",{name:"Today",exact:true})).toBeVisible();
+ await expect(page.getByRole("heading",{name:"Overview",exact:true})).toBeVisible();
  const nav=page.getByRole("navigation",{name:info.project.name.startsWith("phone")?"Mobile navigation":"Main navigation"});
  await expect(nav.getByRole("link")).toHaveCount(4);
  await page.screenshot({path:info.outputPath("today.png"),fullPage:true});
- for(const destination of ["Chats","Tasks","Assistant","Today"]){
+ for(const destination of ["Chats","Assistant","Connections","Overview"]){
   await nav.getByRole("link",{name:destination,exact:true}).click();
   await expect(page.getByRole("heading",{name:destination,exact:true})).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
@@ -21,7 +21,7 @@ test("workspace navigation, viewport and layout",async({page},info)=>{
  }
  await page.getByRole("link",{name:"Settings",exact:true}).filter({visible:true}).click();
  await expect(page.getByRole("heading",{name:"Settings",exact:true})).toBeVisible();
- await expect(page.getByText("Not connected",{exact:true})).toHaveCount(4);
+ await expect(page.getByRole("heading",{name:"Privacy and data"})).toBeVisible();
  await page.screenshot({path:info.outputPath("settings.png"),fullPage:true});
  expect(errors).toEqual([]);
 });
@@ -55,20 +55,22 @@ test("consent, removal and session reset",async({page})=>{
  await expect(page.getByText("temporary synthetic test",{exact:true})).toHaveCount(0);
 });
 
-test("task review and recovery",async({page})=>{
+test("agent context handoff is explicit and sample-only",async({page})=>{
  await page.goto("/commitments");
- const review=page.getByRole("region",{name:"Needs review"});
- await review.getByRole("button",{name:"Dismiss",exact:true}).click();
- await page.getByText("Task history (1)",{exact:true}).click();
- await page.getByRole("button",{name:"Restore",exact:true}).click();
- await expect(review.getByText("Review probability worksheet",{exact:true})).toBeVisible();
- await review.getByRole("button",{name:"Accept",exact:true}).click();
- const open=page.getByRole("region",{name:"Open",exact:true});
- const row=open.locator("article").filter({hasText:"Review probability worksheet"});
- await row.getByRole("button",{name:"Complete",exact:true}).click();
- await expect(row).toHaveCount(0);
- await page.getByRole("button",{name:"Undo",exact:true}).click();
- await expect(row).toBeVisible();
+ await expect(page.getByRole("heading",{name:"Overview",exact:true})).toBeVisible();
+ await page.goto("/connections");
+ await expect(page.getByText("Not connected",{exact:true})).toHaveCount(3);
+ const copy=page.getByRole("button",{name:"Copy context package"});
+ await expect(copy).toBeDisabled();
+ await page.getByLabel("Conversation",{exact:true}).selectOption("local:Product workshop");
+ await page.getByRole("checkbox").first().check();
+ await expect(copy).toBeDisabled();
+ await page.getByText("Review context package",{exact:false}).click();
+ await expect(page.locator("pre")).toContainText("fictional example");
+ await page.getByLabel("I reviewed the selected fictional evidence.").check();
+ await expect(copy).toBeEnabled();
+ await page.getByLabel("Conversation",{exact:true}).selectOption("local:Study group");
+ await expect(copy).toBeDisabled();
 });
 
 test("assistant search and editing remain local",async({page})=>{
