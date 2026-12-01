@@ -4,13 +4,13 @@ test("workspace navigation, viewport and layout",async({page},info)=>{
  const errors:string[]=[];
  page.on("pageerror",error=>errors.push(error.message));
  await page.goto("/");
- await expect(page.getByRole("heading",{name:"Overview",exact:true})).toBeVisible();
+ await expect(page.getByRole("heading",{name:"Stay in the loop",exact:true})).toBeVisible();
  const nav=page.getByRole("navigation",{name:info.project.name.startsWith("phone")?"Mobile navigation":"Main navigation"});
  await expect(nav.getByRole("link")).toHaveCount(4);
  await page.screenshot({path:info.outputPath("today.png"),fullPage:true});
  for(const destination of ["Chats","Assistant","Connections","Overview"]){
   await nav.getByRole("link",{name:destination,exact:true}).click();
-  await expect(page.getByRole("heading",{name:destination,exact:true})).toBeVisible();
+  await expect(page.getByRole("heading",{name:destination==="Overview"?"Stay in the loop":destination,exact:true})).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
   if(destination==="Chats"){
    await page.getByRole("link",{name:"Topics",exact:true}).click();
@@ -114,4 +114,18 @@ test("assistant history opens and closes without losing the conversation",async(
  if(info.project.name.startsWith("phone"))await expect(toggle).toHaveAttribute("aria-expanded","false");
  else await expect(page.getByRole("heading",{name:"Your chats",exact:true})).toBeVisible();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
+});
+
+test("approved Overview hero and functional quick actions",async({page})=>{
+ await page.goto("/");
+ const art=page.locator('[data-bubbli-art="approved-laptop-girl"]');
+ await expect(art).toBeVisible();
+ await expect.poll(()=>art.evaluate((node)=>(node as HTMLImageElement).complete&&(node as HTMLImageElement).naturalWidth>0)).toBe(true);
+ const quick=page.getByRole("navigation",{name:"Quick actions"});
+ await expect(quick.getByRole("link")).toHaveCount(3);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
+ await quick.getByRole("link",{name:"Get summaries"}).click();
+ await expect(page.getByRole("textbox",{name:"Message assistant"})).toHaveValue("Give me a recap of my shared conversations.");
+ await page.getByRole("button",{name:"Send message",exact:true}).click();
+ await expect(page.getByText(/Here is a local evidence recap/)).toBeVisible();
 });
