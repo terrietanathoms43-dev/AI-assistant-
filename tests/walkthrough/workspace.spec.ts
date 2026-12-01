@@ -55,24 +55,18 @@ test("consent, removal and session reset",async({page})=>{
  await expect(page.getByText("temporary synthetic test",{exact:true})).toHaveCount(0);
 });
 
-test("agent context handoff is explicit and sample-only",async({page})=>{
- await page.goto("/commitments");
- await expect(page.getByRole("heading",{name:"Overview",exact:true})).toBeVisible();
+test("universal agent setup retrieves samples without manual transfer",async({page})=>{
  await page.goto("/connections");
  await page.getByRole("button",{name:"Connect ChatGPT"}).click();
- await expect(page.getByRole("button",{name:"Copy server URL"})).toBeVisible();
+ await expect(page.getByLabel("MCP server URL")).toHaveValue(/\/api\/mcp-demo$/);
  await expect(page.getByRole("link",{name:"Open ChatGPT"})).toBeVisible();
- const copy=page.getByRole("button",{name:"Copy context package"});
- await expect(copy).toBeDisabled();
- await page.getByLabel("Conversation",{exact:true}).selectOption("local:Product workshop");
- await page.getByRole("checkbox").first().check();
- await expect(copy).toBeDisabled();
- await page.getByText("Review context package",{exact:false}).click();
- await expect(page.locator("pre")).toContainText("fictional example");
- await page.getByLabel("I reviewed the selected fictional evidence.").check();
- await expect(copy).toBeEnabled();
- await page.getByLabel("Conversation",{exact:true}).selectOption("local:Study group");
- await expect(copy).toBeDisabled();
+ await page.getByRole("button",{name:"Test automatic retrieval"}).click();
+ await expect(page.getByText(/Server check passed/)).toBeVisible({timeout:20000});
+ await page.getByRole("button",{name:"Close setup"}).click();
+ await page.getByRole("button",{name:"Set up",exact:true}).first().click();
+ await expect(page.getByRole("heading",{name:"Set up Claude"})).toBeVisible();
+ await expect(page.getByRole("link",{name:"Open Claude"})).toBeVisible();
+ await expect(page.getByRole("button",{name:"Copy context package"})).toHaveCount(0);
 });
 
 test("assistant chat threads, names and local evidence",async({page})=>{
