@@ -19,3 +19,6 @@ Review 390x844 and 1280x900 screenshots in both web themes. Confirm contrast, fo
 
 ## Assistant chat history
 Keep chat history collapsed by default, with an always available toggle in the assistant header. On narrow screens use a modal left-side drawer with a backdrop, a visible close button, keyboard dismissal and scrollable history. Selecting or creating a chat closes the mobile drawer. Desktop history is a collapsible 240px side panel and the chat expands when it closes. Keep the composer and current conversation intact when toggling. Retain the Bubbli mascot, doodles, readable type and minimum 44px touch targets.
+
+## Illustrated reference details
+The laptop girl with purple hair, bun, lavender laptop and heart mug is a recurring brand illustration, not a generic mascot replacement. Use the shared LaptopGirl on Overview and the Settings/download entry points, RobotArt on Connections, CloudArt on Chats and the assistant history drawer. Overview has three rounded functional quick links. Keep this artwork separate from readable text and functional controls, with scalable SVG and shared surface tokens. The vector artwork is an adaptation of the approved concept, not a pixel-identical crop. No fake unread counters, profile features, connection statuses, or new data permissions.
