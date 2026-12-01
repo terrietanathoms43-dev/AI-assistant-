@@ -19,7 +19,7 @@ export function Today(){
   <h2 className="relative z-10 flex flex-wrap items-center gap-x-2 text-2xl font-bold tracking-tight text-violet-ink sm:text-[30px]">Stay in the loop<svg className="size-7 shrink-0 text-[#ECA83A]" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 8l3-6m3 10 8-5m-6 10 8 1" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round"/></svg></h2>
   <div className="relative grid min-h-[132px] grid-cols-[minmax(0,1.12fr)_minmax(0,1fr)] items-end gap-1 sm:min-h-[180px] sm:gap-6">
    <p className="z-10 self-start pt-2 text-sm leading-relaxed text-foreground sm:max-w-[28rem] sm:pt-4 sm:text-base">Bring your WhatsApp conversations to Bubbli, find answers and get helpful context recaps. <span aria-hidden="true" className="text-violet-ink">♥</span></p>
-   <Image src="/bubbli-approved-girl.svg" alt="" aria-hidden="true" data-bubbli-art="approved-laptop-girl" width={160} height={156} unoptimized priority className="relative z-[1] -mb-5 -mr-5 h-auto w-[calc(100%+1.25rem)] max-w-[250px] justify-self-end object-contain object-bottom sm:-mb-7 sm:-mr-8 sm:w-[calc(100%+2rem)]"/>
+   <Image src="/bubbli-hero-girl-vector.svg" alt="" aria-hidden="true" data-bubbli-art="approved-laptop-girl" width={320} height={312} unoptimized priority className="relative z-[1] -mb-5 -mr-5 h-auto w-[calc(100%+1.25rem)] max-w-[250px] justify-self-end object-contain object-bottom sm:-mb-7 sm:-mr-8 sm:w-[calc(100%+2rem)]"/>
   </div>
  </div>
  <nav aria-label="Quick actions" className="relative z-10 -mt-5 grid min-w-0 grid-cols-3 gap-2 px-1 sm:-mt-7 sm:gap-4 sm:px-4">
