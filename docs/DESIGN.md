@@ -12,7 +12,7 @@ Bubbli intentionally departs from Apex's monochrome-only surface and 10px corner
 Use friendly natural sentences, with commas or periods where appropriate rather than unnecessary em or en dashes. Preserve source messages and technical identifiers unchanged. Never advertise unimplemented functionality.
 
 ## Consistency
-Display brand is Bubbli. Keep repository, deployment URL, Android package, deep-link scheme, release asset names, database identifiers and permissions stable. Use the shared shell, page headers, panel headings, empty states, chat wallpaper, illustrated hero and mascot for future screens.
+Display brand is Bubbli. Keep repository, deployment URL, Android package, deep-link scheme, database identifiers and permissions stable. Use the shared shell, page headers, panel headings, empty states, chat wallpaper, illustrated hero and mascot for future screens.
 
 ## Verification
 Review 390x844 and 1280x900 screenshots in both web themes. Confirm contrast, focus, no clipping or horizontal overflow, no bottom-tab overlap and original workflows. Review the native Android companion separately on a device. Concept approval and code commits do not establish pixel-exact parity or successful runtime verification. No task-management feature. No unapproved data collection.
@@ -22,3 +22,5 @@ Keep chat history collapsed by default, with an always available toggle in the a
 
 ## Illustrated reference details
 The laptop girl with purple hair, bun, lavender laptop and heart mug is a recurring brand illustration, not a generic mascot replacement. Use the shared LaptopGirl on Overview and the Settings/download entry points, RobotArt on Connections, CloudArt on Chats and the assistant history drawer. Overview has three rounded functional quick links. Keep this artwork separate from readable text and functional controls, with scalable SVG and shared surface tokens. The vector artwork is an adaptation of the approved concept, not a pixel-identical crop. No fake unread counters, profile features, connection statuses, or new data permissions.
+
+APK download branding: new preview assets use `Bubbli-Android-preview.apk`. The release lookup accepts the legacy filename during transition. Preserve package identity and deep links.
