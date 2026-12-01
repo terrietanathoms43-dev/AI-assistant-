@@ -1,6 +1,6 @@
 import "server-only";
 const repository="terrietanathoms43-dev/AI-assistant-";
-const assetName="contextbridge-android-preview.apk";
+const assetNames=["Bubbli-Android-preview.apk","contextbridge-android-preview.apk"];
 type Asset={name?:string;state?:string;browser_download_url?:string;size?:number;digest?:string};
 type Release={tag_name?:string;draft?:boolean;prerelease?:boolean;published_at?:string;assets?:Asset[]};
 export async function getAndroidPreview(){
@@ -11,10 +11,12 @@ export async function getAndroidPreview(){
   for(const release of releases as Release[]){
    const tag=release.tag_name;
    if(!tag||!/^android-preview-\d+-\d+$/.test(tag)||release.draft||!release.prerelease||!Array.isArray(release.assets))continue;
-   const expected="https://github.com/"+repository+"/releases/download/"+tag+"/"+assetName;
-   const apk=release.assets.find(a=>a.name===assetName&&a.state==="uploaded"&&a.browser_download_url===expected&&typeof a.size==="number"&&a.size>0);
-   if(!apk)continue;
-   return {url:expected,tag,bytes:apk.size!,published:release.published_at??"",digest:typeof apk.digest==="string"&&/^sha256:[a-f0-9]{64}$/.test(apk.digest)?apk.digest:null};
+   for(const assetName of assetNames){
+    const expected="https://github.com/"+repository+"/releases/download/"+tag+"/"+assetName;
+    const apk=release.assets.find(a=>a.name===assetName&&a.state==="uploaded"&&a.browser_download_url===expected&&typeof a.size==="number"&&a.size>0);
+    if(!apk)continue;
+    return {url:expected,filename:assetName,tag,bytes:apk.size!,published:release.published_at??"",digest:typeof apk.digest==="string"&&/^sha256:[a-f0-9]{64}$/.test(apk.digest)?apk.digest:null};
+   }
   }
   return null;
  }catch{return null;}
