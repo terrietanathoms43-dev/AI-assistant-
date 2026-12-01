@@ -78,3 +78,6 @@
 .bubbli-whatsapp-action {background:var(--mint-ink);color:var(--primary-foreground);}
 .dark .bubbli-whatsapp-action {color:var(--background);}
 @media print { .bubbli-canvas,.bubbli-paper,.bubbli-hero,.bubbli-chat-paper,.bubbli-panel-heading {background-image:none!important;} }
+
+/* Small cloud scallops echo the approved illustration without obscuring controls. */
+.bubbli-hero {background-image:var(--doodle-pattern),radial-gradient(ellipse at 96% 100%,var(--violet-soft) 0 34%,transparent 35%),radial-gradient(ellipse at 4% 100%,var(--card) 0 13%,transparent 14%);background-size:240px 224px,100% 100%,100% 100%;}
