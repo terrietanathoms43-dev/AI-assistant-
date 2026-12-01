@@ -10,7 +10,8 @@ test("workspace navigation, viewport and layout",async({page},info)=>{
  await page.screenshot({path:info.outputPath("today.png"),fullPage:true});
  for(const destination of ["Chats","Assistant","Connections","Overview"]){
   await nav.getByRole("link",{name:destination,exact:true}).click();
-  await expect(page.getByRole("heading",{name:destination==="Overview"?"Stay in the loop":destination,exact:true})).toBeVisible();
+  if(destination==="Assistant")await expect(page.getByRole("textbox",{name:"Message assistant"})).toBeVisible();
+  else await expect(page.getByRole("heading",{name:destination==="Overview"?"Stay in the loop":destination,exact:true})).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
   if(destination==="Chats"){
    await page.getByRole("link",{name:"Topics",exact:true}).click();
@@ -151,5 +152,23 @@ test("Chats inbox categories and conversation selection",async({page})=>{
  await expect(inbox.getByText("No conversations match")).toBeVisible();
  await inbox.getByRole("button",{name:"Show all conversations"}).click();
  await expect(inbox.getByRole("button",{name:"Open conversation Product workshop"})).toBeVisible();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
+});
+
+test("Assistant reference layout, searchable history and source cards",async({page})=>{
+ await page.goto("/assistant");
+ await page.getByRole("button",{name:"Get a recap",exact:true}).click();
+ await expect(page.getByRole("textbox",{name:"Message assistant"})).toHaveValue("Give me a recap of my shared conversations.");
+ await page.getByRole("button",{name:"Send message",exact:true}).click();
+ await expect(page.getByText("Context recap",{exact:true})).toBeVisible();
+ await page.getByText(/Conversation evidence \(/).click();
+ await expect(page.locator(".bubbli-source-card").first()).toBeVisible();
+ await page.getByRole("button",{name:"Chat history",exact:true}).click();
+ await page.getByRole("textbox",{name:"Search chat history"}).fill("not-a-real-chat");
+ await expect(page.getByText("No matching chats.",{exact:true})).toBeVisible();
+ await page.getByRole("textbox",{name:"Search chat history"}).fill("recap");
+ await expect(page.getByRole("button",{name:/Give me a recap/}).first()).toBeVisible();
+ await page.getByRole("button",{name:"Close chat history",exact:true}).click();
+ await expect(page.getByRole("textbox",{name:"Message assistant"})).toBeVisible();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
 });
