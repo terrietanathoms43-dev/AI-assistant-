@@ -101,7 +101,7 @@ test("WhatsApp import is app-first and file picker is secondary",async({page})=>
 
 test("assistant history opens and closes without losing the conversation",async({page},info)=>{
  await page.goto("/assistant");
- const toggle=page.getByRole("button",{name:"Chat history",exact:true});
+ const toggle=page.locator('button[aria-label="Chat history"]');
  const composer=page.getByRole("textbox",{name:"Message assistant"});
  await composer.fill("Unsent local draft");
  await expect(toggle).toHaveAttribute("aria-expanded","false");
