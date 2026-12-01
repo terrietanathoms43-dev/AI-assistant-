@@ -8,6 +8,7 @@ import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
+import android.os.PersistableBundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
@@ -65,7 +66,7 @@ public final class MainActivity extends Activity {
             if(pending.isEmpty())return;
             ClipboardManager clipboard=(ClipboardManager)getSystemService(CLIPBOARD_SERVICE);
             ClipData data=ClipData.newPlainText("ContextBridge excerpt",pending);
-            if(android.os.Build.VERSION.SDK_INT>=33){Bundle extra=new Bundle();extra.putBoolean("android.content.extra.IS_SENSITIVE",true);data.getDescription().setExtras(extra);}
+            if(android.os.Build.VERSION.SDK_INT>=33){PersistableBundle extra=new PersistableBundle();extra.putBoolean("android.content.extra.IS_SENSITIVE",true);data.getDescription().setExtras(extra);}
             clipboard.setPrimaryClip(data);pending="";preview.setText("Copied. Paste only into your chosen destination.");
         });
         button(share,"Discard excerpt",()->{pending="";preview.setText("No text shared.");});

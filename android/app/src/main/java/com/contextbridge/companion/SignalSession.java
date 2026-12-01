@@ -28,7 +28,7 @@ final class SignalSession {
         return true;
     }
     synchronized void observe(String id, String label, long eventTime, long now) {
-        if (!active(now) || id==null || id.isBlank() || label==null || label.isBlank()) return;
+        if (!active(now) || id==null || id.trim().isEmpty() || label==null || label.trim().isEmpty()) return;
         Chat old=chats.get(id);
         if (old==null) {
             if (chats.size()>=MAX_CHATS) return;

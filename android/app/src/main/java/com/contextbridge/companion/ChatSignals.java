@@ -18,7 +18,7 @@ public final class ChatSignals extends NotificationListenerService {
         if (n==null || (n.flags & Notification.FLAG_GROUP_SUMMARY)!=0 || !Notification.CATEGORY_MESSAGE.equals(n.category)) return;
         // Only use a provider-supplied conversation identity. No matching by name.
         String shortcut=n.getShortcutId();
-        if (shortcut==null || shortcut.isBlank()) return;
+        if (shortcut==null || shortcut.trim().isEmpty()) return;
         CharSequence title=n.extras==null?null:n.extras.getCharSequence(Notification.EXTRA_TITLE);
         if (title==null || title.length()==0) return;
         // The title is an unverified notification label, not a confirmed address-book name.
