@@ -26,3 +26,22 @@ test("selected chat identity is distinct from a display label",()=>{
  assert.equal(renameSelectedChat([first,second],{id:"first",label:"Study",kind:"group"},"New name")[1].conversation,"Study");
  assert.equal(validChatLabel(" "),false);assert.equal(validChatLabel("a".repeat(81)),false);assert.equal(validChatLabel("Study"),true);
 });
+
+import {validDueDate,removeEvidenceTasks,prioritizeTasks,planningEvidence} from "./intelligence.ts";
+test("date validation and task ordering",()=>{
+ assert.equal(validDueDate("2026-02-30"),false);
+ assert.equal(validDueDate("2026-12-01"),true);
+ assert.equal(validDueDate(""),true);
+ assert.deepEqual(prioritizeTasks([{...c,id:"later",status:"open",due:"2026-12-04"},{...c,id:"sooner",status:"open",due:"2026-12-02"},{...c,id:"review",status:"review"}]).map(t=>t.id),["sooner","later"]);
+});
+test("removing selected evidence removes only dependent tasks",()=>{
+ assert.deepEqual(removeEvidenceTasks([c,{...c,id:"manual",sourceId:""},{...c,id:"other",sourceId:"other"}],["1"]).map(t=>t.id),["manual","other"]);
+});
+test("planning evidence does not invent a deadline or commitment",()=>{
+ const row={...m,body:"Could you prepare the notes? Thursday works."};
+ const matches=planningEvidence([row]);
+ assert.equal(matches[0].messages[0],row);
+ assert.equal(matches[1].messages[0],row);
+ assert.equal(matches[2].messages[0],row);
+ assert.equal(planningEvidence([{...m,body:"Hello"}]).every(x=>x.messages.length===0),true);
+});

@@ -1,10 +1,10 @@
 "use client";
 import {createContext,useContext,useState,type ReactNode} from "react";
 import {messages as initialMessages, commitments as initialCommitments,topics as initialTopics} from "@/lib/demo";
-import {updateCommitment,validExcerpt,validTaskTitle,validTopic,validChatLabel,renameSelectedChat,removeSelectedEvidence} from "@/lib/intelligence";
+import {updateCommitment,validExcerpt,validTaskTitle,validTopic,validChatLabel,renameSelectedChat,removeSelectedEvidence,validDueDate,removeEvidenceTasks} from "@/lib/intelligence";
 import {MAX_EXPORT_MESSAGES,type ExportMessage} from "@/lib/whatsapp-export";
 import type { Message, Commitment, Topic, SelectedChat } from "@/lib/types";
-type Workspace={messages:Message[];commitments:Commitment[];topics:Topic[];selectedChats:SelectedChat[];importChat:(label:string,kind:SelectedChat["kind"],rows:ExportMessage[],consent:boolean)=>string|null;addChat:(label:string,kind:SelectedChat["kind"],consent:boolean)=>string|null;renameChat:(id:string,label:string)=>boolean;removeChat:(id:string)=>void;addExcerpt:(text:string,consent:boolean,chatId?:string)=>boolean;clearExcerpts:()=>void;changeCommitment:(id:string,action:"accept"|"dismiss"|"complete"|"undo")=>void;toggleTopic:(id:string)=>void;addTask:(title:string,due:string)=>boolean;addTopic:(name:string,query:string)=>boolean;removeTopic:(id:string)=>void};
+type Workspace={messages:Message[];commitments:Commitment[];topics:Topic[];selectedChats:SelectedChat[];importChat:(label:string,kind:SelectedChat["kind"],rows:ExportMessage[],consent:boolean)=>string|null;addChat:(label:string,kind:SelectedChat["kind"],consent:boolean)=>string|null;renameChat:(id:string,label:string)=>boolean;removeChat:(id:string)=>void;addExcerpt:(text:string,consent:boolean,chatId?:string)=>boolean;clearExcerpts:()=>void;changeCommitment:(id:string,action:"accept"|"dismiss"|"complete"|"undo")=>void;toggleTopic:(id:string)=>void;addTask:(title:string,due:string,sourceId?:string)=>boolean;editTask:(id:string,title:string,due:string)=>boolean;removeTask:(id:string)=>void;addTopic:(name:string,query:string)=>boolean;removeTopic:(id:string)=>void};
 const Context=createContext<Workspace|null>(null);
 export function WorkspaceProvider({children}:{children:ReactNode}) {
  const [messages,setMessages]=useState(initialMessages);
@@ -19,20 +19,21 @@ export function WorkspaceProvider({children}:{children:ReactNode}) {
   setMessages(old=>[...old,...rows.map(r=>({id:crypto.randomUUID(),chatId:id,conversation:name,sender:r.sender,time:r.time,body:r.body,source:"excerpt" as const,imported:true}))]);return id;
  }
  function renameChat(id:string,label:string){const chat=selectedChats.find(c=>c.id===id);if(!chat||!validChatLabel(label))return false;const next=label.trim();setSelectedChats(old=>old.map(c=>c.id===id?{...c,label:next}:c));setMessages(old=>renameSelectedChat(old,chat,next));return true;}
- function removeChat(id:string){setSelectedChats(old=>old.filter(c=>c.id!==id));setMessages(old=>removeSelectedEvidence(old,id));}
+ function removeChat(id:string){const removed=messages.filter(m=>m.chatId===id).map(m=>m.id);setCommitments(old=>removeEvidenceTasks(old,removed));setSelectedChats(old=>old.filter(c=>c.id!==id));setMessages(old=>removeSelectedEvidence(old,id));}
  function addExcerpt(text:string,consent:boolean,chatId?:string) {
   if(!validExcerpt(text,consent)) return false;
   const chat=selectedChats.find(c=>c.id===chatId);if(chatId&&!chat)return false;
   setMessages(old=>[...old,{id:crypto.randomUUID(),conversation:chat?.label??"Local excerpts",sender:"Shared by you",body:text.trim(),time:"This session",source:"excerpt",chatId:chat?.id}]);return true;
  }
- function addTask(title:string,due:string){
-  if(!validTaskTitle(title)|| (due!==""&&!/^\d{4}-\d{2}-\d{2}$/.test(due)))return false;
-  setCommitments(old=>[...old,{id:crypto.randomUUID(),title:title.trim(),detail:"Manually added for this session.",sourceId:"",due:due||"Not scheduled",status:"open"}]);return true;
+ function addTask(title:string,due:string,sourceId?:string){
+  if(!validTaskTitle(title)||!validDueDate(due)||(sourceId&&!messages.some(m=>m.id===sourceId)))return false;
+  setCommitments(old=>[...old,{id:crypto.randomUUID(),title:title.trim(),detail:sourceId?"Created from selected evidence; confirm responsibility.":"Manually added for this session.",sourceId:sourceId??"",due:due||"Not scheduled",status:sourceId?"review":"open"}]);return true;
  }
+ function editTask(id:string,title:string,due:string){if(!validTaskTitle(title)||!validDueDate(due)||!commitments.some(t=>t.id===id))return false;setCommitments(old=>old.map(t=>t.id===id?{...t,title:title.trim(),due:due||"Not scheduled"}:t));return true;}
  function addTopic(name:string,query:string){
   if(!validTopic(name,query)||topics.some(t=>t.name.toLowerCase()===name.trim().toLowerCase()))return false;
   setTopics(old=>[...old,{id:crypto.randomUUID(),name:name.trim(),query:query.trim(),following:true}]);return true;
  }
- return <Context.Provider value={{messages,commitments,topics,selectedChats,addChat,importChat,renameChat,removeChat,addTask,addTopic,removeTopic:id=>setTopics(old=>old.filter(t=>t.id!==id)),addExcerpt,clearExcerpts:()=>{setSelectedChats([]);setMessages(old=>old.filter(m=>m.source==="demo"));},changeCommitment:(id,action)=>setCommitments(old=>old.map(c=>c.id===id?updateCommitment(c,action):c)),toggleTopic:id=>setTopics(old=>old.map(t=>t.id===id?{...t,following:!t.following}:t))}}>{children}</Context.Provider>;
+ return <Context.Provider value={{messages,commitments,topics,selectedChats,addChat,importChat,renameChat,removeChat,addTask,editTask,removeTask:id=>setCommitments(old=>old.filter(t=>t.id!==id)),addTopic,removeTopic:id=>setTopics(old=>old.filter(t=>t.id!==id)),addExcerpt,clearExcerpts:()=>{const removed=messages.filter(m=>m.source==="excerpt").map(m=>m.id);setCommitments(old=>removeEvidenceTasks(old,removed));setSelectedChats([]);setMessages(old=>old.filter(m=>m.source==="demo"));},changeCommitment:(id,action)=>setCommitments(old=>old.map(c=>c.id===id?updateCommitment(c,action):c)),toggleTopic:id=>setTopics(old=>old.map(t=>t.id===id?{...t,following:!t.following}:t))}}>{children}</Context.Provider>;
 }
 export function useWorkspace(){const context=useContext(Context);if(!context)throw new Error("WorkspaceProvider missing");return context;}

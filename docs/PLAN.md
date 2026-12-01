@@ -61,3 +61,6 @@ Personal account live access is not available via the official Business API. Imp
 
 ### Date-range intake
 Users explicitly select start/end local date and time, and the export's date order (DMY, MDY or YMD). Range filtering occurs before the 100-message preview cap. Original timestamp text is retained and only reviewed selections enter the browser session. The Android companion accepts a user-shared text export through the Sharesheet for a local range preview. No direct database access or unattended retrieval of WhatsApp history; WhatsApp controls export availability and length. No cloud transfer or persistent private data.
+
+## Connected local workflow
+Import range selection can be confirmed in one action or refined message-by-message. Every evidence item supports a user-authored task candidate, which enters review with its original source ID. Tasks can be edited, completed or removed; dated open tasks are prioritized in the dashboard. Removing an imported chat or clearing local evidence removes its dependent tasks. Planning briefs group explicit keyword matches by possible actions, timing and open questions; they do not infer agreements or deadlines. All features remain local and session-only; no API use or new permissions. Account, native APK, private-data persistence, and live sync remain release gates.

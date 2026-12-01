@@ -36,3 +36,29 @@ export function renameSelectedChat(messages:readonly Message[],chat:SelectedChat
  return messages.map(m=>m.chatId===chat.id?{...m,conversation:label,sender:chat.kind==="individual"&&m.sender===chat.label?label:m.sender}:m);
 }
 export function removeSelectedEvidence(messages:readonly Message[],chatId:string):Message[]{return messages.filter(m=>m.chatId!==chatId);}
+
+export function validDueDate(due:string):boolean {
+ if(!due)return true;
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(due))return false;
+ const value=new Date(due+"T00:00:00Z");
+ return Number.isFinite(value.getTime())&&value.toISOString().slice(0,10)===due;
+}
+export function removeEvidenceTasks(tasks:readonly Commitment[],removedIds:readonly string[]):Commitment[]{
+ const ids=new Set(removedIds);return tasks.filter(t=>!t.sourceId||!ids.has(t.sourceId));
+}
+export function prioritizeTasks(tasks:readonly Commitment[]):Commitment[]{
+ return tasks.filter(t=>t.status==="open").map((task,index)=>({task,index})).sort((a,b)=>{
+ const da=validDueDate(a.task.due)&&a.task.due?a.task.due:"9999-12-31";
+ const db=validDueDate(b.task.due)&&b.task.due?b.task.due:"9999-12-31";
+ return da.localeCompare(db)||a.index-b.index;
+ }).map(x=>x.task);
+}
+// These are explicit keyword matches, not inferred agreements or assigned responsibilities.
+export function planningEvidence(messages:readonly Message[]){
+ const groups=[
+  {label:"Possible next actions",pattern:/\b(please|could you|can you|need to|to do|prepare|review|bring|submit)\b/i},
+  {label:"Dates and timing",pattern:/\b(monday|tuesday|wednesday|thursday|friday|saturday|sunday|tomorrow|today|deadline|due|\d{1,2}:\d{2}|\d{1,2}\s*(?:am|pm))\b/i},
+  {label:"Open questions and decisions",pattern:/\?|\b(undecided|not decided|still need|confirm|agree on|which|where|when)\b/i}
+ ];
+ return groups.map(g=>({label:g.label,messages:messages.filter(m=>g.pattern.test(m.body)).slice(0,5)}));
+}

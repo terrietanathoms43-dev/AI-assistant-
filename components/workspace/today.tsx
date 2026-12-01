@@ -6,11 +6,11 @@ import {EmptyState} from "@/components/empty-state";
 import {primaryClass} from "@/components/ui/button";
 import {useWorkspace} from "./provider";
 import {WelcomeArt} from "./welcome-art";
-import {recentConversations,conversationKey} from "@/lib/intelligence";
+import {recentConversations,conversationKey,prioritizeTasks} from "@/lib/intelligence";
 
 export function Today(){
  const {commitments,messages,topics}=useWorkspace();
- const open=commitments.filter(c=>c.status==="open");
+ const open=prioritizeTasks(commitments);
  const review=commitments.filter(c=>c.status==="review");
  const next=open[0]??review[0];
  const recent=recentConversations(messages);
@@ -20,7 +20,7 @@ export function Today(){
     <p className="flex items-center gap-2 text-xs font-medium text-violet-ink"><Sparkles className="size-4" aria-hidden/> A little more clarity</p>
     <h2 className="mt-3 text-xl font-semibold tracking-tight">{next?.title??"You're all caught up"}</h2>
     <p className="mt-2 max-w-prose text-sm leading-relaxed text-muted-foreground">{next?.detail??"There are no open tasks right now."}</p>
-    {next&&<p className="mt-3 flex items-center gap-2 text-xs text-muted-foreground"><Clock className="size-4 shrink-0" aria-hidden/>{next.due==="Not scheduled"?"No due date":`Due ${next.due}`} · {next.sourceId?"Sample task":"Session task"}</p>}
+    {next&&<p className="mt-3 flex items-center gap-2 text-xs text-muted-foreground"><Clock className="size-4 shrink-0" aria-hidden/>{next.due==="Not scheduled"?"No due date":`Due ${next.due}`} · {next.sourceId?"Evidence-linked task":"Session task"}</p>}
     <Link href="/commitments" className={primaryClass+" mt-4 min-h-11 sm:min-h-9"}>{next?.status==="review"?"Review task":next?"View next task":"View tasks"}<ArrowRight className="size-4" aria-hidden/></Link>
    </div>
    <WelcomeArt/>
