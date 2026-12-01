@@ -93,3 +93,6 @@ Native preview 0.1.1 broadens explicitly shared document MIME compatibility, acc
 
 ## Approved Bubbli brand
 Owner approved the playful illustrated Bubbli concept. Shared web and Android visual primitives now follow docs/DESIGN.md, preserving Apex typography and layout and existing functionality. Android uses matching light/dark resource palettes, platform sans and scalable text. Brand change is display-only; identifiers and download routes remain stable. Visual screenshots, Android preview 0.1.2 build and device verification are outstanding.
+
+## Import preview 0.1.3
+Improve explicit Android share receipt, show received/confirmed status, support additional text and ZIP MIME labels, suggest a file display name after consent, retain decoded text in memory during date-range review, and scroll to the imported conversation. Browser fallback now accepts 2 MB, matching Android. Normalize dotted AM/PM and Unicode dash timestamps. No new permissions, network uploads or background access. Native and browser sessions remain separate. Device handoff remains unverified.
