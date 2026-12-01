@@ -129,3 +129,21 @@ test("approved Overview hero and functional quick actions",async({page})=>{
  await page.getByRole("button",{name:"Send message",exact:true}).click();
  await expect(page.getByText(/Here is a local evidence recap/)).toBeVisible();
 });
+
+test("Chats inbox categories and conversation selection",async({page})=>{
+ await page.goto("/conversations");
+ const inbox=page.getByRole("region",{name:"Chat inbox"});
+ await expect(inbox.getByRole("button",{name:"Open conversation Product workshop"})).toBeVisible();
+ await inbox.getByRole("button",{name:"Work",exact:true}).click();
+ await expect(inbox.getByRole("button",{name:"Open conversation Study group"})).toHaveCount(0);
+ await inbox.getByRole("button",{name:"Open conversation Product workshop"}).click();
+ await expect(page.getByLabel("Conversation",{exact:true})).toHaveValue("local:Product workshop");
+ await inbox.getByRole("button",{name:"More categories"}).click();
+ await inbox.getByRole("button",{name:"Study",exact:true}).click();
+ await expect(inbox.getByRole("button",{name:"Open conversation Study group"})).toBeVisible();
+ await inbox.getByRole("textbox",{name:"Search conversations"}).fill("missing synthetic word");
+ await expect(inbox.getByText("No conversations match")).toBeVisible();
+ await inbox.getByRole("button",{name:"Show all conversations"}).click();
+ await expect(inbox.getByRole("button",{name:"Open conversation Product workshop"})).toBeVisible();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
+});
