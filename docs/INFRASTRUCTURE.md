@@ -1,6 +1,6 @@
 # Account-mode foundation
 
-Status: code prepared, not provisioned or deployed. No real conversations should be used.
+Status: dedicated Supabase test project provisioned; initial preferences table and policies verified. Application not deployed. No real conversations should be used.
 
 ## Decision
 Use Supabase Auth and the user-scoped Data API for the initial account/persistence slice, rather than implementing separate Better Auth and a privileged PostgreSQL connection. This is a deliberate deviation from the original Apex Drizzle plan for this slice: fewer credentials and database RLS at the boundary. Continue Apex server-first routes, DAL, and server actions. A Drizzle schema for future domain tables is deferred until the data model and consent requirements are finalized. Auth and data API use a publishable key, not a service-role key.
@@ -19,3 +19,10 @@ GitHub read/write, Supabase linked accounts, Railway and Neon list operations re
 ## References
 https://supabase.com/docs/guides/auth/server-side/creating-a-client?framework=nextjs
 https://supabase.com/docs/guides/database/postgres/row-level-security
+
+## Provisioning verification (2026-12-01)
+The dedicated ContextBridge project is healthy. The bootstrap SQL was applied by the owner in the Supabase SQL editor after the migration connector failed. Read-only catalog queries confirmed RLS enabled, four owner-scoped policies, no anonymous table privileges and authenticated CRUD grants. Security advisors returned no warnings at initial verification. Subsequent count-only query confirmed zero auth accounts and zero preferences. The generated public schema is checked into lib/db/database.types.ts and the server client is typed against it. Compile and end-to-end verification remain pending.
+
+Hosting: Railway rejected project creation because the trial expired. Vercel team access returned 403; authorization is required. No new hosting service, paid plan or deployment was created. The Supabase URL and publishable key are available through the authorized connector; configure them in the selected host's environment, not in source control. Use a dedicated personal/free testing environment within applicable platform terms. Never store real message data in this prototype.
+
+Phone-only workflow: no laptop installation required. Use hosted CI and a phone browser for test verification. The future supported Android companion, if needed, can be built through cloud CI and must be separately validated. Do not rely on a locally installed model or SDK.
