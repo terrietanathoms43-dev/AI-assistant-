@@ -20,3 +20,5 @@ References:
 
 ## Direct user-shared history
 Choose Export chat without media in WhatsApp and select ContextBridge if its text-file share target is offered. Select the original date order and local start/end time, then review the bounded matching text in the native app. Only a temporary, explicitly granted content URI is accepted; no filesystem or network permission. This is a native local preview, not automatic historical access, web-dashboard transfer, or persistent synchronization. WhatsApp share format and device behavior must be verified; unsupported ZIP or media files are not accepted. The web importer independently supports the same date range for local text file intake.
+
+After reviewing a consented/redacted date range, explicitly save the resulting text with Android's document picker and import it into the web Chats screen. This is a user-controlled local handoff, not automatic synchronization. The temporary file is not encrypted by ContextBridge and must be deleted when no longer needed. No new Android permissions.

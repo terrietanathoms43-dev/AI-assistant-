@@ -45,3 +45,18 @@ test("planning evidence does not invent a deadline or commitment",()=>{
  assert.equal(matches[2].messages[0],row);
  assert.equal(planningEvidence([{...m,body:"Hello"}]).every(x=>x.messages.length===0),true);
 });
+
+import {newImportRows,findContext} from "./intelligence.ts";
+test("repeat import compares occurrence counts in only the selected chat",()=>{
+ const row={sender:"Alex",time:"01/12/2026, 9:00",body:"Agreed"};
+ const existing=[{...m,...row,chatId:"a",imported:true},{...m,...row,chatId:"b",imported:true}];
+ assert.equal(newImportRows(existing,"a",[row]).length,0);
+ assert.equal(newImportRows(existing,"a",[row,row]).length,1);
+ assert.equal(newImportRows(existing,"c",[row]).length,1);
+});
+test("question retrieval handles filler words without inventing answers",()=>{
+ const matching={...m,body:"Workshop Thursday at 2 PM"};
+ const unrelated={...m,id:"2",conversation:"Study",body:"Probability notes"};
+ assert.deepEqual(findContext([unrelated,matching],"When is the workshop?").map(x=>x.id),["1"]);
+ assert.equal(findContext([matching],"what did we do?").length,0);
+});

@@ -33,7 +33,7 @@ export function validTopic(name:string,query:string):boolean{return name.trim().
 export function conversationKey(message:Message):string{return message.chatId?"selected:"+message.chatId:"local:"+message.conversation;}
 export function validChatLabel(label:string):boolean{return label.trim().length>0&&label.trim().length<=80;}
 export function renameSelectedChat(messages:readonly Message[],chat:SelectedChat,label:string):Message[]{
- return messages.map(m=>m.chatId===chat.id?{...m,conversation:label,sender:chat.kind==="individual"&&m.sender===chat.label?label:m.sender}:m);
+ return messages.map(m=>m.chatId===chat.id?{...m,conversation:label,sender:!m.imported&&chat.kind==="individual"&&m.sender===chat.label?label:m.sender}:m);
 }
 export function removeSelectedEvidence(messages:readonly Message[],chatId:string):Message[]{return messages.filter(m=>m.chatId!==chatId);}
 
@@ -61,4 +61,26 @@ export function planningEvidence(messages:readonly Message[]){
   {label:"Open questions and decisions",pattern:/\?|\b(undecided|not decided|still need|confirm|agree on|which|where|when)\b/i}
  ];
  return groups.map(g=>({label:g.label,messages:messages.filter(m=>g.pattern.test(m.body)).slice(0,5)}));
+}
+
+// Match repeated exports only within an explicitly selected chat. Preserve repeated identical
+// records in a single file by comparing occurrence counts rather than using a simple set.
+type ImportedRow={sender:string;time:string;body:string};
+export function newImportRows(existing:readonly Message[],chatId:string,rows:readonly ImportedRow[]):ImportedRow[]{
+ const counts=new Map<string,number>();
+ const key=(r:ImportedRow)=>JSON.stringify([r.sender.trim(),r.time.trim(),r.body.trim()]);
+ for(const m of existing){if(m.imported&&m.chatId===chatId){const k=key(m);counts.set(k,(counts.get(k)??0)+1);}}
+ return rows.filter(row=>{const k=key(row),n=counts.get(k)??0;if(!n)return true;counts.set(k,n-1);return false;});
+}
+// Search conversational questions using significant words, with deterministic ranking.
+const questionWords=new Set(["a","an","the","is","are","was","were","what","when","where","who","how","did","do","does","can","could","would","should","we","i","me","you","our","my","your","it","to","for","of","in","on","at","about","and","or","tell","show","find"]);
+export function findContext(messages:readonly Message[],question:string):Message[]{
+ const words=(question.toLowerCase().match(/[\p{L}\p{N}]+/gu)??[]).slice(0,40);
+ const terms=[...new Set(words.filter(w=>!questionWords.has(w)))];
+ if(!terms.length)return [];
+ return messages.map((message,index)=>{
+  const words=new Set(([message.sender,message.conversation,message.body].join(" ").toLowerCase().match(/[\p{L}\p{N}]+/gu)??[]));
+  const score=terms.filter(term=>words.has(term)).length;
+  return {message,index,score};
+ }).filter(x=>x.score>0).sort((a,b)=>b.score-a.score||b.index-a.index).slice(0,12).map(x=>x.message);
 }

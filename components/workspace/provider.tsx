@@ -1,10 +1,10 @@
 "use client";
 import {createContext,useContext,useState,type ReactNode} from "react";
 import {messages as initialMessages, commitments as initialCommitments,topics as initialTopics} from "@/lib/demo";
-import {updateCommitment,validExcerpt,validTaskTitle,validTopic,validChatLabel,renameSelectedChat,removeSelectedEvidence,validDueDate,removeEvidenceTasks} from "@/lib/intelligence";
+import {updateCommitment,validExcerpt,validTaskTitle,validTopic,validChatLabel,renameSelectedChat,removeSelectedEvidence,validDueDate,removeEvidenceTasks,newImportRows} from "@/lib/intelligence";
 import {MAX_EXPORT_MESSAGES,type ExportMessage} from "@/lib/whatsapp-export";
 import type { Message, Commitment, Topic, SelectedChat } from "@/lib/types";
-type Workspace={messages:Message[];commitments:Commitment[];topics:Topic[];selectedChats:SelectedChat[];importChat:(label:string,kind:SelectedChat["kind"],rows:ExportMessage[],consent:boolean)=>string|null;addChat:(label:string,kind:SelectedChat["kind"],consent:boolean)=>string|null;renameChat:(id:string,label:string)=>boolean;removeChat:(id:string)=>void;addExcerpt:(text:string,consent:boolean,chatId?:string)=>boolean;clearExcerpts:()=>void;changeCommitment:(id:string,action:"accept"|"dismiss"|"complete"|"undo")=>void;toggleTopic:(id:string)=>void;addTask:(title:string,due:string,sourceId?:string)=>boolean;editTask:(id:string,title:string,due:string)=>boolean;removeTask:(id:string)=>void;addTopic:(name:string,query:string)=>boolean;removeTopic:(id:string)=>void};
+type Workspace={messages:Message[];commitments:Commitment[];topics:Topic[];selectedChats:SelectedChat[];importChat:(label:string,kind:SelectedChat["kind"],rows:ExportMessage[],consent:boolean,targetId?:string)=>{id:string;added:number;skipped:number}|null;addChat:(label:string,kind:SelectedChat["kind"],consent:boolean)=>string|null;renameChat:(id:string,label:string)=>boolean;removeChat:(id:string)=>void;addExcerpt:(text:string,consent:boolean,chatId?:string)=>boolean;clearExcerpts:()=>void;changeCommitment:(id:string,action:"accept"|"dismiss"|"complete"|"undo")=>void;toggleTopic:(id:string)=>void;addTask:(title:string,due:string,sourceId?:string)=>boolean;editTask:(id:string,title:string,due:string)=>boolean;removeTask:(id:string)=>void;addTopic:(name:string,query:string)=>boolean;removeTopic:(id:string)=>void};
 const Context=createContext<Workspace|null>(null);
 export function WorkspaceProvider({children}:{children:ReactNode}) {
  const [messages,setMessages]=useState(initialMessages);
@@ -12,11 +12,14 @@ export function WorkspaceProvider({children}:{children:ReactNode}) {
  const [topics,setTopics]=useState(initialTopics);
  const [selectedChats,setSelectedChats]=useState<SelectedChat[]>([]);
  function addChat(label:string,kind:SelectedChat["kind"],consent:boolean){if(!consent||!validChatLabel(label))return null;const id=crypto.randomUUID();setSelectedChats(old=>[...old,{id,label:label.trim(),kind}]);return id;}
- function importChat(label:string,kind:SelectedChat["kind"],rows:ExportMessage[],consent:boolean){
-  if(!consent||!validChatLabel(label)||rows.length===0||rows.length>MAX_EXPORT_MESSAGES||rows.some(r=>!validExcerpt(r.body,true)||!validChatLabel(r.sender)||r.time.length>80))return null;
-  const id=crypto.randomUUID();const name=label.trim();
-  setSelectedChats(old=>[...old,{id,label:name,kind}]);
-  setMessages(old=>[...old,...rows.map(r=>({id:crypto.randomUUID(),chatId:id,conversation:name,sender:r.sender,time:r.time,body:r.body,source:"excerpt" as const,imported:true}))]);return id;
+ function importChat(label:string,kind:SelectedChat["kind"],rows:ExportMessage[],consent:boolean,targetId?:string){
+  if(!consent||(!targetId&&!validChatLabel(label))||rows.length===0||rows.length>MAX_EXPORT_MESSAGES||rows.some(r=>!validExcerpt(r.body,true)||!validChatLabel(r.sender)||r.time.length>80))return null;
+  const target=selectedChats.find(c=>c.id===targetId);if(targetId&&!target)return null;
+  const id=target?.id??crypto.randomUUID();const name=target?.label??label.trim();
+  const fresh=target?newImportRows(messages,id,rows):rows;
+  if(!target)setSelectedChats(old=>[...old,{id,label:name,kind}]);
+  const additions=fresh.map(r=>({id:crypto.randomUUID(),chatId:id,conversation:name,sender:r.sender,time:r.time,body:r.body,source:"excerpt" as const,imported:true}));
+  setMessages(old=>[...old,...additions]);return {id,added:additions.length,skipped:rows.length-additions.length};
  }
  function renameChat(id:string,label:string){const chat=selectedChats.find(c=>c.id===id);if(!chat||!validChatLabel(label))return false;const next=label.trim();setSelectedChats(old=>old.map(c=>c.id===id?{...c,label:next}:c));setMessages(old=>renameSelectedChat(old,chat,next));return true;}
  function removeChat(id:string){const removed=messages.filter(m=>m.chatId===id).map(m=>m.id);setCommitments(old=>removeEvidenceTasks(old,removed));setSelectedChats(old=>old.filter(c=>c.id!==id));setMessages(old=>removeSelectedEvidence(old,id));}
