@@ -1,12 +1,12 @@
 "use client";
-import {useState,useRef} from "react";
+import {useState,useRef,type ReactNode} from "react";
 import {useTheme} from "next-themes";
 import {Button} from "@/components/ui/button";
 import {ArrowRight,MessageCircle,Phone} from "lucide-react";
 import {parseWhatsAppExport,suggestedChatLabel,MAX_EXPORT_BYTES,validExportRange,type DateOrder,type ExportPreview} from "@/lib/whatsapp-export";
 import type {SelectedChat} from "@/lib/types";
 import {useWorkspace} from "./provider";
-export function WhatsAppImport({onImported}:{onImported:(id:string)=>void}){
+export function WhatsAppImport({onImported,children}:{onImported:(id:string)=>void;children?:ReactNode}){
  const {importChat,selectedChats}=useWorkspace();
  const {theme}=useTheme();
  const companionTheme=theme==="light"||theme==="dark"?theme:"system";
@@ -22,6 +22,7 @@ export function WhatsAppImport({onImported}:{onImported:(id:string)=>void}){
  function reset(){seq.current++;setPreview(null);setPicked([]);setAllowed(false);setLabel("");setFeedback("");setStart("");setEnd("");setTargetId("");}
  return <section aria-label="Import WhatsApp chat" className="grid min-w-0 gap-2">
  <a className="bubbli-import-pill flex min-h-12 w-full items-center justify-center gap-3 rounded-full px-4 py-3 text-sm font-semibold" href={companionLink}><span className="relative grid size-6 shrink-0 place-items-center" aria-hidden="true"><MessageCircle className="absolute size-6"/><Phone className="size-3"/></span><span>Import from WhatsApp</span><ArrowRight className="size-5 shrink-0" aria-hidden/></a>
+ {children}
  <details className="rounded-xl px-2 text-sm text-muted-foreground"><summary className="min-h-11 cursor-pointer content-center font-medium">How importing works</summary><p className="pb-2">Choose a period in the Android companion and explicitly share the permitted conversation from WhatsApp. Opening a chat alone does not share its history. Imported Android history remains local to that companion session. <a className="text-link underline" href="/download">Download Android companion</a> (preview 0.1.4 or later for matching appearance).</p></details>
  <Button className="justify-self-start rounded-full" aria-expanded={open} onClick={()=>{reset();setOpen(v=>!v);}}>{open?"Close file fallback":"Other import options"}</Button>
  {open&&<div className="grid gap-3 rounded-2xl border bg-card p-4">
