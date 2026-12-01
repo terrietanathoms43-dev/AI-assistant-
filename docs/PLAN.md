@@ -18,7 +18,7 @@ Server-rendered route shell and page headers; small client components for filter
 /assistant — local evidence retrieval; clearly labelled non-AI prototype
 /settings — theme, source permissions and integrations
 
-Desktop six destinations; phone four destinations with More exposing the remainder.
+Both desktop and phone: four primary destinations (Today, Chats, Tasks, Assistant). Topics is a contextual Chats view, not a primary destination. Settings is a desktop utility link and mobile top-bar action. Existing routes remain intact.
 
 ## 3. Roles and permissions
 Prototype has no login and no server persistence; sample data only by default. Excerpts require an affirmative consent checkbox and are discarded on refresh. Production: owner and scoped external agent; agents cannot see data outside explicit grants; revocation takes effect before subsequent access. No covert access, no automatic reply sending.
@@ -30,7 +30,7 @@ users; sessions; sources(owner_id, provider, consent_state); conversations(owner
 Search is deterministic term matching in this prototype and returns evidence, not invented conclusions. A topic can be followed/unfollowed. Commitment candidates are confirmed or dismissed by the user; completion can be undone. Explicit excerpts are local, never automatically collected, and can be removed. Connection screens never claim an unconnected provider is active.
 
 ## 6. Design system
-Adapt Apex semantic tokens with a single violet brand hue. Neutral panels, 4px rhythm, 10px radius, consistent outline icons, PageHeader and Panel. No gradients or card shadows. Responsive 390×844 and 1280×900; light and dark; keyboard focus and meaningful labels.
+Owner-approved direction update (2026-12-01): retain violet primary, allow restrained lavender, mint and peach supporting tokens and one custom Today illustration; this intentionally departs from the strict monochrome-first Apex default. Neutral reading surfaces, 4px rhythm, 10px radius, consistent outline icons, PageHeader and Panel. No gradients or card shadows. Progressive disclosure for excerpt forms and task history; avoid new primary tabs. See docs/DESIGN.md. Responsive 390×844 and 1280×900; light and dark; keyboard focus and meaningful labels.
 
 ## 7. Tests and personas
 Fictional demo owner and separate future isolation persona. Pure search and task-transition tests; walkthrough should verify navigation, search, consent gating, removal, theme, mobile overflow and no external connection. Real auth, DAL isolation and signed-in persona walkthroughs are required before persistence. Screenshots at both widths and themes must be reviewed. No test bypass in production.

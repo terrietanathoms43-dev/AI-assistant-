@@ -18,7 +18,7 @@ A calm, trustworthy workspace that saves time and improves decisions. It is not 
 Open the prototype → review the next action → search a fictional conversation → find the evidence → review a task → try a redacted excerpt → clear it. No external service required.
 
 ## Design
-Follow Apex UI: monochrome surfaces, one violet accent, Geist, Lucide, 240px sidebar, 1200px content, four mobile tabs, modest borders and spacing, light and dark. Avoid decorative dashboard cards, gradients and excessive marketing copy.
+Follow Apex UI for layout, tokens, typography, reusable components and accessibility. Per owner feedback, use a warmer visual identity: lavender as the brand, restrained mint and peach accents, one small custom illustration on Today, and neutral reading surfaces. Four main destinations only: Today, Chats, Tasks, Assistant. Put topics inside Chats, settings in the utility area, and history or infrequent forms behind disclosure. Avoid clutter, repeated metrics, gradients, and excessive decoration. See docs/DESIGN.md.
 
 ## Scope and success
 A first working prototype uses synthetic data and explicit local excerpts. Validate legitimate personal WhatsApp access separately before promising live monitoring. Deliver a tested interface, readable code and honest connection states. Later: authentication, secure data persistence, AI adapter, consented messaging integration, proactive reminders, agent gateway, then additional platforms.
