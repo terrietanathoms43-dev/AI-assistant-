@@ -112,3 +112,21 @@
 .dark .bubbli-quick-assistant,.dark .bubbli-quick-summary{color:#F6D788;background:#493C28;}
 .bubbli-recent-card{background:var(--card);border:1px solid var(--hero-action-border);box-shadow:var(--hero-action-shadow);}
 @media(max-width:359px){.bubbli-reference-hero{padding-left:12px;padding-right:12px}.bubbli-quick-action{padding-left:4px;padding-right:4px;}}
+
+/* Bubbli Design Reference v1, Chats. Scoped UI, shared day/night tokens. */
+.bubbli-chats-header{background:linear-gradient(120deg,var(--background),var(--welcome));}
+.bubbli-import-pill{background:linear-gradient(105deg,#168750,#087943);color:#fff;box-shadow:0 4px 12px rgba(12,132,77,.15);}
+.bubbli-import-pill:hover{filter:brightness(1.06);}
+.bubbli-filter-chip{background:var(--card);border:1px solid var(--border);color:var(--foreground);}
+.bubbli-filter-chip[aria-pressed=true]{background:var(--primary);border-color:var(--primary);color:var(--primary-foreground);}
+.bubbli-inbox-list{background:linear-gradient(155deg,var(--hero-action-bottom),var(--background));border:1px solid var(--hero-action-border);}
+.bubbli-inbox-row{background:var(--card);border:1px solid var(--border);}
+.bubbli-inbox-row:hover,.bubbli-inbox-row[aria-pressed=true]{border-color:var(--ring);background:var(--accent);}
+.bubbli-inbox-avatar,.bubbli-category-tag{background:var(--violet-soft);color:var(--violet-ink);}
+.bubbli-inbox-avatar[data-category="Work"],.bubbli-category-tag[data-category="Work"],.bubbli-inbox-avatar[data-category="Personal"],.bubbli-category-tag[data-category="Personal"]{background:var(--peach-soft);color:var(--peach-ink);}
+.bubbli-inbox-avatar[data-category="Travel"],.bubbli-category-tag[data-category="Travel"],.bubbli-inbox-avatar[data-category="Community"],.bubbli-category-tag[data-category="Community"]{background:var(--mint-soft);color:var(--mint-ink);}
+.bubbli-inbox-avatar[data-category="Family"],.bubbli-category-tag[data-category="Family"]{background:var(--blush-soft);color:var(--blush-ink);}
+.bubbli-inbox-avatar[data-category="Friends"],.bubbli-category-tag[data-category="Friends"]{background:#fff1bf;color:#78500d;}
+.dark .bubbli-inbox-avatar[data-category="Friends"],.dark .bubbli-category-tag[data-category="Friends"]{background:#493c28;color:#f6d788;}
+.bubbli-inbox-avatar[data-category="Study"],.bubbli-category-tag[data-category="Study"]{background:var(--sky-soft);color:var(--foreground);}
+.bubbli-inbox-search:focus-within{outline:2px solid var(--ring);outline-offset:2px;}
