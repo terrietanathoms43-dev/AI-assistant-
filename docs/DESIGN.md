@@ -1,21 +1,18 @@
-# ContextBridge — UX and visual direction
+# Bubbli visual identity, approved 2026-12-01
 
-Owner feedback (2026-12-01): prioritize friendliness, simplicity, more colour and small charming visual details without making the interface feel crowded or generically AI-generated.
+The approved four-screen Bubbli concept is the canonical visual direction. Recreate its friendly speech-bubble mascot, whisper-light chat doodles, lavender surfaces, small hearts, sparkles, paper planes and rounded conversation cards. Playful and youthful, still professional. Restrained accents, neutral reading surfaces, no false connection states.
 
-## Navigation
-Four primary destinations across breakpoints: Overview, Chats, Assistant, Connections. Topics is a contextual view of Chats; settings is secondary utility navigation. Keep existing URLs. A future feature must first fit an existing destination; a new top-level tab requires a clear user journey that cannot fit one of the four.
+## Apex structure retained
+Geist Sans and Geist Mono, page title 20px mobile/24px desktop semibold, panel heading 14px semibold, body and conversational text 14px or larger, dense row title 13px, secondary text 12px, nothing below 11px. Retain the 4px spacing rhythm, 240px desktop sidebar, 1200px content width, 44px mobile controls, four destinations, safe areas, visible focus, light and dark themes. Topics belongs within Chats, Settings is secondary. Use progressive disclosure and one primary action per region.
 
-## Hierarchy and progressive disclosure
-One dominant action per visible region. Overview starts with a conversation intelligence entry point, followed by compact conversation counts and evidence highlights. Hide the excerpt-entry form until requested. Never hide essential evidence, privacy notices, or connection failures. Empty states must offer clear next steps where appropriate. Use plain-language labels and avoid unnecessary product jargon.
+## Approved brand exception
+Bubbli intentionally departs from Apex's monochrome-only surface and 10px corner guidance: pale lavender backgrounds, sparse low-opacity motifs, shared mascot and restrained pastels. Use shared tokens and reusable components, not arbitrary colors. Decorative assets are noninteractive and hidden from assistive technology. Keep strong contrast and avoid heavy shadows and unnecessary animation.
 
-## Visual identity
-Lavender/violet primary; soft mint and peach supporting accents for small icons and illustrations. Reserve strong status colours for real statuses. Reading panels remain neutral. Use a custom conversation mark and a small editorial illustration on Overview; decorative SVG is hidden from assistive technology. No gradients, oversized typography, heavy card shadows, rainbow layouts or decorative elements repeated on every screen.
+## Voice
+Use friendly natural sentences, with commas or periods where appropriate rather than unnecessary em or en dashes. Preserve source messages and technical identifiers unchanged. Never advertise unimplemented functionality.
 
-The above intentionally adapts Apex UI's monochrome-first guidance at the owner's request. Retain Apex typography, spacing, semantic tokens, focus styles, 240px desktop sidebar, 1200px content width, mobile safe areas, and reusable components. Light and dark palettes live in app/globals.css.
+## Consistency
+Display brand is Bubbli. Keep repository, deployment URL, Android package, deep-link scheme, release asset names, database identifiers and permissions stable. Use the shared shell, page headers, panel headings, empty states, chat wallpaper, illustrated hero and mascot for future screens.
 
-## Done criteria
-At 390x844 and 1280x900, in both themes: four primary destinations are visible, all routes accessible, text contrast and focus indicators work, no horizontal scroll or content hidden by the bottom bar, no unnecessary competing actions, and secondary forms/history open and close predictably. Review actual screenshots and complete the walkthrough before calling a redesign verified.
-
-Selected chats live within Chats, not a new navigation destination. Show the supplied saved name rather than a phone number; labels are editable, not identities. Clearly distinguish sample evidence, locally selected chats and actual connected sources. Selection and removal must be explicit. Never imply a manual selection establishes WhatsApp access.
-
-Product direction supersedes task management: no task creation, task lists, or deadlines in ContextBridge. Connections is a primary destination; external agents own downstream productivity workflows.
+## Verification
+Review 390x844 and 1280x900 screenshots in both web themes. Confirm contrast, focus, no clipping or horizontal overflow, no bottom-tab overlap and original workflows. Review the native Android companion separately on a device. Concept approval and code commits do not establish pixel-exact parity or successful runtime verification. No task-management feature. No unapproved data collection.

@@ -1,10 +1,16 @@
-// Decorative, token-driven artwork; never conveys essential information.
+// Original headphone-wearing mascot, token-based artwork.
 export function WelcomeArt(){
- return <svg aria-hidden="true" focusable="false" viewBox="0 0 220 150" className="hidden h-auto w-44 shrink-0 sm:block lg:w-52">
-  <circle cx="118" cy="75" r="62" fill="var(--violet-soft)"/>
-  <path d="M166 26c3 10 6 13 15 16-9 3-12 6-15 15-3-9-6-12-15-15 9-3 12-6 15-16Z" fill="var(--peach-soft)" stroke="var(--peach-ink)" strokeWidth="1.4" strokeLinejoin="round"/>
-  <g transform="rotate(-10 75 74)"><rect x="23" y="43" width="104" height="66" rx="14" fill="var(--card)" stroke="var(--violet-ink)" strokeWidth="1.3"/><path d="M42 108v12l19-12" fill="var(--card)" stroke="var(--violet-ink)" strokeWidth="1.3" strokeLinejoin="round"/><circle cx="43" cy="63" r="7" fill="var(--violet-soft)"/><path d="M57 62h53M38 80h68M38 91h46" stroke="var(--violet-ink)" strokeWidth="2" strokeLinecap="round" opacity=".6"/></g>
-  <g transform="rotate(10 144 90)"><rect x="104" y="65" width="80" height="61" rx="13" fill="var(--mint-soft)" stroke="var(--mint-ink)" strokeWidth="1.3"/><circle cx="124" cy="85" r="7" fill="var(--card)" stroke="var(--mint-ink)"/><path d="m120 85 3 3 5-6" stroke="var(--mint-ink)" fill="none" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/><path d="M137 84h33M118 102h51M118 113h30" stroke="var(--mint-ink)" strokeWidth="2" strokeLinecap="round" opacity=".7"/></g>
-  <path d="M18 27v12m-6-6h12M199 116v12m-6-6h12" stroke="var(--violet-ink)" strokeWidth="1.5" strokeLinecap="round"/><circle cx="86" cy="19" r="3" fill="var(--peach-ink)" opacity=".7"/>
+ return <svg aria-hidden="true" focusable="false" viewBox="0 0 220 170" className="h-auto w-24 shrink-0 sm:w-40 lg:w-52">
+ <circle cx="110" cy="85" r="70" fill="var(--violet-soft)"/>
+ <path d="M24 133q19-22 38 0 12-21 32-2 22-18 40 0 21-18 42 1l8 16H23Z" fill="var(--card)" opacity=".8"/>
+ <path d="M49 71c0-28 27-44 61-44s61 18 61 44-26 43-61 43H89l-26 19 5-28C56 97 49 87 49 71Z" fill="var(--card)" stroke="var(--violet-ink)" strokeWidth="3" strokeLinejoin="round"/>
+ <path d="M58 64v-6c0-30 23-47 52-47s52 17 52 47v6" fill="none" stroke="var(--violet-ink)" strokeWidth="8" strokeLinecap="round"/>
+ <rect x="42" y="57" width="22" height="42" rx="11" fill="var(--violet-soft)" stroke="var(--violet-ink)" strokeWidth="2"/><rect x="157" y="57" width="22" height="42" rx="11" fill="var(--violet-soft)" stroke="var(--violet-ink)" strokeWidth="2"/>
+ <path d="m82 65 7-4 7 4M125 65q7-8 14 0M101 82q9 10 19 0" stroke="var(--violet-ink)" strokeWidth="3" strokeLinecap="round" fill="none"/>
+ <ellipse cx="80" cy="79" rx="9" ry="5" fill="var(--blush-soft)"/><ellipse cx="142" cy="79" rx="9" ry="5" fill="var(--blush-soft)"/>
+ <g transform="rotate(12 160 122)"><rect x="137" y="95" width="42" height="60" rx="10" fill="var(--mint-soft)" stroke="var(--mint-ink)" strokeWidth="2"/><path d="M146 115q0-9 12-9t12 9q0 8-12 8h-4l-5 4 1-6q-4-3-4-6Z" fill="var(--card)" stroke="var(--mint-ink)" strokeWidth="1.5"/><path d="M152 144h12" stroke="var(--mint-ink)" strokeWidth="2" strokeLinecap="round"/></g>
+ <path d="M26 25v16m-8-8h16M194 16v14m-7-7h14" stroke="var(--butter-ink)" strokeWidth="2" strokeLinecap="round"/>
+ <path d="M198 72c-5-9-16 0 0 10 16-10 5-19 0-10Z" fill="var(--blush-soft)" stroke="var(--blush-ink)" strokeWidth="1.5"/>
+ <path d="M15 110q10-14 21-5" fill="none" stroke="var(--violet-ink)" strokeWidth="1.5" strokeDasharray="3 5" opacity=".6"/>
  </svg>;
 }

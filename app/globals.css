@@ -2,9 +2,9 @@
 @custom-variant dark (&:is(.dark *));
 :root {
  color-scheme: light;
- --background: oklch(0.99 0 0); --foreground: oklch(0.20 0 0);
- --card: oklch(1 0 0); --sidebar: oklch(0.982 0 0);
- --border: oklch(0.92 0 0); --muted: oklch(0.965 0 0); --muted-foreground: oklch(0.49 0 0);
+ --background: oklch(0.98 0.012 295); --foreground: oklch(0.25 0.035 292);
+ --card: oklch(0.997 0.003 295); --sidebar: oklch(0.975 0.017 295);
+ --border: oklch(0.91 0.026 295); --muted: oklch(0.965 0.016 295); --muted-foreground: oklch(0.46 0.04 292);
  --primary: oklch(0.46 0.15 290); --primary-foreground: oklch(0.99 0 0);
  --ring: oklch(0.55 0.16 290); --link: oklch(0.47 0.15 290); --selection: oklch(0.55 0.16 290 / 0.18);
  --sidebar-accent: oklch(0.94 0.034 295); --accent: oklch(0.955 0 0);
@@ -14,7 +14,10 @@
  --peach-soft: oklch(0.94 0.055 56); --peach-ink: oklch(0.46 0.12 48);
  --status-awaiting-fg: oklch(0.47 0.1 70); --status-awaiting-bg: oklch(0.96 0.05 85);
  --status-completed-fg: oklch(0.45 0.12 150); --status-completed-bg: oklch(0.955 0.04 150);
- --radius: 0.625rem;
+ --radius: 0.875rem;
+ --blush-soft: oklch(0.94 0.045 350); --blush-ink: oklch(0.48 0.11 350);
+ --butter-ink: oklch(0.46 0.09 75); --sky-soft: oklch(0.94 0.038 245);
+ --doodle-pattern: url('/bubbli-doodles.svg');
 }
 .dark {
  color-scheme: dark;
@@ -28,6 +31,9 @@
  --violet-soft: oklch(0.32 0.075 295); --violet-ink: oklch(0.84 0.10 295);
  --mint-soft: oklch(0.29 0.055 160); --mint-ink: oklch(0.82 0.095 160);
  --peach-soft: oklch(0.32 0.055 56); --peach-ink: oklch(0.84 0.09 56);
+ --blush-soft: oklch(0.31 0.045 350); --blush-ink: oklch(0.86 0.08 350);
+ --butter-ink: oklch(0.86 0.09 95); --sky-soft: oklch(0.31 0.045 245);
+ --doodle-pattern: url('/bubbli-doodles-dark.svg');
  --status-awaiting-fg: oklch(0.86 0.11 82); --status-awaiting-bg: oklch(0.29 0.05 75);
  --status-completed-fg: oklch(0.82 0.11 150); --status-completed-bg: oklch(0.28 0.05 150);
 }
@@ -57,3 +63,18 @@
  ::selection { background: var(--selection); }
 }
 @media (prefers-reduced-motion: reduce) { *,*::before,*::after { scroll-behavior: auto !important; transition: none !important; } }
+
+/* Approved decorative brand language. */
+.bubbli-canvas,.bubbli-paper { background-image:var(--doodle-pattern); background-size:240px 224px; }
+.bubbli-panel-heading { background-color:var(--card); background-image:var(--doodle-pattern); background-size:240px 224px; background-position:right 22px top -12px; }
+.bubbli-hero { background-color:var(--welcome); background-image:var(--doodle-pattern); background-size:240px 224px; }
+.bubbli-brand { color:var(--violet-ink); font-weight:700; letter-spacing:-0.045em; }
+.bubbli-chat-paper { background-color:var(--background); background-image:var(--doodle-pattern); background-size:240px 224px; }
+.bubbli-agent { border:1px solid var(--border); border-radius:var(--radius); background:var(--card); }
+.bubbli-agent:nth-child(4n+1) { background:var(--mint-soft); }
+.bubbli-agent:nth-child(4n+2) { background:var(--sky-soft); }
+.bubbli-agent:nth-child(4n+3) { background:var(--violet-soft); }
+.bubbli-agent:nth-child(4n+4) { background:var(--peach-soft); }
+.bubbli-whatsapp-action {background:var(--mint-ink);color:var(--primary-foreground);}
+.dark .bubbli-whatsapp-action {color:var(--background);}
+@media print { .bubbli-canvas,.bubbli-paper,.bubbli-hero,.bubbli-chat-paper,.bubbli-panel-heading {background-image:none!important;} }

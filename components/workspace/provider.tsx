@@ -7,7 +7,7 @@ import type { Message, Topic, SelectedChat, AssistantThread } from "@/lib/types"
 type Workspace={assistantName:string;setAssistantName:(name:string)=>boolean;threads:AssistantThread[];activeThread:string;setActiveThread:(id:string)=>void;newThread:()=>void;deleteThread:(id:string)=>void;updateThread:(thread:AssistantThread)=>void;messages:Message[];topics:Topic[];selectedChats:SelectedChat[];importChat:(label:string,kind:SelectedChat["kind"],rows:ExportMessage[],consent:boolean,targetId?:string)=>{id:string;added:number;skipped:number}|null;addChat:(label:string,kind:SelectedChat["kind"],consent:boolean)=>string|null;renameChat:(id:string,label:string)=>boolean;removeChat:(id:string)=>void;addExcerpt:(text:string,consent:boolean,chatId?:string)=>boolean;clearExcerpts:()=>void;toggleTopic:(id:string)=>void;addTopic:(name:string,query:string)=>boolean;removeTopic:(id:string)=>void};
 const Context=createContext<Workspace|null>(null);
 export function WorkspaceProvider({children}:{children:ReactNode}) {
- const [assistantName,setName]=useState("ContextBridge");
+ const [assistantName,setName]=useState("Bubbli");
  const [threads,setThreads]=useState<AssistantThread[]>([{id:"initial",title:"New chat",turns:[],scope:"all"}]);
  const [activeThread,setActiveThread]=useState("initial");
  function newThread(){const id=crypto.randomUUID();setThreads(old=>[...old,{id,title:"New chat",turns:[],scope:"all"}]);setActiveThread(id);}
