@@ -1,0 +1,39 @@
+name: Android companion
+on:
+  push:
+    paths:
+      - 'android/**'
+      - '.github/workflows/android-companion.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+      - name: Check local signal boundaries
+        run: |
+          mkdir -p /tmp/contextbridge-test
+          javac -d /tmp/contextbridge-test android/app/src/main/java/com/contextbridge/companion/SignalSession.java android/tests/SignalSessionTest.java
+          java -ea -cp /tmp/contextbridge-test com.contextbridge.companion.SignalSessionTest
+      - name: Build companion APK
+        working-directory: android
+        run: gradle --no-daemon :app:assembleDebug :app:lintDebug
+      - name: Upload Android debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: contextbridge-android-debug
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7

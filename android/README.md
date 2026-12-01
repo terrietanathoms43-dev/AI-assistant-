@@ -1,0 +1,19 @@
+# ContextBridge Android companion
+
+First device-side iteration. A native Java Android app, SDK 35, AGP 8.9.2, Gradle 8.11.1 and JDK 17. No local Android Studio requirement. GitHub Actions workflow android-companion.yml builds and lints the debug APK and runs pure Java boundary checks. The artifact is a development build, not a production store release. No keys or cloud services required.
+
+## Current scope
+
+- Android Sharesheet receives short explicitly shared text; the user reviews it, copies it voluntarily and may paste it into the web application's local excerpt form.
+- Optional Android notification listener detects supported personal WhatsApp conversation notification events. It only reads a conversation shortcut ID and displayed title, never the notification message body. It ignores other packages and summary notifications. Titles are unverified notification labels and may not match saved contact names. No historical notification scan, no chat scraping, no contact access, no automatic send.
+- Explicit 15-minute session, with chat selection and count-only updates. Stop, deselect or let the session expire to clear the corresponding state. All data stays in process memory. No Internet permission, server integration, storage, background upload or notification content persistence. It is not continuous message synchronization.
+- Device permission is optional and broader than our narrow code filter; explain this before granting. If Android denies notification access, leave the protection in place and use the share feature. Use a fictional or consented redacted example only. Do not use real private messages before the account/consent security gates pass.
+
+## Build and verification
+
+Open the Android companion Actions workflow and inspect its completed run before downloading an APK. Run the Java assertions, Gradle build and lint, and verify on a supported Android phone. Confirm stop/expiry, duplicate labels, unsupported notifications and no networking. Real device behavior and notification shortcut availability vary; not yet verified.
+
+References:
+- https://developer.android.com/reference/android/service/notification/NotificationListenerService
+- https://developer.android.com/develop/ui/compose/sharing/receive
+- https://developer.android.com/build/releases/agp-8-9-0-release-notes
