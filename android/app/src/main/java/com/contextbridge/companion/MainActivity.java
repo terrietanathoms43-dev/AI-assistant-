@@ -70,7 +70,7 @@ public final class MainActivity extends Activity {
         android.widget.ImageView mascot=new android.widget.ImageView(this);mascot.setImageResource(R.drawable.brand);mascot.setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO);brand.addView(mascot,new LinearLayout.LayoutParams(dp(52),dp(52)));
         LinearLayout words=new LinearLayout(this);words.setOrientation(LinearLayout.VERTICAL);words.setPadding(dp(12),0,0,0);brand.addView(words,new LinearLayout.LayoutParams(0,-2,1));
         heading(words,"Bubbli",24);text(words,"Stay in the loop",14,MUTED);root.addView(brand);
-        text(root,"Preview 0.1.2, local only",12,MUTED);
+        text(root,"Preview 0.1.3, local only",12,MUTED);
         if(state!=null){
             try{plannedStart=LocalDateTime.parse(state.getString("start"));plannedEnd=LocalDateTime.parse(state.getString("end"));plannedOrder=state.getString("order","DMY");awaitingShare=state.getBoolean("awaiting");}catch(RuntimeException ignored){awaitingShare=false;}
         }
@@ -117,7 +117,10 @@ public final class MainActivity extends Activity {
         boolean single=Intent.ACTION_SEND.equals(intent.getAction());
         boolean multiple=Intent.ACTION_SEND_MULTIPLE.equals(intent.getAction());
         String mime=intent.getType();
-        if((!single&&!multiple)||!("text/plain".equals(mime)||"application/zip".equals(mime)||"application/x-zip-compressed".equals(mime)||"application/octet-stream".equals(mime)))return;
+        if(!single&&!multiple)return;
+        if(mime==null||!(mime.startsWith("text/")||"application/zip".equals(mime)||"application/x-zip-compressed".equals(mime)||"application/octet-stream".equals(mime)||"application/x-zip".equals(mime)||"application/x-compressed".equals(mime))){
+            showImportStart();text(history,"Unsupported shared document type. Share one text conversation without media.",14,MUTED);return;
+        }
         // Accept only one explicitly shared text document. Never open other apps' storage.
         Uri shared=null;
         try{
@@ -139,12 +142,12 @@ public final class MainActivity extends Activity {
             if("content".equals(shared.getScheme())){showHistory(shared,null);return;}
             showImportStart();text(history,"This shared document is not supported.",14,MUTED);return;
         }
-        if(multiple){showImportStart();text(history,"No supported text document was shared.",14,MUTED);return;}
         CharSequence value=intent.getCharSequenceExtra(Intent.EXTRA_TEXT);
+        if(value==null&&intent.getClipData()!=null&&intent.getClipData().getItemCount()==1)value=intent.getClipData().getItemAt(0).getText();
         intent.removeExtra(Intent.EXTRA_TEXT);
-        if(value!=null&&value.length()>0&&value.length()<=SharedExport.LIMIT&&"text/plain".equals(mime)&&(awaitingShare||value.toString().matches("(?s).*\\d{1,4}[/.-]\\d{1,2}[/.-]\\d{1,4}.*"))){showHistory(null,value.toString());return;}
+        if(value!=null&&value.length()>0&&value.length()<=SharedExport.LIMIT&&mime.startsWith("text/")&&(awaitingShare||value.toString().matches("(?s).*\\d{1,4}[/.-]\\d{1,2}[/.-]\\d{1,4}.*"))){showHistory(null,value.toString());return;}
         if(value==null||value.length()==0||value.length()>2000){pending="";showImportStart();text(history,"No supported chat text received. Share a text-only conversation.",14,MUTED);return;}
-        pending=value.toString();preview.setText(pending);
+        pending=value.toString();preview.setText(pending);scroll.post(()->scroll.smoothScrollTo(0,share.getTop()));
     }
     @Override protected void onResume(){super.onResume();refresh();handler.removeCallbacks(ticker);handler.post(ticker);}
     @Override protected void onPause(){handler.removeCallbacks(ticker);super.onPause();}
@@ -191,9 +194,9 @@ public final class MainActivity extends Activity {
     private void showHistory(Uri uri,String inline){
         historyUri=uri;sharedText=inline;historyGeneration++;history.removeAllViews();
         final boolean requested=awaitingShare;awaitingShare=false;
-        heading(history,"Review imported period",20);
+        heading(history,"Conversation received",20);
         scroll.post(()->scroll.smoothScrollTo(0,history.getTop()));
-        text(history,"Shared content has arrived. Confirm it is the intended conversation. Only the selected period will appear in your local preview.",14,MUTED);
+        text(history,"Bubbli received the shared document. Confirm permission, review the messages, then import the selected period. Nothing is uploaded.",14,MUTED);
         if(!requested)text(history,"No pending import request; review the selected dates before reading.",13,MUTED);
         TextView dates=text(history,"From: "+dateFormat.format(plannedStart)+"\nTo: "+dateFormat.format(plannedEnd),14,INK);
         Spinner formatPicker=new Spinner(this);formatPicker.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,new String[]{"DMY","MDY","YMD"}));history.addView(formatPicker);formatPicker.setSelection(plannedOrder.equals("MDY")?1:plannedOrder.equals("YMD")?2:0);
@@ -202,7 +205,7 @@ public final class MainActivity extends Activity {
         final java.util.List<String> reviewed=new java.util.ArrayList<>();
         TextView result=text(history,"Ready for local preview.",14,INK);result.setTextIsSelectable(true);
         Runnable invalidate=()->{historyGeneration++;reviewed.clear();result.setText("Review the selected range again.");};
-        consent.setOnCheckedChangeListener((v,checked)->invalidate.run());
+        consent.setOnCheckedChangeListener((v,checked)->{invalidate.run();if(!checked&&historyUri!=null)sharedText=null;});
         formatPicker.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener(){public void onItemSelected(android.widget.AdapterView<?> p,android.view.View v,int pos,long id){invalidate.run();}public void onNothingSelected(android.widget.AdapterView<?> p){invalidate.run();}});
         button(history,"Adjust start",()->pickTime(plannedStart,d->{plannedStart=d;dates.setText("From: "+dateFormat.format(plannedStart)+"\nTo: "+dateFormat.format(plannedEnd));invalidate.run();}));
         button(history,"Adjust end",()->pickTime(plannedEnd,d->{plannedEnd=d;dates.setText("From: "+dateFormat.format(plannedStart)+"\nTo: "+dateFormat.format(plannedEnd));invalidate.run();}));
@@ -217,8 +220,18 @@ public final class MainActivity extends Activity {
                     String raw;
                     if(inlineText!=null){try(InputStream input=new java.io.ByteArrayInputStream(inlineText.getBytes(StandardCharsets.UTF_8))){raw=SharedExport.read(input);}}
                     else{try(InputStream input=getContentResolver().openInputStream(selected)){raw=SharedExport.read(input);}}
+                    String suggestion="";
+                    if(selected!=null){
+                        try(android.database.Cursor cursor=getContentResolver().query(selected,new String[]{android.provider.OpenableColumns.DISPLAY_NAME},null,null,null)){
+                            if(cursor!=null&&cursor.moveToFirst()){
+                                String display=cursor.getString(0);
+                                if(display!=null)suggestion=display.replaceFirst("(?i)\\.(txt|zip)$","").replaceFirst("(?i)^WhatsApp Chat(?: with)?\\s*","").trim();
+                            }
+                        }catch(RuntimeException ignored){}
+                    }
+                    final String suggestedLabel=suggestion.substring(0,Math.min(80,suggestion.length()));
                     ExportRange.Result filtered=ExportRange.filter(raw,format,start,end);
-                    runOnUiThread(()->{if(generation!=historyGeneration||isFinishing()||isDestroyed()||!consent.isChecked())return;reviewed.addAll(filtered.rows);String hint=filtered.rows.isEmpty()?(filtered.outside>0?"\nNo messages in this date range. Adjust dates.":"\nNo recognized messages. Check the date format and export type."):"";result.setText(filtered.rows.size()+" matching messages · "+filtered.outside+" outside range · "+filtered.skipped+" skipped"+(filtered.limited?" · first 100 shown":"")+hint+"\n\n"+String.join("\n\n",filtered.rows));});
+                    runOnUiThread(()->{if(generation!=historyGeneration||isFinishing()||isDestroyed()||!consent.isChecked())return;sharedText=raw;if(name.getText().toString().trim().isEmpty()&&!suggestedLabel.isEmpty())name.setText(suggestedLabel);reviewed.addAll(filtered.rows);String hint=filtered.rows.isEmpty()?(filtered.outside>0?"\nNo messages in this date range. Adjust dates.":"\nNo recognized messages. Check the date format and export type."):"";result.setText(filtered.rows.size()+" matching messages · "+filtered.outside+" outside range · "+filtered.skipped+" skipped"+(filtered.limited?" · first 100 shown":"")+hint+"\n\n"+String.join("\n\n",filtered.rows));});
                 }catch(SecurityException e){runOnUiThread(()->{if(generation==historyGeneration&&!isFinishing()&&!isDestroyed())result.setText("Android did not grant access to this shared document. Share it again directly from WhatsApp.");});}
                 catch(Exception e){final String message=e instanceof java.io.IOException&&e.getMessage()!=null&&e.getMessage().startsWith("Shared export exceeds")?"Shared export exceeds 2 MB.":"Unable to read shared text. Use one UTF-8 text export without media.";runOnUiThread(()->{if(generation==historyGeneration&&!isFinishing()&&!isDestroyed())result.setText(message);});}
             }).start();
@@ -228,14 +241,15 @@ public final class MainActivity extends Activity {
             if(!consent.isChecked()||reviewed.isEmpty()||label.isEmpty()){result.setText("Review the intended range and enter the saved chat name first.");return;}
             importedRows.clear();importedRows.addAll(reviewed);importedLabel=label;
             reviewed.clear();historyGeneration++;historyUri=null;sharedText=null;
-            showImportStart();showImported();
+            showImportStart();showImported();scroll.post(()->scroll.smoothScrollTo(0,importedPanel.getTop()));
         });
         button(history,"Discard shared chat",()->{reviewed.clear();awaitingShare=false;showImportStart();});
     }
     private void showImported(){
         importedPanel.removeAllViews();heading(importedPanel,"Imported conversation",20);
         if(importedRows.isEmpty()){text(importedPanel,"No local conversation imported.",14,MUTED);return;}
-        text(importedPanel,importedLabel+" · "+importedRows.size()+" messages · Local session",14,INK);
+        text(importedPanel,"Import successful",16,INK).setTypeface(Typeface.DEFAULT,Typeface.BOLD);
+        text(importedPanel,importedLabel+", "+importedRows.size()+" messages. Local session only.",14,INK);
         android.widget.EditText query=new android.widget.EditText(this);query.setSingleLine(true);query.setHint("Search imported conversation");importedPanel.addView(query);
         TextView rows=text(importedPanel,String.join("\n\n",importedRows),14,INK);
         button(importedPanel,"Find context",()->{
