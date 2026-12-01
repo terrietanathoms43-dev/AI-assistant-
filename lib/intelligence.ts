@@ -25,3 +25,7 @@ export function updateCommitment(item: Commitment, action: "accept"|"dismiss"|"c
  return item;
 }
 export function validExcerpt(text:string, consent:boolean): boolean { return consent && text.trim().length>0 && text.length<=2000; }
+
+// Local planning entries never imply a message-derived commitment.
+export function validTaskTitle(title:string):boolean{return title.trim().length>0&&title.trim().length<=120;}
+export function validTopic(name:string,query:string):boolean{return name.trim().length>0&&name.trim().length<=60&&query.trim().length>0&&query.trim().length<=120;}

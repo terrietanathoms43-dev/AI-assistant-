@@ -11,3 +11,6 @@ test("commitment transitions require review first",()=>{assert.equal(updateCommi
 test("completed and dismissed tasks can be restored to the appropriate status",()=>{assert.equal(updateCommitment(updateCommitment(c,"dismiss"),"undo").status,"review");assert.equal(updateCommitment({...c,status:"done"},"undo").status,"open");});
 test("invalid transitions do not mutate the task",()=>{assert.equal(updateCommitment(c,"undo"),c);assert.equal(updateCommitment({...c,status:"open"},"dismiss").status,"open");assert.equal(c.status,"review");});
 test("excerpts require consent and bounded nonempty text",()=>{assert.equal(validExcerpt("sample",false),false);assert.equal(validExcerpt(" ",true),false);assert.equal(validExcerpt("sample",true),true);assert.equal(validExcerpt("a".repeat(2000),true),true);assert.equal(validExcerpt("a".repeat(2001),true),false);});
+
+import {validTaskTitle,validTopic} from "./intelligence.ts";
+test("local planning inputs require bounded nonblank text",()=>{assert.equal(validTaskTitle(" "),false);assert.equal(validTaskTitle("a".repeat(121)),false);assert.equal(validTaskTitle("Plan a workshop"),true);assert.equal(validTopic("Study",""),false);assert.equal(validTopic("Study","probability"),true);assert.equal(validTopic("a".repeat(61),"x"),false);});
