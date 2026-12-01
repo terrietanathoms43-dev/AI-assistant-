@@ -1,12 +1,12 @@
 // Bounded local text import. No network, account credentials, storage or device permissions.
-export const MAX_EXPORT_BYTES=128*1024;
+export const MAX_EXPORT_BYTES=2*1024*1024;
 export const MAX_EXPORT_MESSAGES=100;
 export type ExportMessage={sender:string;time:string;body:string};
 export type ExportPreview={messages:ExportMessage[];skipped:number;limited:boolean;outsideRange:number};
 export type DateOrder="DMY"|"MDY"|"YMD";
 export type ExportRange={order:DateOrder;start:string;end:string};
 const stamp=String.raw`\d{1,4}[\/.-]\d{1,2}[\/.-]\d{1,4},?\s+\d{1,2}:\d{2}(?::\d{2})?(?:\s*[AP]M)?`;
-const android=new RegExp("^("+stamp+")\\s+-\\s+(.*)$","i");
+const android=new RegExp("^("+stamp+")\\s+[-–—]\\s+(.*)$","i");
 const ios=new RegExp("^\\[("+stamp+")\\]\\s+(.*)$","i");
 // Compare wall-clock timestamps; never invent a time zone or guess ambiguous date order.
 export function exportTimestamp(stamp:string,order:DateOrder):string|null{
@@ -34,7 +34,7 @@ export function parseWhatsAppExport(raw:string,range?:ExportRange):ExportPreview
  if(new TextEncoder().encode(raw).length>MAX_EXPORT_BYTES)return {messages:[],skipped:0,limited:true,outsideRange:0};
  if(range&&!validExportRange(range))return {messages:[],skipped:0,limited:false,outsideRange:0};
  for(const original of raw.split(/\r?\n/)){
-  const line=original.replace(/^[\uFEFF\u200E\u200F]+/,"").replace(/\u202F/g," ");
+  const line=original.replace(/^[\uFEFF\u200E\u200F]+/,"").replace(/[\u202F\u00A0]/g," ").replace(/^(\[?\d{1,4}[\/.-]\d{1,2}[\/.-]\d{1,4},?\s+\d{1,2}:\d{2}(?::\d{2})?\s*)([ap])\.m\.?(?=\s|\])/i,"$1$2M");
   const match=android.exec(line)??ios.exec(line);
   if(match){flush();const split=match[2].indexOf(": ");if(split<=0||split>80){skipped++;continue;}const sender=match[2].slice(0,split).trim();const body=match[2].slice(split+2);if(!sender||/^(?:<media omitted>|image omitted|video omitted|audio omitted|sticker omitted|this message was deleted)$/i.test(body.trim())){skipped++;continue;}current={sender,time:match[1],body};}
   else if(/^\[?\d{1,4}[\/.-]\d{1,2}[\/.-]\d{1,4}/.test(line)){flush();skipped++;}
