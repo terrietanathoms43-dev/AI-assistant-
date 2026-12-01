@@ -130,3 +130,24 @@
 .dark .bubbli-inbox-avatar[data-category="Friends"],.dark .bubbli-category-tag[data-category="Friends"]{background:#493c28;color:#f6d788;}
 .bubbli-inbox-avatar[data-category="Study"],.bubbli-category-tag[data-category="Study"]{background:var(--sky-soft);color:var(--foreground);}
 .bubbli-inbox-search:focus-within{outline:2px solid var(--ring);outline-offset:2px;}
+
+/* Task 3: reference Assistant, real content in a playful chat workspace. */
+.bubbli-assistant-layout{align-items:stretch;}
+.bubbli-assistant-shell{min-height:480px;height:calc(100dvh - 190px);height:calc(100dvh - 190px - env(safe-area-inset-bottom));box-shadow:var(--hero-action-shadow);}
+.bubbli-history-panel{background:var(--doodle-pattern),linear-gradient(160deg,var(--hero-action-top),var(--welcome));background-size:240px 224px,100% 100%;}
+.bubbli-assistant-header,.bubbli-assistant-composer{background:linear-gradient(120deg,var(--hero-action-top),var(--hero-action-bottom));}
+.bubbli-assistant-topic{background:var(--card);}
+.bubbli-assistant-paper{background:var(--doodle-pattern),linear-gradient(150deg,var(--background),var(--hero-action-bottom));background-size:240px 224px,100% 100%;overscroll-behavior:contain;}
+.bubbli-history-row[data-active=true]{background:var(--violet-soft);color:var(--violet-ink);}
+.bubbli-history-row:hover{background:var(--accent);}
+.bubbli-user-bubble{background:var(--violet-soft);color:var(--foreground);box-shadow:var(--hero-action-shadow);}
+.bubbli-assistant-bubble{background:var(--card);box-shadow:var(--hero-action-shadow);}
+.bubbli-recap{background:var(--violet-soft);color:var(--foreground);}
+.bubbli-evidence-box{background:var(--hero-action-bottom);}
+.bubbli-source-card{background:var(--card);}
+.bubbli-assistant-suggestion{background:var(--card);border:1px solid var(--welcome-border);color:var(--violet-ink);}
+.bubbli-assistant-suggestion:hover{background:var(--violet-soft);}
+.bubbli-composer-field:focus-within{outline:2px solid var(--ring);outline-offset:2px;}
+.bubbli-send-button,.bubbli-new-chat{background:linear-gradient(135deg,#9468dc,#6740b4);color:white;}
+.dark .bubbli-send-button,.dark .bubbli-new-chat{background:linear-gradient(135deg,#d5b8ff,#b08ae8);color:#211532;}
+@media(min-width:768px){.bubbli-assistant-shell{height:calc(100dvh - 72px);min-height:520px;}}
