@@ -1,4 +1,4 @@
-name: Android companion
+name: Bubbli Android companion
 on:
   push:
     branches: [main]
@@ -36,7 +36,7 @@ jobs:
       - name: Upload Android debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: contextbridge-android-debug
+          name: bubbli-android-debug
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 7
@@ -51,7 +51,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: contextbridge-android-debug
+          name: bubbli-android-debug
           path: release
       - name: Publish versioned developer preview
         env:
@@ -59,7 +59,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          mv release/app-debug.apk release/contextbridge-android-preview.apk
-          sha256sum release/contextbridge-android-preview.apk | sed 's|release/||' > release/contextbridge-android-preview.apk.sha256
+          mv release/app-debug.apk release/Bubbli-Android-preview.apk
+          sha256sum release/Bubbli-Android-preview.apk | sed 's|release/||' > release/Bubbli-Android-preview.apk.sha256
           tag="android-preview-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-          gh release create "$tag" --target "$GITHUB_SHA" --prerelease --title "ContextBridge Android developer preview" --notes "Development APK for fictional or consented redacted chat import only. Not a production release. Debug signing may differ across builds; updates are not guaranteed. Do not bypass Android security warnings." release/contextbridge-android-preview.apk release/contextbridge-android-preview.apk.sha256
+          gh release create "$tag" --target "$GITHUB_SHA" --prerelease --title "Bubbli Android developer preview" --notes "Development APK for fictional or consented redacted chat import only. Not a production release. Debug signing may differ across builds; updates are not guaranteed. Do not bypass Android security warnings." release/Bubbli-Android-preview.apk release/Bubbli-Android-preview.apk.sha256
