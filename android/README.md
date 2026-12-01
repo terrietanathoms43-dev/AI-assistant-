@@ -35,3 +35,6 @@ Opening a WhatsApp chat does not deliver its history to another app. The import 
 
 ## Preview 0.1.1
 Explicit sharing now recognizes text/plain, ZIP and binary document labels. The app validates the content as UTF-8 text or an archive containing exactly one text entry. No archive extraction to disk; 2 MB input and expanded-text caps; 100 message preview cap. Inline text is supported in the requested import flow. The user may adjust date format and range after handoff. Clear errors distinguish missing, unreadable and unmatched history. No extra device permissions, networking, or automated retrieval. Device validation remains required.
+
+## APK branding
+New Android preview releases publish `Bubbli-Android-preview.apk` and its SHA-256 checksum. The web download page recognizes both the new and legacy filenames while publication transitions. The Android package ID, deep-link scheme and signing configuration are unchanged. Preview status and installation security checks still apply.
