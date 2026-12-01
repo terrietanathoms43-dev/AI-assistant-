@@ -38,10 +38,13 @@ public final class MainActivity extends Activity {
     private String pending="";
     private Uri historyUri;
     private int historyGeneration;
-    private static final int SAVE_HISTORY=41;
-    private String reviewedHistory="";
-    private String pendingSave="";
-    private TextView saveStatus;
+    private LocalDateTime plannedStart=LocalDateTime.now().minusDays(7).withSecond(0).withNano(0);
+    private LocalDateTime plannedEnd=LocalDateTime.now().withSecond(0).withNano(0);
+    private String plannedOrder="DMY";
+    private final java.util.List<String> importedRows=new java.util.ArrayList<>();
+    private String importedLabel="";
+    private LinearLayout importedPanel;
+    private boolean awaitingShare=false;
     private final DateTimeFormatter dateFormat=DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
     private String rendered="";
     private static final int PURPLE=0xff7356b2, INK=0xff26223a, MUTED=0xff625b73, BG=0xfff6f3fb;
@@ -63,6 +66,11 @@ public final class MainActivity extends Activity {
             return insets;
         });
         heading(root,"ContextBridge",28);text(root,"Your chat companion · Local only",14,MUTED);
+        if(state!=null){
+            try{plannedStart=LocalDateTime.parse(state.getString("start"));plannedEnd=LocalDateTime.parse(state.getString("end"));plannedOrder=state.getString("order","DMY");awaitingShare=state.getBoolean("awaiting");}catch(RuntimeException ignored){awaitingShare=false;}
+        }
+        history=panel();showImportStart();
+        importedPanel=panel();showImported();
         LinearLayout access=panel();
         heading(access,"Live chat signals",20);
         text(access,"Optional notification access is broad Android permission. ContextBridge ignores other apps and does not read message bodies. Only conversations you select are counted during a 15-minute session. A signal is not a message or full synchronization.",14,MUTED);
@@ -88,7 +96,6 @@ public final class MainActivity extends Activity {
             clipboard.setPrimaryClip(data);pending="";preview.setText("Copied. Paste only into your chosen destination.");
         });
         button(share,"Discard excerpt",()->{pending="";preview.setText("No text shared.");});
-        history=panel();heading(history,"Import chat history",20);text(history,"Share a text export from WhatsApp to ContextBridge. Choose a date range and review the local result. No messages are uploaded.",14,MUTED);
         receive(getIntent());refresh();
     }
     @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);receive(intent);}
@@ -104,58 +111,90 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onResume(){super.onResume();refresh();handler.removeCallbacks(ticker);handler.post(ticker);}
     @Override protected void onPause(){handler.removeCallbacks(ticker);super.onPause();}
-    @Override protected void onDestroy(){handler.removeCallbacks(ticker);pending="";historyGeneration++;historyUri=null;reviewedHistory="";pendingSave="";super.onDestroy();}
+    @Override protected void onDestroy(){handler.removeCallbacks(ticker);pending="";historyGeneration++;historyUri=null;importedRows.clear();importedLabel="";super.onDestroy();}
+    @Override protected void onSaveInstanceState(Bundle state){
+        super.onSaveInstanceState(state);
+        // Only the requested range, never conversation content or identifiers.
+        state.putString("start",plannedStart.toString());state.putString("end",plannedEnd.toString());
+        state.putString("order",plannedOrder);state.putBoolean("awaiting",awaitingShare);
+    }
+    private void showImportStart(){
+        historyGeneration++;historyUri=null;history.removeAllViews();
+        heading(history,"Import from WhatsApp",20);
+        text(history,"Choose the dates first, then open WhatsApp and share a permission-based redacted conversation directly to ContextBridge. No file saving or browsing is required.",14,MUTED);
+        TextView from=text(history,"From: "+dateFormat.format(plannedStart),14,INK);
+        button(history,"Start date and time",()->pickTime(plannedStart,d->{plannedStart=d;from.setText("From: "+dateFormat.format(d));}));
+        TextView to=text(history,"To: "+dateFormat.format(plannedEnd),14,INK);
+        button(history,"End date and time",()->pickTime(plannedEnd,d->{plannedEnd=d;to.setText("To: "+dateFormat.format(d));}));
+        text(history,"Export date format",13,MUTED);
+        Spinner order=new Spinner(this);String[] formats={"DMY","MDY","YMD"};
+        order.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,formats));history.addView(order);
+        order.setSelection(plannedOrder.equals("MDY")?1:plannedOrder.equals("YMD")?2:0);
+        CheckBox consent=new CheckBox(this);consent.setText("I have permission to share the conversation and will use fictional or redacted text.");history.addView(consent);
+        TextView feedback=text(history,awaitingShare?"Waiting for a shared text export.":"",13,MUTED);
+        button(history,"Continue to WhatsApp",()->{
+            if(!consent.isChecked()){feedback.setText("Confirm permission first.");return;}
+            if(plannedStart.isAfter(plannedEnd)){feedback.setText("Choose an end time on or after the start.");return;}
+            plannedOrder=order.getSelectedItem().toString();
+            Intent launch=getPackageManager().getLaunchIntentForPackage("com.whatsapp");
+            if(launch==null){feedback.setText("WhatsApp is not available on this device.");return;}
+            awaitingShare=true;
+            feedback.setText("In WhatsApp, open the chosen chat, select Export chat without media, then choose ContextBridge in the Share menu.");
+            try{startActivity(launch);}catch(Exception e){awaitingShare=false;feedback.setText("Unable to open WhatsApp.");}
+        });
+        button(history,"Cancel import",()->{awaitingShare=false;showImportStart();});
+    }
     private void showHistory(Uri uri){
-        historyUri=uri;historyGeneration++;reviewedHistory="";pendingSave="";saveStatus=null;history.removeAllViews();
-        heading(history,"Review shared chat export",20);
-        text(history,"Only use a fictional or permission-based, redacted chat. Choose the date format shown in the export, and the start and end times.",14,MUTED);
-        CheckBox consent=new CheckBox(this);consent.setText("I have permission to process this shared text.");history.addView(consent);consent.setOnCheckedChangeListener((v,checked)->{historyGeneration++;reviewedHistory="";});
-        text(history,"Export date order",13,MUTED);
-        Spinner order=new Spinner(this);order.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,new String[]{"DMY","MDY","YMD"}));history.addView(order);
-        order.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener(){public void onItemSelected(android.widget.AdapterView<?> p,android.view.View v,int pos,long id){historyGeneration++;reviewedHistory="";}public void onNothingSelected(android.widget.AdapterView<?> p){historyGeneration++;reviewedHistory="";}});
-        LocalDateTime[] range={LocalDateTime.now().minusDays(7).withSecond(0).withNano(0),LocalDateTime.now().withSecond(0).withNano(0)};
-        TextView from=text(history,"From: "+dateFormat.format(range[0]),14,INK);button(history,"Choose start date and time",()->pickTime(range[0],d->{historyGeneration++;reviewedHistory="";range[0]=d;from.setText("From: "+dateFormat.format(d));}));
-        TextView to=text(history,"To: "+dateFormat.format(range[1]),14,INK);button(history,"Choose end date and time",()->pickTime(range[1],d->{historyGeneration++;reviewedHistory="";range[1]=d;to.setText("To: "+dateFormat.format(d));}));
-        TextView result=text(history,"No messages loaded.",14,INK);result.setTextIsSelectable(true);
-        button(history,"Review selected date range",()->{
+        historyUri=uri;historyGeneration++;history.removeAllViews();
+        final boolean requested=awaitingShare;awaitingShare=false;
+        heading(history,"Review imported period",20);
+        text(history,"Shared content has arrived. Confirm it is the intended conversation. Only the selected period will appear in your local preview.",14,MUTED);
+        if(!requested)text(history,"No pending import request; review the selected dates before reading.",13,MUTED);
+        text(history,"From: "+dateFormat.format(plannedStart)+"\nTo: "+dateFormat.format(plannedEnd)+"\nDate order: "+plannedOrder,14,INK);
+        CheckBox consent=new CheckBox(this);consent.setText("This is the intended fictional or permission-based redacted conversation.");history.addView(consent);
+        android.widget.EditText name=new android.widget.EditText(this);name.setSingleLine(true);name.setHint("Saved contact or group name");name.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(80)});history.addView(name);
+        final java.util.List<String> reviewed=new java.util.ArrayList<>();
+        TextView result=text(history,"Ready for local preview.",14,INK);result.setTextIsSelectable(true);
+        consent.setOnCheckedChangeListener((v,checked)->{historyGeneration++;reviewed.clear();result.setText("Confirm and review the range.");});
+        button(history,"Review selected period",()->{
             if(!consent.isChecked()){result.setText("Confirm permission first.");return;}
-            if(range[0].isAfter(range[1])){result.setText("Start must be before or equal to end.");return;}
-            Uri selected=historyUri;if(selected==null){result.setText("Share an export again.");return;}
-            final int generation=++historyGeneration;final String format=order.getSelectedItem().toString();final LocalDateTime start=range[0],end=range[1];
-            reviewedHistory="";result.setText("Reading locally…");
+            if(plannedStart.isAfter(plannedEnd)){result.setText("The selected range is invalid. Start a new import.");return;}
+            Uri selected=historyUri;if(selected==null)return;
+            final int generation=++historyGeneration;final String format=plannedOrder;final LocalDateTime start=plannedStart,end=plannedEnd;
+            reviewed.clear();result.setText("Reading locally…");
             new Thread(()->{
                 try(InputStream input=getContentResolver().openInputStream(selected);ByteArrayOutputStream bytes=new ByteArrayOutputStream()){
                     if(input==null)throw new java.io.IOException();
                     byte[] buffer=new byte[4096];int count;
                     while((count=input.read(buffer))!=-1){if(bytes.size()+count>ExportRange.LIMIT)throw new java.io.IOException();bytes.write(buffer,0,count);}
                     ExportRange.Result filtered=ExportRange.filter(new String(bytes.toByteArray(),StandardCharsets.UTF_8),format,start,end);
-                    runOnUiThread(()->{if(generation!=historyGeneration||isFinishing()||isDestroyed())return;reviewedHistory=String.join("\n",filtered.rows);result.setText(filtered.rows.size()+" matching messages · "+filtered.outside+" outside range · "+filtered.skipped+" skipped"+(filtered.limited?" · first 100 shown":"")+"\n\n"+String.join("\n\n",filtered.rows));});
-                }catch(Exception e){runOnUiThread(()->{if(generation==historyGeneration&&!isFinishing()&&!isDestroyed())result.setText("Unable to read the text export. Use a text file under 128 KB.");});}
+                    runOnUiThread(()->{if(generation!=historyGeneration||isFinishing()||isDestroyed()||!consent.isChecked())return;reviewed.addAll(filtered.rows);result.setText(filtered.rows.size()+" matching messages · "+filtered.outside+" outside range · "+filtered.skipped+" skipped"+(filtered.limited?" · first 100 shown":"")+"\n\n"+String.join("\n\n",filtered.rows));});
+                }catch(Exception e){runOnUiThread(()->{if(generation==historyGeneration&&!isFinishing()&&!isDestroyed())result.setText("Unable to read the shared text. Only supported text exports under 128 KB can be imported.");});}
             }).start();
         });
-        saveStatus=text(history,"",13,MUTED);
-        button(history,"Save reviewed text for web import",()->{
-            if(!consent.isChecked()||reviewedHistory.isEmpty()){saveStatus.setText("Review a permitted date range first.");return;}
-            if(reviewedHistory.getBytes(StandardCharsets.UTF_8).length>ExportRange.LIMIT){saveStatus.setText("Choose a smaller range.");return;}
-            pendingSave=reviewedHistory;
-            Intent create=new Intent(Intent.ACTION_CREATE_DOCUMENT);create.addCategory(Intent.CATEGORY_OPENABLE);create.setType("text/plain");
-            create.putExtra(Intent.EXTRA_TITLE,"ContextBridge-reviewed.txt");
-            try{startActivityForResult(create,SAVE_HISTORY);}catch(Exception e){pendingSave="";saveStatus.setText("File picker unavailable.");}
+        button(history,"Import reviewed messages",()->{
+            String label=name.getText().toString().trim();
+            if(!consent.isChecked()||reviewed.isEmpty()||label.isEmpty()){result.setText("Review the intended range and enter the saved chat name first.");return;}
+            importedRows.clear();importedRows.addAll(reviewed);importedLabel=label;
+            reviewed.clear();historyGeneration++;historyUri=null;
+            showImportStart();showImported();
         });
-        text(history,"Save only to a location you trust. The file is not encrypted by ContextBridge. Open Chats in the web app to import the saved text, then delete the temporary file when no longer needed.",13,MUTED);
-        button(history,"Discard shared chat",()->{historyGeneration++;historyUri=null;reviewedHistory="";pendingSave="";saveStatus=null;history.removeAllViews();heading(history,"Import chat history",20);text(history,"Share another text export when ready.",14,MUTED);});
+        button(history,"Discard shared chat",()->{reviewed.clear();awaitingShare=false;showImportStart();});
     }
-    @Override protected void onActivityResult(int request,int result,Intent data){
-        super.onActivityResult(request,result,data);
-        if(request!=SAVE_HISTORY)return;
-        String content=pendingSave;pendingSave="";
-        if(result!=RESULT_OK||data==null||data.getData()==null||content.isEmpty())return;
-        Uri destination=data.getData();if(!"content".equals(destination.getScheme()))return;
-        try(java.io.OutputStream out=getContentResolver().openOutputStream(destination,"wt")){
-            if(out==null)throw new java.io.IOException();
-            out.write(content.getBytes(StandardCharsets.UTF_8));
-            if(saveStatus!=null)saveStatus.setText("Saved. Import this file in ContextBridge Chats.");
-        }catch(Exception e){if(saveStatus!=null)saveStatus.setText("Unable to save the file.");}
+    private void showImported(){
+        importedPanel.removeAllViews();heading(importedPanel,"Imported conversation",20);
+        if(importedRows.isEmpty()){text(importedPanel,"No local conversation imported.",14,MUTED);return;}
+        text(importedPanel,importedLabel+" · "+importedRows.size()+" messages · Local session",14,INK);
+        android.widget.EditText query=new android.widget.EditText(this);query.setSingleLine(true);query.setHint("Search imported conversation");importedPanel.addView(query);
+        TextView rows=text(importedPanel,String.join("\n\n",importedRows),14,INK);
+        button(importedPanel,"Find context",()->{
+            String q=query.getText().toString().trim().toLowerCase(java.util.Locale.ROOT);
+            java.util.List<String> matches=new java.util.ArrayList<>();
+            for(String row:importedRows)if(q.isEmpty()||row.toLowerCase(java.util.Locale.ROOT).contains(q))matches.add(row);
+            rows.setText(matches.isEmpty()?"No matching messages.":String.join("\n\n",matches));
+        });
+        button(importedPanel,"Remove imported conversation",()->{importedRows.clear();importedLabel="";showImported();});
+        text(importedPanel,"This history stays in this Android session. It is not sent to the web dashboard or an external agent.",13,MUTED);
     }
     private void pickTime(LocalDateTime current,java.util.function.Consumer<LocalDateTime> done){
         new DatePickerDialog(this,(v,y,m,d)->new TimePickerDialog(this,(t,h,min)->done.accept(LocalDateTime.of(y,m+1,d,h,min)),current.getHour(),current.getMinute(),false).show(),current.getYear(),current.getMonthValue()-1,current.getDayOfMonth()).show();

@@ -70,3 +70,6 @@ A repeat import must explicitly select the existing chat; identical labels never
 
 ## Superseding product decision — 2026-12-01
 The owner clarified the product is Slack-style conversation intelligence for WhatsApp and external agents, not task management. This section supersedes earlier task/commitment plans. Remove task UI, provider state and domain helpers; legacy /commitments redirects to Overview. Four main destinations: Overview, Chats, Assistant, Connections. Maintain topics, imports, evidence, recaps, and drafts. Connections lists actual availability and supports copying explicitly selected fictional context as a manual handoff. No external tool receives private chat data; no live MCP/agent connection or AI model enabled. Agent integration and secure consented source access remain the next major milestones.
+
+## App-first native import
+The Android companion now initiates the requested date range before opening personal WhatsApp via its launcher. WhatsApp's explicit share action remains necessary. The receiving activity previews the shared text using the retained range and supports a named, searchable local conversation without saving a file. Range preferences only may survive activity recreation; no content persistence. One native imported conversation at a time; browser fallback remains separate. Direct browser/agent transfer is not implemented.
