@@ -1,0 +1,54 @@
+package com.contextbridge.companion;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.regex.Pattern;
+import java.util.regex.Matcher;
+import java.util.ArrayList;
+import java.util.List;
+final class ExportRange {
+ static final int LIMIT=128*1024, MAX=100;
+ private static final String STAMP="(\\d{1,4})[/.-](\\d{1,2})[/.-](\\d{1,4}),?\\s+(\\d{1,2}):(\\d{2})(?::(\\d{2}))?(?:\\s*([AP]M))?";
+ private static final Pattern TIME=Pattern.compile("^"+STAMP+"$",Pattern.CASE_INSENSITIVE);
+ private static final Pattern ANDROID=Pattern.compile("^("+STAMP+")\\s+-\\s+(.+)$",Pattern.CASE_INSENSITIVE);
+ private static final Pattern IOS=Pattern.compile("^\\[("+STAMP+")\\]\\s+(.+)$",Pattern.CASE_INSENSITIVE);
+ static LocalDateTime timestamp(String stamp,String order){
+  Matcher m=TIME.matcher(stamp);if(!m.matches())return null;
+  try{
+   int a=Integer.parseInt(m.group(1)),b=Integer.parseInt(m.group(2)),c=Integer.parseInt(m.group(3));
+   int y=order.equals("YMD")?a:c,month=order.equals("MDY")?a:b,day=order.equals("DMY")?a:order.equals("YMD")?c:b;
+   if((order.equals("YMD")?m.group(1):m.group(3)).length()==2)y+=2000;
+   if(y<2000||y>2099)return null;
+   int hour=Integer.parseInt(m.group(4)),minute=Integer.parseInt(m.group(5)),second=m.group(6)==null?0:Integer.parseInt(m.group(6));
+   if(m.group(7)!=null){if(hour<1||hour>12)return null;hour=hour%12+(m.group(7).equalsIgnoreCase("PM")?12:0);}
+   return LocalDate.of(y,month,day).atTime(hour,minute,second);
+  }catch(RuntimeException e){return null;}
+ }
+ static final class Result {
+  final List<String> rows=new ArrayList<>(); int outside=0,skipped=0; boolean limited=false;
+ }
+ static void finish(Result r,String stamp,String body,String order,LocalDateTime start,LocalDateTime end){
+  if(stamp==null)return;
+  LocalDateTime t=timestamp(stamp,order);if(t==null){r.skipped++;return;}
+  t=t.withSecond(0).withNano(0);
+  if(t.isBefore(start)||t.isAfter(end)){r.outside++;return;}
+  if(body==null||body.trim().isEmpty()||body.length()>2000){r.skipped++;return;}
+  if(r.rows.size()>=MAX){r.limited=true;return;}
+  r.rows.add(stamp+" - "+body.trim());
+ }
+ static Result filter(String raw,String order,LocalDateTime start,LocalDateTime end){
+  Result r=new Result();if(start.isAfter(end))return r;
+  String stamp=null,body=null;
+  for(String original:raw.split("\\r?\\n")){
+   String line=original.replaceFirst("^[\\uFEFF\\u200E\\u200F]+","").replace('\u202F',' ');
+   Matcher m=ANDROID.matcher(line);if(!m.matches())m=IOS.matcher(line);
+   if(m.matches()){
+    finish(r,stamp,body,order,start,end);stamp=null;body=null;
+    String value=m.group(9);int split=value.indexOf(": ");
+    if(split<=0||split>80||value.substring(split+2).matches("(?i)^(<media omitted>|image omitted|video omitted|audio omitted|sticker omitted|this message was deleted)$")){r.skipped++;continue;}
+    stamp=m.group(1);body=value;
+   }else if(line.matches("^\\[?\\d{1,4}[/.-]\\d{1,2}[/.-]\\d{1,4}.*")){finish(r,stamp,body,order,start,end);stamp=null;body=null;r.skipped++;}
+   else if(stamp!=null)body+="\n"+line;
+  }
+  finish(r,stamp,body,order,start,end);return r;
+ }
+}
