@@ -16,3 +16,6 @@ Display brand is Bubbli. Keep repository, deployment URL, Android package, deep-
 
 ## Verification
 Review 390x844 and 1280x900 screenshots in both web themes. Confirm contrast, focus, no clipping or horizontal overflow, no bottom-tab overlap and original workflows. Review the native Android companion separately on a device. Concept approval and code commits do not establish pixel-exact parity or successful runtime verification. No task-management feature. No unapproved data collection.
+
+## Assistant chat history
+Keep chat history collapsed by default, with an always available toggle in the assistant header. On narrow screens use a modal left-side drawer with a backdrop, a visible close button, keyboard dismissal and scrollable history. Selecting or creating a chat closes the mobile drawer. Desktop history is a collapsible 240px side panel and the chat expands when it closes. Keep the composer and current conversation intact when toggling. Retain the Bubbli mascot, doodles, readable type and minimum 44px touch targets.

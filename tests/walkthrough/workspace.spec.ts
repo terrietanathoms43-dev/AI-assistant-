@@ -98,3 +98,26 @@ test("WhatsApp import is app-first and file picker is secondary",async({page})=>
  await page.getByRole("button",{name:"Other import options"}).click();
  await expect(page.locator('input[type="file"]')).toHaveCount(1);
 });
+
+test("assistant history opens and closes without losing the conversation",async({page},info)=>{
+ await page.goto("/assistant");
+ const toggle=page.getByRole("button",{name:"Chat history",exact:true});
+ const composer=page.getByRole("textbox",{name:"Message assistant"});
+ await composer.fill("Unsent local draft");
+ await expect(toggle).toHaveAttribute("aria-expanded","false");
+ await toggle.click();
+ await expect(toggle).toHaveAttribute("aria-expanded","true");
+ await expect(page.getByRole("heading",{name:"Your chats",exact:true})).toBeVisible();
+ if(info.project.name.startsWith("phone")){
+  await expect(page.getByRole("dialog",{name:"Your chats"})).toBeVisible();
+  await page.keyboard.press("Escape");
+ }else await page.getByRole("button",{name:"Close chat history"}).click();
+ await expect(toggle).toHaveAttribute("aria-expanded","false");
+ await expect(composer).toHaveValue("Unsent local draft");
+ await toggle.click();
+ await page.getByRole("button",{name:"New chat",exact:true}).click();
+ await expect(composer).toHaveValue("");
+ if(info.project.name.startsWith("phone"))await expect(toggle).toHaveAttribute("aria-expanded","false");
+ else await expect(page.getByRole("heading",{name:"Your chats",exact:true})).toBeVisible();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
+});

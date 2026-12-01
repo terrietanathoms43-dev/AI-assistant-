@@ -1,6 +1,6 @@
 "use client";
-import {useState,useRef,useEffect} from "react";
-import {ArrowUp,MessageSquare,Plus,Trash2,Pencil,Copy,Menu,Share2} from "lucide-react";
+import {useState,useRef,useEffect,useSyncExternalStore} from "react";
+import {ArrowUp,MessageSquare,Plus,Trash2,Pencil,Copy,PanelLeft,Share2,X} from "lucide-react";
 import {Button} from "@/components/ui/button";
 import {conversationKey} from "@/lib/intelligence";
 import {replyToQuestion} from "@/lib/assistant-local";
@@ -8,31 +8,57 @@ import type {AssistantThread} from "@/lib/types";
 import {useWorkspace} from "./provider";
 import {Evidence} from "./evidence";
 import {BubbleMascot} from "@/components/shell/brand-mark";
+const desktopQuery="(min-width: 1024px)";
+function subscribeDesktop(onChange:()=>void){
+ const media=window.matchMedia(desktopQuery);
+ media.addEventListener("change",onChange);
+ return ()=>media.removeEventListener("change",onChange);
+}
+function getDesktop(){return window.matchMedia(desktopQuery).matches;}
+function getServerDesktop(){return false;}
 export function Assistant(){
  const {messages,selectedChats,assistantName,setAssistantName,threads,activeThread,setActiveThread,newThread,deleteThread,updateThread}=useWorkspace();
  const thread=threads.find(t=>t.id===activeThread)??threads[0];
  const [query,setQuery]=useState("");const [history,setHistory]=useState(false);
+ const desktop=useSyncExternalStore(subscribeDesktop,getDesktop,getServerDesktop);
+ const drawer=useRef<HTMLDialogElement>(null);
+ const historyToggle=useRef<HTMLButtonElement>(null);
  const [naming,setNaming]=useState(false);const [name,setName]=useState(assistantName);const [feedback,setFeedback]=useState("");
  const [deleting,setDeleting]=useState<string|null>(null);
  const last=useRef<HTMLDivElement>(null);
  const options=new Map(messages.map(m=>[conversationKey(m),m.conversation]));for(const c of selectedChats)options.set("selected:"+c.id,c.label);
  const safeScope=thread.scope==="all"||options.has(thread.scope)?thread.scope:"";
  useEffect(()=>{last.current?.scrollIntoView({block:"nearest"});},[activeThread,thread.turns.length]);
+ useEffect(()=>{
+  const dialog=drawer.current;
+  if(!dialog)return;
+  if(history&&!desktop){if(!dialog.open)dialog.showModal();}
+  else if(dialog.open)dialog.close();
+ },[history,desktop]);
+ function closeHistory(){setHistory(false);setDeleting(null);requestAnimationFrame(()=>historyToggle.current?.focus());}
+ function startThread(){newThread();setQuery("");setFeedback("");setDeleting(null);if(!desktop)closeHistory();}
+
  function submit(){
   const text=query.trim();if(!text||text.length>2000||!safeScope||thread.turns.length>=100)return;
   const reply=replyToQuestion(messages,{...thread,scope:safeScope},text);
   const next:AssistantThread={...thread,scope:reply.scope,title:thread.turns.length?thread.title:text.slice(0,48),turns:[...thread.turns,{id:crypto.randomUUID(),role:"user",text},{id:crypto.randomUUID(),role:"assistant",text:reply.text,sourceIds:reply.sourceIds,draft:reply.draft}]};
   updateThread(next);setQuery("");setFeedback("");
  }
- function switchThread(id:string){setActiveThread(id);setQuery("");setFeedback("");setHistory(false);setDeleting(null);}
- return <section className="grid min-w-0 gap-3 lg:grid-cols-[220px_minmax(0,1fr)]">
- <aside className={(history?"block":"hidden")+" bubbli-paper rounded-xl border bg-card p-3 lg:block"} aria-label="Assistant chat history">
- <div className="flex items-center justify-between gap-2"><h2 className="text-sm font-semibold">Your chats</h2><Button aria-label="New chat" onClick={()=>{newThread();setQuery("");setFeedback("");setHistory(false);}}><Plus className="size-4" aria-hidden/>New</Button></div>
- <div className="mt-3 grid max-h-[60vh] gap-1 overflow-y-auto">{threads.map(t=><div key={t.id} className={"flex min-w-0 items-center gap-1 rounded-md "+(t.id===thread.id?"bg-accent":"")}><button className="flex min-h-11 min-w-0 flex-1 items-center gap-2 px-2 text-left text-sm" aria-current={t.id===thread.id?"true":undefined} onClick={()=>switchThread(t.id)}><MessageSquare className="size-4 shrink-0" aria-hidden/><span className="truncate">{t.title}</span></button><button className="grid size-10 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-muted" aria-label={"Delete "+t.title} onClick={()=>setDeleting(t.id)}><Trash2 className="size-4" aria-hidden/></button></div>)}</div>
+ function switchThread(id:string){setActiveThread(id);setQuery("");setFeedback("");setDeleting(null);if(!desktop)closeHistory();}
+ const historyContent=<div className="flex min-h-0 flex-1 flex-col gap-2">
+ <div className="flex items-center gap-2"><BubbleMascot className="size-9 shrink-0"/><h2 id="assistant-history-title" className="min-w-0 flex-1 text-sm font-semibold">Your chats</h2><button type="button" aria-label="Close chat history" className="grid size-11 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-accent" onClick={closeHistory}><X className="size-5" aria-hidden/></button></div>
+ <Button variant="primary" aria-label="New chat" className="w-full min-h-11 justify-center" onClick={startThread}><Plus className="size-4" aria-hidden/>New chat</Button>
+ <div className="mt-3 grid min-h-0 flex-1 gap-1 overflow-y-auto">{threads.map(t=><div key={t.id} className={"flex min-w-0 items-center gap-1 rounded-md "+(t.id===thread.id?"bg-accent":"")}><button className="flex min-h-11 min-w-0 flex-1 items-center gap-2 px-2 text-left text-sm" aria-current={t.id===thread.id?"true":undefined} onClick={()=>switchThread(t.id)}><MessageSquare className="size-4 shrink-0" aria-hidden/><span className="truncate">{t.title}</span></button><button className="grid size-11 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-muted" aria-label={"Delete "+t.title} onClick={()=>setDeleting(t.id)}><Trash2 className="size-4" aria-hidden/></button></div>)}</div>
  {deleting&&<div className="mt-3 grid gap-2 border-t pt-3"><p className="text-xs">Delete this assistant chat?</p><div className="flex flex-wrap gap-2"><Button onClick={()=>{deleteThread(deleting);setDeleting(null);setQuery("");setFeedback("");}}>Delete chat</Button><Button onClick={()=>setDeleting(null)}>Cancel</Button></div></div>}
- </aside>
+
+ </div>;
+ return <section className={"grid min-w-0 gap-3 "+(history&&desktop?"lg:grid-cols-[240px_minmax(0,1fr)]":"grid-cols-1")}>
+ {history&&desktop&&<aside id="assistant-history-desktop" aria-labelledby="assistant-history-title" className="bubbli-paper sticky top-4 flex max-h-[calc(100dvh-2rem)] min-w-0 flex-col self-start overflow-hidden rounded-xl border bg-card p-3">{historyContent}</aside>}
+ <dialog ref={drawer} id="assistant-history-mobile" aria-labelledby={!desktop&&history?"assistant-history-title":undefined} className="fixed inset-y-0 left-0 right-auto m-0 h-dvh max-h-none w-[min(320px,calc(100vw-2rem))] max-w-none overflow-hidden border-r bg-card text-foreground backdrop:bg-black/35" onCancel={e=>{e.preventDefault();closeHistory();}} onClick={e=>{if(e.target===e.currentTarget){const rect=e.currentTarget.getBoundingClientRect();if(e.clientX<rect.left||e.clientX>rect.right||e.clientY<rect.top||e.clientY>rect.bottom)closeHistory();}}}>
+ {!desktop&&history&&<div className="bubbli-paper flex h-full min-h-0 flex-col px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]">{historyContent}</div>}
+ </dialog>
  <div className="flex min-h-[60vh] min-w-0 flex-col overflow-hidden rounded-xl border bg-card">
- <header className="flex flex-wrap items-center gap-2 border-b p-3"><button className="grid size-10 place-items-center rounded-md border lg:hidden" aria-label="Chat history" aria-expanded={history} onClick={()=>setHistory(v=>!v)}><Menu className="size-5" aria-hidden/></button><span className="grid size-9 shrink-0 place-items-center rounded-full bg-violet-soft text-violet-ink"><BubbleMascot className="size-8"/></span><div className="min-w-0 flex-1"><p className="truncate font-semibold">{assistantName}</p><p className="text-xs text-muted-foreground">Local context mode</p></div><button className="grid size-10 place-items-center rounded-md text-muted-foreground hover:bg-accent" aria-label="Name assistant" onClick={()=>{setName(assistantName);setNaming(v=>!v);}}><Pencil className="size-4" aria-hidden/></button><Button className="lg:hidden" aria-label="New chat" onClick={()=>{newThread();setQuery("");setFeedback("");}}><Plus className="size-4" aria-hidden/></Button></header>
+ <header className="flex flex-wrap items-center gap-2 border-b p-3"><button ref={historyToggle} type="button" className="grid size-11 shrink-0 place-items-center rounded-lg border text-violet-ink hover:bg-violet-soft" aria-label="Chat history" aria-expanded={history} aria-controls={desktop?(history?"assistant-history-desktop":undefined):"assistant-history-mobile"} onClick={()=>history?closeHistory():setHistory(true)}><PanelLeft className="size-5" aria-hidden/></button><span className="grid size-9 shrink-0 place-items-center rounded-full bg-violet-soft text-violet-ink"><BubbleMascot className="size-8"/></span><div className="min-w-0 flex-1"><p className="truncate font-semibold">{assistantName}</p><p className="text-xs text-muted-foreground">Local context mode</p></div><button className="grid size-11 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-accent" aria-label="Name assistant" onClick={()=>{setName(assistantName);setNaming(v=>!v);}}><Pencil className="size-4" aria-hidden/></button>{!history&&<Button className="min-h-11" aria-label="New chat" onClick={startThread}><Plus className="size-4" aria-hidden/></Button>}</header>
  {naming&&<form className="flex flex-wrap items-end gap-2 border-b p-3" onSubmit={e=>{e.preventDefault();if(setAssistantName(name))setNaming(false);}}><label className="grid min-w-0 flex-1 gap-1 text-xs font-medium">Assistant name<input className="min-h-11 min-w-0 rounded-md border bg-background px-3" value={name} maxLength={40} required onChange={e=>setName(e.target.value)}/></label><Button type="submit" variant="primary">Save name</Button></form>}
  <div className="bubbli-chat-paper flex-1 space-y-5 p-4 sm:p-6" aria-live="polite">
  {!thread.turns.length&&<div className="mx-auto max-w-md py-10 text-center"><span className="mx-auto grid size-20 place-items-center rounded-full bg-violet-soft"><BubbleMascot className="size-16"/></span><h2 className="mt-4 text-xl font-semibold">What would you like to know?</h2><p className="mt-2 text-sm text-muted-foreground">Ask {assistantName} about a conversation, request a recap, or prepare a reply. Only shared local evidence is available.</p></div>}
