@@ -21,3 +21,7 @@ npm run test:walk
 ```
 
 See [product brief](docs/BRIEF.md), [build plan](docs/PLAN.md) and [builder handoff](AGENTS.md). Do not put actual conversations or credentials in this public repository. Production deployment is not approved until security and integration checks pass.
+
+## Account-mode foundation
+
+See [infrastructure setup](docs/INFRASTRUCTURE.md). Account mode adds sign-in/sign-out and a user-owned workspace label after a dedicated Supabase project is configured. It does not enable live WhatsApp or persistent conversation data. Do not use real data until isolation tests pass.

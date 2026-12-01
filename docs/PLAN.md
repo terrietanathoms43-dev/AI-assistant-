@@ -46,3 +46,6 @@ F — security review, QA, accessibility, retention and deployment.
 
 ## Risks
 Full personal WhatsApp live history is not available through the official Business API. Exact access and reply coverage remain unresolved. ChatGPT custom MCP availability depends on account and workspace. Always-on hosting and cloud model usage may cost money. No production claims until verified.
+
+## Decision log — account foundation (2026-12-01)
+For the first account slice, use Supabase Auth SSR and the user-scoped Data API (RLS), replacing the proposed Better Auth/Drizzle combination for this slice. Keep server actions and owner-scoped DAL. The only provisionable table is workspace_preferences; all conversation, agent, task and topic persistence remains deferred until consent, isolation and architecture review. Account mode is explicit and redirects unauthenticated users; demo mode remains fictional. See docs/INFRASTRUCTURE.md for setup and acceptance checks. No project has been provisioned or deployed and the build is unverified.

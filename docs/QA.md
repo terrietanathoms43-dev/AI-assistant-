@@ -15,3 +15,5 @@ Not yet executed. Use only fictional or explicitly consented redacted examples.
 10. Verify the compact overview, visible active tabs, neutral reading surfaces, colour contrast, and that the decorative illustration is ignored by assistive technology. Check mobile touch targets and bottom safe-area padding.
 
 Audit follow-up: npm run test:walk runs Playwright against the production build on port 3021. The suite checks navigation, overflow, consent, clearing and refresh, task dismissal/restoration, search and draft editing. All four viewport/theme combinations are configured. Screenshots are uploaded by CI. See docs/AUDIT.md for actual verification status.
+
+Account-mode checks are listed in docs/INFRASTRUCTURE.md. The existing Playwright tests run in default demo mode; a separate test environment with two synthetic accounts is necessary to prove account isolation. No account-mode tests have run yet.

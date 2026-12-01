@@ -1,3 +1,8 @@
 import {Navigation} from "@/components/shell/navigation";
 import {WorkspaceProvider} from "@/components/workspace/provider";
-export default function WorkspaceLayout({children}:{children:React.ReactNode}) {return <WorkspaceProvider><Navigation>{children}</Navigation></WorkspaceProvider>;}
+import {accountMode} from "@/lib/auth/config";
+import {getWorkspacePreference} from "@/lib/dal/preferences";
+export default async function WorkspaceLayout({children}:{children:React.ReactNode}){
+ const preference=accountMode?await getWorkspacePreference():null;
+ return <WorkspaceProvider><Navigation workspaceLabel={preference?.label||"Demo workspace"} accountMode={accountMode}>{children}</Navigation></WorkspaceProvider>;
+}
