@@ -9,7 +9,7 @@ final class ExportRange {
  static final int MAX=100;
  private static final String STAMP="(\\d{1,4})[/.-](\\d{1,2})[/.-](\\d{1,4}),?\\s+(\\d{1,2}):(\\d{2})(?::(\\d{2}))?(?:\\s*([AP]M))?";
  private static final Pattern TIME=Pattern.compile("^"+STAMP+"$",Pattern.CASE_INSENSITIVE);
- private static final Pattern ANDROID=Pattern.compile("^("+STAMP+")\\s+-\\s+(.+)$",Pattern.CASE_INSENSITIVE);
+ private static final Pattern ANDROID=Pattern.compile("^("+STAMP+")\\s+[-–—]\\s+(.+)$",Pattern.CASE_INSENSITIVE);
  private static final Pattern IOS=Pattern.compile("^\\[("+STAMP+")\\]\\s+(.+)$",Pattern.CASE_INSENSITIVE);
  static LocalDateTime timestamp(String stamp,String order){
   Matcher m=TIME.matcher(stamp);if(!m.matches())return null;
@@ -40,6 +40,7 @@ final class ExportRange {
   String stamp=null,body=null;
   for(String original:raw.split("\\r?\\n")){
    String line=original.replaceFirst("^[\\uFEFF\\u200E\\u200F]+","").replace('\u202F',' ').replace('\u00A0',' ');
+   line=line.replaceFirst("(?i)^(\\[?\\d{1,4}[/.-]\\d{1,2}[/.-]\\d{1,4},?\\s+\\d{1,2}:\\d{2}(?::\\d{2})?\\s*)([ap])\\.m\\.?(?=\\s|\\])","$1$2M");
    Matcher m=ANDROID.matcher(line);if(!m.matches())m=IOS.matcher(line);
    if(m.matches()){
     finish(r,stamp,body,order,start,end);stamp=null;body=null;
