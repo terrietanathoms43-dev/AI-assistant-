@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 312" width="320" height="312" fill="none">
+<title>Bubbli laptop girl</title>
+<defs>
+ <linearGradient id="hair" x1="160" y1="73" x2="300" y2="288" gradientUnits="userSpaceOnUse"><stop stop-color="#8360B1"/><stop offset=".48" stop-color="#573A85"/><stop offset="1" stop-color="#392657"/></linearGradient>
+ <linearGradient id="bun" x1="221" y1="60" x2="280" y2="135" gradientUnits="userSpaceOnUse"><stop stop-color="#9773C8"/><stop offset=".6" stop-color="#62418C"/><stop offset="1" stop-color="#483065"/></linearGradient>
+ <linearGradient id="skin" x1="151" y1="121" x2="232" y2="244" gradientUnits="userSpaceOnUse"><stop stop-color="#FFE6CE"/><stop offset="1" stop-color="#F3BC9D"/></linearGradient>
+ <linearGradient id="computer" x1="32" y1="202" x2="168" y2="299" gradientUnits="userSpaceOnUse"><stop stop-color="#E2C8FF"/><stop offset=".5" stop-color="#BE98F2"/><stop offset="1" stop-color="#A17BD7"/></linearGradient>
+ <linearGradient id="green" x1="54" y1="81" x2="127" y2="145" gradientUnits="userSpaceOnUse"><stop stop-color="#85E8BA"/><stop offset="1" stop-color="#1EB577"/></linearGradient>
+ <linearGradient id="pink" x1="165" y1="14" x2="185" y2="42" gradientUnits="userSpaceOnUse"><stop stop-color="#FFB9D5"/><stop offset="1" stop-color="#EC79AE"/></linearGradient>
+</defs>
+<!-- Floating decorations from the approved reference. -->
+<g stroke-linejoin="round" stroke-linecap="round">
+ <path d="M176 25C166 9 151 21 158 31C163 38 172 44 176 47C181 43 193 34 194 27C196 16 183 13 176 25Z" fill="url(#pink)" stroke="#D772A7" stroke-width="2.8"/>
+ <path d="M164 24Q160 21 161 27" stroke="#FFE9F4" stroke-width="2.5"/>
+ <path d="M40 166C35 157 26 160 27 167C28 173 36 178 40 182C45 177 53 173 53 166C52 158 44 159 40 166Z" fill="#FFE28D" stroke="#BF994A" stroke-width="2.4"/>
+ <path d="M287 38V57M278 47H296" stroke="#F3D37E" stroke-width="3"/>
+ <path d="M119 164L122 171L130 174L122 177L119 185L116 177L109 174L116 171Z" fill="#D1B1F6" stroke="#A583D0" stroke-width="1.5"/>
+ <path d="M95 55L98 64L107 67L98 70L95 79L92 70L83 67L92 64Z" fill="#FFDA83"/>
+</g>
+<!-- The little green conversation bubble. -->
+<path d="M94 79C64 78 42 95 42 120C42 143 63 158 89 158L106 170L104 155C125 151 139 137 139 117C139 94 120 79 94 79Z" fill="url(#green)" stroke="#278E68" stroke-width="3" stroke-linejoin="round"/>
+<path d="M51 110Q57 89 83 86" stroke="#D5FFE9" stroke-opacity=".7" stroke-width="3" stroke-linecap="round"/>
+<path d="M91 94C77 94 65 105 65 119C65 124 67 129 70 133L65 144L77 140C81 142 86 143 91 143C105 143 116 132 116 119C116 105 105 94 91 94Z" stroke="#FFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M82 106C79 104 76 108 77 113C80 126 92 133 99 130C103 129 106 125 103 122L96 118C94 117 91 123 88 120C84 117 83 114 85 111Z" fill="#FFF"/>
+<!-- Hair silhouette and bun, drawn as actual vector curves. -->
+<path d="M216 112C195 91 198 72 217 61C235 51 253 55 266 67C280 80 281 98 268 113Z" fill="url(#bun)" stroke="#4D326F" stroke-width="3.5" stroke-linejoin="round"/>
+<path d="M213 83C222 67 244 64 257 75" stroke="#B897E0" stroke-width="4" stroke-linecap="round" opacity=".75"/>
+<path d="M141 125C156 100 183 89 219 91C257 92 278 114 279 150C280 175 311 184 310 208C309 227 299 239 307 258C318 283 302 298 281 300L161 298C130 295 119 274 127 254C134 236 113 224 118 204C121 188 135 174 131 158C128 145 134 134 141 125Z" fill="url(#hair)" stroke="#493063" stroke-width="3.5" stroke-linejoin="round"/>
+<path d="M274 155C268 179 298 189 298 209C299 227 281 241 292 260C301 276 289 290 280 292" stroke="#8969B2" stroke-width="4" stroke-linecap="round" opacity=".7"/>
+<path d="M146 171C151 188 124 208 137 231" stroke="#B191D7" stroke-width="3" stroke-linecap="round" opacity=".48"/>
+<!-- Shoulders, neck and warm peach top. -->
+<path d="M164 228Q177 220 191 219L221 218Q250 219 263 237Q273 252 275 283L268 300H154L153 272Q151 246 164 228Z" fill="#F6C09B" stroke="#89604F" stroke-width="3" stroke-linejoin="round"/>
+<path d="M184 211L184 230Q198 245 217 229L217 205Z" fill="#F0B291" stroke="#9F6B58" stroke-width="2.6"/>
+<path d="M159 264Q176 250 193 256L203 299H153Z" fill="#F6AE96"/>
+<path d="M249 243Q260 250 263 267" stroke="#D99574" stroke-width="3" stroke-linecap="round"/>
+<!-- Round face and ear. -->
+<path d="M158 139Q172 115 202 117Q232 118 247 140Q260 161 253 184C267 175 278 183 275 196C272 207 259 209 252 205Q243 228 211 231Q175 231 157 205Q142 185 148 161Z" fill="url(#skin)" stroke="#9E6D61" stroke-width="3" stroke-linejoin="round"/>
+<path d="M263 192Q268 186 270 194" stroke="#D4947F" stroke-width="2.7" stroke-linecap="round"/>
+<!-- Swept fringe and soft highlight ribbons. -->
+<path d="M145 170Q133 150 142 129Q155 106 184 101Q220 93 242 108Q266 124 264 153L258 185Q244 179 235 164Q210 159 202 133Q185 154 156 156L152 179Z" fill="url(#hair)" stroke="#4C326D" stroke-width="3" stroke-linejoin="round"/>
+<path d="M150 137Q163 110 194 108Q185 124 170 132" stroke="#B89BDD" stroke-width="4.5" stroke-linecap="round" opacity=".8"/>
+<path d="M211 108Q239 112 252 136" stroke="#A889CD" stroke-width="4.5" stroke-linecap="round" opacity=".75"/>
+<path d="M221 121Q233 128 239 140" stroke="#C2A5E5" stroke-width="2.2" stroke-linecap="round" opacity=".65"/>
+<!-- Expression: cheerful closed eyes, eyebrows and blush. -->
+<path d="M165 174Q173 169 180 173M208 169Q216 166 224 172" stroke="#5C3C58" stroke-width="3" stroke-linecap="round"/>
+<path d="M163 187Q172 177 181 188M207 185Q216 175 225 186" stroke="#54384F" stroke-width="4" stroke-linecap="round"/>
+<ellipse cx="164" cy="199" rx="11" ry="5.7" fill="#F29B9F" opacity=".9"/>
+<ellipse cx="230" cy="197" rx="10.5" ry="5.5" fill="#F29B9F" opacity=".9"/>
+<path d="M193 187L190 194" stroke="#D99E86" stroke-width="2" stroke-linecap="round"/>
+<path d="M186 204Q195 215 204 203" stroke="#8B4C4E" stroke-width="3.2" stroke-linecap="round"/>
+<!-- Chin resting on one hand. -->
+<path d="M230 295L212 263Q204 250 210 237L218 220Q223 213 230 216Q234 211 239 215Q244 212 248 218Q255 219 255 228Q254 237 247 243L239 251Q233 260 241 274L251 295Z" fill="url(#skin)" stroke="#966B58" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M230 217L225 228M239 216L234 227M248 219L243 230" stroke="#B98269" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M215 269Q217 281 226 291" stroke="#E1A98D" stroke-width="2.3" stroke-linecap="round"/>
+<!-- Laptop in front, with its little Bubbli chat mark. -->
+<path d="M18 214Q16 207 25 207H154Q164 207 166 216L188 295H41Z" fill="url(#computer)" stroke="#67488D" stroke-width="3.5" stroke-linejoin="round"/>
+<path d="M27 214H153Q158 214 159 219" stroke="#F3E4FF" stroke-width="3" stroke-linecap="round" opacity=".9"/>
+<path d="M45 295H226Q231 295 231 300Q231 304 225 304H49Q44 304 41 300Z" fill="#9D7AC6" stroke="#65488A" stroke-width="3" stroke-linejoin="round"/>
+<g stroke="#F8EDFF" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round">
+ <path d="M102 239C88 239 79 246 79 256C79 266 87 273 101 273H107L115 280L113 270Q125 265 125 256C125 246 115 239 102 239Z"/>
+ <path d="M91 254h.2m11 0h.2m11 0h.2" stroke-width="3.4"/>
+ <path d="M99 261q4 4 8 0" stroke-width="1.8"/>
+</g>
+<!-- White heart mug on the right. -->
+<path d="M277 264Q303 258 304 276Q304 289 285 289" stroke="#AA7298" stroke-width="7" stroke-linecap="round"/>
+<path d="M277 264Q303 258 304 276Q304 289 285 289" stroke="#FFF1F7" stroke-width="3.5" stroke-linecap="round"/>
+<path d="M246 258Q246 254 251 254H283Q288 254 288 259L284 295Q283 302 277 303H257Q251 302 250 295Z" fill="#FFF3F8" stroke="#BC83A4" stroke-width="3"/>
+<path d="M267 270Q260 262 255 270Q252 277 267 288Q282 278 279 270Q274 262 267 270Z" fill="#E980B3"/>
+<path d="M252 260H282" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>
+</svg>
