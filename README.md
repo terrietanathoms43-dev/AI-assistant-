@@ -1,6 +1,6 @@
 # ContextBridge
 
-A WhatsApp-first conversation intelligence workspace, built using Apex standards.
+A Slack-style conversation intelligence layer for WhatsApp and external AI agents, built using Apex standards. Not a task manager or replacement messaging app.
 
 ## Run the first prototype
 
@@ -25,3 +25,5 @@ See [product brief](docs/BRIEF.md), [build plan](docs/PLAN.md) and [builder hand
 ## Account-mode foundation
 
 See [infrastructure setup](docs/INFRASTRUCTURE.md). Account mode adds sign-in/sign-out and a user-owned workspace label after a dedicated Supabase project is configured. It does not enable live WhatsApp or persistent conversation data. Do not use real data until isolation tests pass.
+
+Navigation: Overview, Chats, Assistant, Connections. Connections offers a manual fictional-data context handoff; direct AI-agent connections and live personal WhatsApp synchronization are not enabled.

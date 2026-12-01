@@ -12,3 +12,5 @@ Before claiming done: npm run typecheck, lint, test:unit and build; use a browse
 Read docs/DESIGN.md before changing screens. Keep four primary destinations, make each view task-focused, use progressive disclosure and the shared colour tokens, and preserve the user's access to every feature. Do not add a new primary navigation destination merely because a new feature exists.
 
 Account-mode foundation: read docs/INFRASTRUCTURE.md and the dated decision log in docs/PLAN.md. Supabase Auth SSR, explicit account-mode gate, server-side user verification, scoped DAL and RLS. No service key or actual conversation persistence. Do not provision against an existing unrelated project. Do not mark A1 complete until real build and two-account isolation tests pass.
+
+Product scope correction: Overview, Chats, Assistant, Connections. No task management or task creation. ContextBridge returns conversation intelligence to agents; agents own downstream productivity actions. Follow the updated brief over earlier task references.

@@ -1,14 +1,14 @@
 "use client";
 import Link from "next/link";
 import {usePathname} from "next/navigation";
-import {House,MessagesSquare,ListTodo,Sparkles,Settings} from "lucide-react";
+import {House,MessagesSquare,Plug,Sparkles,Settings} from "lucide-react";
 import {BrandMark} from "./brand-mark";
 
 const destinations=[
- {href:"/",label:"Today",icon:House},
+ {href:"/",label:"Overview",icon:House},
  {href:"/conversations",label:"Chats",icon:MessagesSquare},
- {href:"/commitments",label:"Tasks",icon:ListTodo},
- {href:"/assistant",label:"Assistant",icon:Sparkles}
+ {href:"/assistant",label:"Assistant",icon:Sparkles},
+ {href:"/connections",label:"Connections",icon:Plug}
 ];
 const settings={href:"/settings",label:"Settings",icon:Settings};
 function NavLink({item,mobile=false}:{item:typeof destinations[number];mobile?:boolean}){

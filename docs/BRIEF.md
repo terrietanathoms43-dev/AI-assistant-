@@ -1,24 +1,19 @@
 # ContextBridge — Product brief
 
 ## Mission
-Turn conversations the user is authorized to share into searchable context, decisions and next actions. Start with WhatsApp; make future email and other supported channels interchangeable. The initial user is a personal assistant user managing school, projects and commitments.
-
-## Product philosophy
-A calm, trustworthy workspace that saves time and improves decisions. It is not a surveillance tool. No hidden monitoring, access to someone else's account, private chat restrictions bypass, or uncontrolled impersonation. The user chooses what to share; participant consent and deletion are central.
+Slack-like conversation intelligence for existing messaging platforms, starting with personal WhatsApp. ContextBridge is not a messaging replacement or a task manager. It provides authorized conversation evidence, context and recaps to the user and their chosen AI agents.
 
 ## Core experience
-- Conversations: browse and search selected, consented messages, with source references and explicit coverage limits.
-- Topics: follow a subject within authorized content; distinguish proposals, confirmed decisions and open questions.
-- Commitments: surface candidate responsibilities and deadlines for review, then maintain a personal action list.
-- Planning: identify unresolved event details and help research them only on request.
-- Assistant: retrieve scoped evidence, answer questions and prepare editable response drafts. No automatic sending.
-- Integrations: an adapter boundary for messaging sources and scoped agent tools. A supported MCP connection and notifications are future milestones.
+- Chats: selected individual and group conversations, saved labels, date-range history imports, source provenance, topic following, removal.
+- Assistant: contextual evidence retrieval, conversation recaps and editable drafts. Do not invent decisions. Never automatically send.
+- Connections: explicit source connection status and narrowly scoped, revocable agent access. Manual fictional context handoff is available; direct agent integration is not yet implemented.
+- Overview: concise conversation highlights and entry points, no task creation or task dashboard.
 
-## Initial journey
-Open the prototype → review the next action → search a fictional conversation → find the evidence → review a task → try a redacted excerpt → clear it. No external service required.
+## Boundaries
+Only participant-authorized, redacted or fictional content in the prototype. Personal WhatsApp live message access remains unresolved; no private-store access or unsupported pairing. No hidden monitoring, private-data uploads, account impersonation or unrestricted agents. No real-data persistence until authorization and isolation are verified. Agents may manage their own downstream reminders or tasks; ContextBridge supplies context only.
 
 ## Design
-Follow Apex UI for layout, tokens, typography, reusable components and accessibility. Per owner feedback, use a warmer visual identity: lavender as the brand, restrained mint and peach accents, one small custom illustration on Today, and neutral reading surfaces. Four main destinations only: Today, Chats, Tasks, Assistant. Put topics inside Chats, settings in the utility area, and history or infrequent forms behind disclosure. Avoid clutter, repeated metrics, gradients, and excessive decoration. See docs/DESIGN.md.
+Four primary destinations: Overview, Chats, Assistant, Connections. Topics within Chats; Settings secondary. Follow Apex tokens, responsive layout and progressive disclosure; restrained lavender, mint and peach. No clutter.
 
-## Scope and success
-A first working prototype uses synthetic data and explicit local excerpts. Validate legitimate personal WhatsApp access separately before promising live monitoring. Deliver a tested interface, readable code and honest connection states. Later: authentication, secure data persistence, AI adapter, consented messaging integration, proactive reminders, agent gateway, then additional platforms.
+## Release gates
+Verify web build, browser walkthrough, Android APK and supported sharing. Complete account isolation and consent/revocation before any real-data agent connection. Validate AI provider budget and privacy before activating model calls. Use Vercel; Railway excluded.
