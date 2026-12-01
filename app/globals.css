@@ -81,3 +81,34 @@
 
 /* Small cloud scallops echo the approved illustration without obscuring controls. */
 .bubbli-hero {background-image:var(--doodle-pattern),radial-gradient(ellipse at 96% 100%,var(--violet-soft) 0 34%,transparent 35%),radial-gradient(ellipse at 4% 100%,var(--card) 0 13%,transparent 14%);background-size:240px 224px,100% 100%,100% 100%;}
+
+/* Bubbli Design Reference v1: Overview, scoped to the home screen. */
+:root{
+ --hero-glow-start:#FFF8FD;
+ --hero-glow-end:#E6D4FA;
+ --hero-cloud-back:#DCC6F6;
+ --hero-cloud-front:#F7F0FF;
+ --hero-action-top:#FFFDFF;
+ --hero-action-bottom:#F7F2FF;
+ --hero-action-border:#F0E5FA;
+ --hero-action-shadow:0 5px 18px rgba(102,65,153,.075);
+}
+.dark{
+ --hero-glow-start:#332438;
+ --hero-glow-end:#2C2149;
+ --hero-cloud-back:#463563;
+ --hero-cloud-front:#30253E;
+ --hero-action-top:#2D243B;
+ --hero-action-bottom:#231D30;
+ --hero-action-border:#4C3B62;
+ --hero-action-shadow:0 4px 16px rgba(0,0,0,.15);
+}
+.bubbli-reference-hero{background:linear-gradient(135deg,var(--hero-glow-start),var(--hero-glow-end));border:1px solid var(--welcome-border);}
+.bubbli-hero-glow{position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 15% 17%,var(--card) 0 14%,transparent 42%),radial-gradient(ellipse at 92% 5%,var(--hero-glow-end),transparent 65%);opacity:.7}
+.bubbli-quick-action{background:linear-gradient(155deg,var(--hero-action-top),var(--hero-action-bottom));border:1px solid var(--hero-action-border);box-shadow:var(--hero-action-shadow);}
+.bubbli-quick-action:hover{border-color:var(--ring);}
+.bubbli-quick-whatsapp{background:linear-gradient(135deg,#44D68E,#099E5A);color:#FFF;}
+.bubbli-quick-assistant,.bubbli-quick-summary{color:#A96911;background:#FFF0BD;}
+.dark .bubbli-quick-assistant,.dark .bubbli-quick-summary{color:#F6D788;background:#493C28;}
+.bubbli-recent-card{background:var(--card);border:1px solid var(--hero-action-border);box-shadow:var(--hero-action-shadow);}
+@media(max-width:359px){.bubbli-reference-hero{padding-left:12px;padding-right:12px}.bubbli-quick-action{padding-left:4px;padding-right:4px;}}
