@@ -17,3 +17,5 @@ Four primary destinations: Overview, Chats, Assistant, Connections. Topics withi
 
 ## Release gates
 Verify web build, browser walkthrough, Android APK and supported sharing. Complete account isolation and consent/revocation before any real-data agent connection. Validate AI provider budget and privacy before activating model calls. Use Vercel; Railway excluded.
+
+Assistant UX: named local chat assistant with independent threads and explicit deletion; prompts, contextual evidence and editable drafts appear in the conversation, not separate tools. External-agent setup must use truthful connection states.

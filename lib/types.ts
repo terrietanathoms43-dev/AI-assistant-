@@ -2,3 +2,6 @@ export type Message = {id:string; conversation:string; sender:string; body:strin
 export type Topic = {id:string; name:string; query:string; following:boolean};
 
 export type SelectedChat = {id:string; label:string; kind:"individual"|"group"};
+
+export type AssistantTurn={id:string;role:"user"|"assistant";text:string;sourceIds?:string[];draft?:string};
+export type AssistantThread={id:string;title:string;turns:AssistantTurn[];scope:string};

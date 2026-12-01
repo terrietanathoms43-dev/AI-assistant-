@@ -59,7 +59,9 @@ test("agent context handoff is explicit and sample-only",async({page})=>{
  await page.goto("/commitments");
  await expect(page.getByRole("heading",{name:"Overview",exact:true})).toBeVisible();
  await page.goto("/connections");
- await expect(page.getByText("Not connected",{exact:true})).toHaveCount(3);
+ await page.getByRole("button",{name:"Connect ChatGPT"}).click();
+ await expect(page.getByRole("button",{name:"Copy server URL"})).toBeVisible();
+ await expect(page.getByRole("link",{name:"Open ChatGPT"})).toBeVisible();
  const copy=page.getByRole("button",{name:"Copy context package"});
  await expect(copy).toBeDisabled();
  await page.getByLabel("Conversation",{exact:true}).selectOption("local:Product workshop");
@@ -73,15 +75,20 @@ test("agent context handoff is explicit and sample-only",async({page})=>{
  await expect(copy).toBeDisabled();
 });
 
-test("assistant search and editing remain local",async({page})=>{
+test("assistant chat threads, names and local evidence",async({page})=>{
  await page.goto("/assistant");
- await page.getByLabel("What are you looking for?").fill("probability");
- await page.getByRole("button",{name:"Find evidence"}).click();
+ await page.getByRole("button",{name:"Name assistant"}).click();
+ await page.getByLabel("Assistant name").fill("Nova");
+ await page.getByRole("button",{name:"Save name"}).click();
+ await page.getByRole("textbox",{name:"Message assistant"}).fill("Show conversation Study group");
+ await page.getByRole("button",{name:"Send message",exact:true}).click();
+ await page.getByText("Conversation evidence (2)",{exact:true}).click();
  await expect(page.getByText("Could you review the probability worksheet before Friday?",{exact:true})).toBeVisible();
- await page.getByRole("button",{name:"Use neutral template"}).click();
- await expect(page.getByLabel("Draft",{exact:true})).not.toHaveValue("");
- await page.getByLabel("Draft",{exact:true}).fill("");
- await expect(page.getByRole("button",{name:"Copy draft"})).toBeDisabled();
+ await page.getByRole("textbox",{name:"Message assistant"}).fill("Create a response");
+ await page.getByRole("button",{name:"Send message",exact:true}).click();
+ await expect(page.getByLabel("Review response")).toBeVisible();
+ await page.getByRole("button",{name:"New chat",exact:true}).filter({visible:true}).click();
+ await expect(page.getByText("What would you like to know?",{exact:true})).toBeVisible();
 });
 
 test("WhatsApp import is app-first and file picker is secondary",async({page})=>{
