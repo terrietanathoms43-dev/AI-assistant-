@@ -17,7 +17,7 @@ export function WhatsAppImport({onImported}:{onImported:(id:string)=>void}){
  const range={order,start,end};const rangeOK=validExportRange(range);const seq=useRef(0);
  function reset(){seq.current++;setPreview(null);setPicked([]);setAllowed(false);setLabel("");setFeedback("");setStart("");setEnd("");setTargetId("");}
  return <Panel title="Import WhatsApp chat"><div className="grid gap-3 p-4">
- <p className="text-sm text-muted-foreground">Choose a period in the Android companion, continue to WhatsApp, and share the permitted conversation directly back to ContextBridge. No file to save or locate.</p>
+ <p className="text-sm text-muted-foreground">Choose a period in the Android companion, then explicitly share the permitted conversation from WhatsApp back to ContextBridge. Opening a chat alone does not share history. No intermediate file saving is needed.</p>
  <a className={primaryClass+" justify-self-start min-h-11"} href="intent://import/#Intent;scheme=contextbridge;package=com.contextbridge.companion;S.browser_fallback_url=https%3A%2F%2Fai-assistant-mu-lyart.vercel.app%2Fdownload;end">Import from WhatsApp</a>
  <p className="text-xs text-muted-foreground">Requires the updated Android companion. Imported history currently stays in the companion session; it does not appear automatically in this browser. <a className="text-link underline" href="/download">Download Android companion</a></p>
  <Button className="justify-self-start" aria-expanded={open} onClick={()=>{reset();setOpen(v=>!v);}}>{open?"Close file fallback":"Other import options"}</Button>

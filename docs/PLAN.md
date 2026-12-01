@@ -84,3 +84,6 @@ Reply handoff: a reviewed draft can be passed to the supported browser system sh
 
 ## In-app Android download
 The browser intent fallback now goes to /download, not the repository. The download screen checks public versioned preview releases and links only to an uploaded APK in the exact project. Successful main-branch Android checks produce a prerelease asset and checksum through a separate publish job. No repository credentials in the app. APKs are development builds with debug signing and no guaranteed update path; production signing and device validation are separate gates. If publication is unavailable the screen shows an honest unavailable state.
+
+### WhatsApp handoff correction
+Opening a conversation is not an authorization or data transfer. Explain the supported explicit share step before launching WhatsApp, show a waiting status, and accept only a single explicitly shared text document through standard Android URI handoff. No private database access or additional permissions. Actual device handoff and web transfer remain unverified/incomplete.

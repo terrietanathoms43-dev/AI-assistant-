@@ -29,3 +29,6 @@ Choose the range in ContextBridge, confirm permission, tap Continue to WhatsApp,
 The web Chats screen now opens the native import form through a package-targeted browser intent (`contextbridge://import/`). The updated APK must be installed; unsupported browsers or missing apps may not open it. Only the import form opens, never an automatic share or permissions grant.
 
 Users can use the ContextBridge /download page instead of visiting Actions. A separate main-branch workflow job publishes a versioned developer preview after build/lint/assertion checks. The web page confirms the asset exists before displaying a direct download. Debug signatures are not a stable production update mechanism. Never bypass device security checks.
+
+### Explicit share handoff
+Opening a WhatsApp chat does not deliver its history to another app. The import screen explains the supported share steps before launching WhatsApp and shows a waiting state until shared content is received. The receiver accepts a single text/plain content URI through EXTRA_STREAM or ClipData, including a single-file SEND_MULTIPLE intent; it rejects multiple files and non-content URIs. It does not request access to WhatsApp internal data. Verify with one fictional or consented redacted conversation on-device; selecting a conversation alone must not import anything.

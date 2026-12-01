@@ -109,10 +109,29 @@ public final class MainActivity extends Activity {
             }
             return;
         }
-        if(!Intent.ACTION_SEND.equals(intent.getAction())||!"text/plain".equals(intent.getType()))return;
-        Uri shared=intent.getParcelableExtra(Intent.EXTRA_STREAM);
+        boolean single=Intent.ACTION_SEND.equals(intent.getAction());
+        boolean multiple=Intent.ACTION_SEND_MULTIPLE.equals(intent.getAction());
+        if((!single&&!multiple)||!"text/plain".equals(intent.getType()))return;
+        // Accept only one explicitly shared text document. Never open other apps' storage.
+        Uri shared=null;
+        try{
+            if(single){
+                android.os.Parcelable value=intent.getParcelableExtra(Intent.EXTRA_STREAM);
+                if(value instanceof Uri)shared=(Uri)value;
+            }else{
+                java.util.ArrayList<Uri> files=intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM);
+                if(files!=null&&files.size()==1)shared=files.get(0);
+                else if(files!=null&&!files.isEmpty()){showImportStart();text(history,"Share one conversation without media.",14,MUTED);return;}
+            }
+            if(shared==null&&intent.getClipData()!=null&&intent.getClipData().getItemCount()==1)shared=intent.getClipData().getItemAt(0).getUri();
+        }catch(RuntimeException invalid){showImportStart();text(history,"Unable to receive this shared text. Try sharing one conversation without media.",14,MUTED);return;}
         intent.removeExtra(Intent.EXTRA_STREAM);
-        if(shared!=null&&"content".equals(shared.getScheme())){showHistory(shared);return;}
+        intent.setClipData(null);
+        if(shared!=null){
+            if("content".equals(shared.getScheme())){showHistory(shared);return;}
+            showImportStart();text(history,"This shared document is not supported.",14,MUTED);return;
+        }
+        if(multiple){showImportStart();text(history,"No supported text document was shared.",14,MUTED);return;}
         CharSequence value=intent.getCharSequenceExtra(Intent.EXTRA_TEXT);
         intent.removeExtra(Intent.EXTRA_TEXT);
         if(value==null||value.length()==0||value.length()>2000){pending="";preview.setText("Choose a short text excerpt of up to 2,000 characters.");return;}
@@ -130,7 +149,8 @@ public final class MainActivity extends Activity {
     private void showImportStart(){
         historyGeneration++;historyUri=null;history.removeAllViews();
         heading(history,"Import from WhatsApp",20);
-        text(history,"Choose the dates first, then open WhatsApp and share a permission-based redacted conversation directly to ContextBridge. No file saving or browsing is required.",14,MUTED);
+        text(history,"Choose the dates first. WhatsApp must explicitly share the intended conversation before ContextBridge can read it. No file saving or browsing is required.",14,MUTED);
+        text(history,"In WhatsApp: open the intended chat → ⋮ → More → Export chat → Without media → ContextBridge. Opening a chat alone does not share its history.",14,INK);
         TextView from=text(history,"From: "+dateFormat.format(plannedStart),14,INK);
         button(history,"Start date and time",()->pickTime(plannedStart,d->{plannedStart=d;from.setText("From: "+dateFormat.format(d));}));
         TextView to=text(history,"To: "+dateFormat.format(plannedEnd),14,INK);
@@ -140,16 +160,22 @@ public final class MainActivity extends Activity {
         order.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,formats));history.addView(order);
         order.setSelection(plannedOrder.equals("MDY")?1:plannedOrder.equals("YMD")?2:0);
         CheckBox consent=new CheckBox(this);consent.setText("I have permission to share the conversation and will use fictional or redacted text.");history.addView(consent);
-        TextView feedback=text(history,awaitingShare?"Waiting for a shared text export.":"",13,MUTED);
+        TextView feedback=text(history,awaitingShare?"Waiting for WhatsApp to share a conversation. No history has been received.":"",13,MUTED);
         button(history,"Continue to WhatsApp",()->{
             if(!consent.isChecked()){feedback.setText("Confirm permission first.");return;}
             if(plannedStart.isAfter(plannedEnd)){feedback.setText("Choose an end time on or after the start.");return;}
             plannedOrder=order.getSelectedItem().toString();
             Intent launch=getPackageManager().getLaunchIntentForPackage("com.whatsapp");
             if(launch==null){feedback.setText("WhatsApp is not available on this device.");return;}
-            awaitingShare=true;
-            feedback.setText("In WhatsApp, open the chosen chat, select Export chat without media, then choose ContextBridge in the Share menu.");
-            try{startActivity(launch);}catch(Exception e){awaitingShare=false;feedback.setText("Unable to open WhatsApp.");}
+            new android.app.AlertDialog.Builder(this)
+                .setTitle("Share the selected conversation")
+                .setMessage("After WhatsApp opens, select the intended chat, then ⋮ → More → Export chat → Without media → ContextBridge. Your chosen date range will be applied after sharing. Simply opening a chat does not grant access.")
+                .setNegativeButton("Cancel",null)
+                .setPositiveButton("Open WhatsApp",(dialog,which)->{
+                    awaitingShare=true;
+                    feedback.setText("Waiting for the shared conversation. No history has been received.");
+                    try{startActivity(launch);}catch(Exception e){awaitingShare=false;feedback.setText("Unable to open WhatsApp.");}
+                }).show();
         });
         button(history,"Cancel import",()->{awaitingShare=false;showImportStart();});
     }
