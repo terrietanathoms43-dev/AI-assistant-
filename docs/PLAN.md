@@ -27,13 +27,13 @@ Prototype has no login and no server persistence; sample data only by default. E
 users; sessions; sources(owner_id, provider, consent_state); conversations(owner_id, source_id, title, coverage); messages(owner_id, conversation_id, timestamp, body, provenance); topics(owner_id, name); topic_messages(owner_id, topic_id, message_id); commitments(owner_id, message_id, title, due_at, status); agent_grants(owner_id, scopes, revoked_at); audit_events(owner_id, action, created_at). Enforce owner scope in SQL and authorization. Cascade deletion; minimize retention; no raw message logs.
 
 ## 5. Core behavior
-Search is deterministic term matching in this prototype and returns evidence, not invented conclusions. A topic can be followed/unfollowed. Commitment candidates are confirmed or dismissed by the user; completion can be undone. Explicit excerpts are local, never automatically collected, and can be removed. Connection screens never claim an unconnected provider is active.
+Search is deterministic term matching in this prototype and returns evidence, not invented conclusions. A topic can be followed/unfollowed. Commitment candidates are confirmed or dismissed by the user; completion and dismissal can be undone. Recent conversations use newest-first ingestion order for the local prototype. Explicit excerpts are local, never automatically collected, and can be removed. Connection screens never claim an unconnected provider is active.
 
 ## 6. Design system
 Owner-approved direction update (2026-12-01): retain violet primary, allow restrained lavender, mint and peach supporting tokens and one custom Today illustration; this intentionally departs from the strict monochrome-first Apex default. Neutral reading surfaces, 4px rhythm, 10px radius, consistent outline icons, PageHeader and Panel. No gradients or card shadows. Progressive disclosure for excerpt forms and task history; avoid new primary tabs. See docs/DESIGN.md. Responsive 390×844 and 1280×900; light and dark; keyboard focus and meaningful labels.
 
 ## 7. Tests and personas
-Fictional demo owner and separate future isolation persona. Pure search and task-transition tests; walkthrough should verify navigation, search, consent gating, removal, theme, mobile overflow and no external connection. Real auth, DAL isolation and signed-in persona walkthroughs are required before persistence. Screenshots at both widths and themes must be reviewed. No test bypass in production.
+Fictional demo owner and separate future isolation persona. Pure search and task-transition tests; walkthrough should verify navigation, search, consent gating, removal, theme, mobile overflow and no external connection. Real auth, DAL isolation and signed-in persona walkthroughs are required before persistence. Playwright production-server walkthroughs cover all four size/theme combinations; screenshots must be reviewed. Full suite remains unverified until CI runs. No test bypass in production.
 
 ## 8. Steps
 A0 — repository, docs, tokens, responsive shell, demo state; run typecheck/lint/unit/build and browser walkthrough.

@@ -8,12 +8,13 @@
     "start": "next start --port 3021",
     "lint": "eslint .",
     "typecheck": "next typegen && tsc --noEmit",
-    "test:unit": "node --experimental-strip-types --test lib/*.test.ts"
+    "test:unit": "node --experimental-strip-types --test lib/*.test.ts",
+    "test:walk": "playwright test"
   },
   "dependencies": {
     "next": "16.4.6",
-    "react": "19.2.3",
-    "react-dom": "19.2.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
     "lucide-react": "0.468.0",
     "next-themes": "0.4.6"
   },
@@ -25,6 +26,10 @@
     "@types/react": "19.1.0",
     "@types/react-dom": "19.1.0",
     "eslint": "9.39.1",
-    "eslint-config-next": "16.4.6"
+    "eslint-config-next": "16.4.6",
+    "@playwright/test": "1.65.1"
+  },
+  "engines": {
+    "node": ">=22.13.0"
   }
 }

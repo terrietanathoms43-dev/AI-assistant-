@@ -1,8 +1,13 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import { searchMessages,updateCommitment,validExcerpt } from "./intelligence.ts";
+import { searchMessages,recentConversations,updateCommitment,validExcerpt } from "./intelligence.ts";
 import type {Message,Commitment} from "./types.ts";
 const m:Message={id:"1",conversation:"Workshop",sender:"Alex",body:"Thursday staging",time:"Mon",source:"demo"};
-test("search matches all terms across authorized evidence",()=>{assert.equal(searchMessages([m],"workshop staging").length,1);assert.equal(searchMessages([m],"production").length,0);assert.equal(searchMessages([m],"").length,1);});
-test("commitment transitions require review first",()=>{const c:Commitment={id:"1",title:"Outline",detail:"",sourceId:"1",due:"Thursday",status:"review"};assert.equal(updateCommitment(c,"complete").status,"review");assert.equal(updateCommitment(updateCommitment(c,"accept"),"complete").status,"done");});
-test("excerpts require consent and bounded nonempty text",()=>{assert.equal(validExcerpt("sample",false),false);assert.equal(validExcerpt(" ",true),false);assert.equal(validExcerpt("sample",true),true);assert.equal(validExcerpt("a".repeat(2001),true),false);});
+const c:Commitment={id:"1",title:"Outline",detail:"",sourceId:"1",due:"Thursday",status:"review"};
+test("search matches all terms across authorized evidence",()=>{assert.equal(searchMessages([m],"WORKSHOP staging").length,1);assert.equal(searchMessages([m],"production").length,0);assert.equal(searchMessages([m],"").length,1);});
+test("search handles empty data and whitespace",()=>{assert.deepEqual(searchMessages([],"x"),[]);assert.deepEqual(searchMessages([m]," \n "),[m]);});
+test("recents select newest distinct conversations without mutating input",()=>{const items=[m,{...m,id:"2",conversation:"Study"},{...m,id:"3"},{...m,id:"4",conversation:"Local excerpts",source:"excerpt" as const}];assert.deepEqual(recentConversations(items).map(x=>x.id),["4","3","2"]);assert.deepEqual(items.map(x=>x.id),["1","2","3","4"]);assert.deepEqual(recentConversations(items,0),[]);assert.deepEqual(recentConversations([],3),[]);assert.deepEqual(recentConversations(items,1).map(x=>x.id),["4"]);});
+test("commitment transitions require review first",()=>{assert.equal(updateCommitment(c,"complete").status,"review");assert.equal(updateCommitment(updateCommitment(c,"accept"),"complete").status,"done");});
+test("completed and dismissed tasks can be restored to the appropriate status",()=>{assert.equal(updateCommitment(updateCommitment(c,"dismiss"),"undo").status,"review");assert.equal(updateCommitment({...c,status:"done"},"undo").status,"open");});
+test("invalid transitions do not mutate the task",()=>{assert.equal(updateCommitment(c,"undo"),c);assert.equal(updateCommitment({...c,status:"open"},"dismiss").status,"open");assert.equal(c.status,"review");});
+test("excerpts require consent and bounded nonempty text",()=>{assert.equal(validExcerpt("sample",false),false);assert.equal(validExcerpt(" ",true),false);assert.equal(validExcerpt("sample",true),true);assert.equal(validExcerpt("a".repeat(2000),true),true);assert.equal(validExcerpt("a".repeat(2001),true),false);});

@@ -16,6 +16,8 @@ npm run typecheck
 npm run lint
 npm run test:unit
 npm run build
+npx playwright install chromium
+npm run test:walk
 ```
 
 See [product brief](docs/BRIEF.md), [build plan](docs/PLAN.md) and [builder handoff](AGENTS.md). Do not put actual conversations or credentials in this public repository. Production deployment is not approved until security and integration checks pass.

@@ -6,13 +6,14 @@ import {EmptyState} from "@/components/empty-state";
 import {primaryClass} from "@/components/ui/button";
 import {useWorkspace} from "./provider";
 import {WelcomeArt} from "./welcome-art";
+import {recentConversations} from "@/lib/intelligence";
 
 export function Today(){
  const {commitments,messages,topics}=useWorkspace();
  const open=commitments.filter(c=>c.status==="open");
  const review=commitments.filter(c=>c.status==="review");
  const next=open[0]??review[0];
- const recent=Array.from(new Set(messages.map(m=>m.conversation))).map(name=>messages.filter(m=>m.conversation===name).at(-1)!).slice(0,3);
+ const recent=recentConversations(messages);
  return <div className="grid gap-6">
   <section className="flex items-center justify-between gap-4 rounded-lg border border-welcome-border bg-welcome p-5 md:p-6">
    <div className="min-w-0">
