@@ -120,6 +120,12 @@ test("approved Overview hero and functional quick actions",async({page})=>{
  await page.goto("/");
  const art=page.locator('[data-bubbli-art="approved-laptop-girl"]');
  await expect(art).toBeVisible();
+ await expect(art).toHaveAttribute("src","/bubbli-hero-girl-vector.svg");
+ const vector=await page.request.get("/bubbli-hero-girl-vector.svg");
+ expect(vector.ok()).toBe(true);
+ const svg=await vector.text();
+ expect(svg).toContain("<path");
+ expect(svg).not.toContain("data:image/");
  await expect.poll(()=>art.evaluate((node)=>(node as HTMLImageElement).complete&&(node as HTMLImageElement).naturalWidth>0)).toBe(true);
  const quick=page.getByRole("navigation",{name:"Quick actions"});
  await expect(quick.getByRole("link")).toHaveCount(3);
