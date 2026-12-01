@@ -9,7 +9,7 @@ export function replyToQuestion(messages:readonly Message[],thread:AssistantThre
  const scope=matched.length===1?matched[0][0]:prior;
  const empty=(text:string):LocalReply=>({text,sourceIds:[],scope});
  if(matched.length>1)return empty("More than one conversation matches that name. Please use the conversation picker to choose one.");
- if(/\b(send|message|reply)\b/.test(q)&&/\b(send|send it|send off)\b/.test(q))return empty("I can prepare a draft here, but I cannot send directly to a personal WhatsApp conversation. Review and copy the draft, then choose the intended recipient in WhatsApp yourself.");
+ if(/\bsend\b/.test(q)&&!/\b(draft|compose|write|create|prepare)\b/.test(q))return empty("I cannot send directly to a personal WhatsApp conversation. Use the share action on your reviewed draft, select WhatsApp and confirm the recipient and message there.");
  const scoped=messages.filter(m=>scope==="all"||conversationKey(m)===scope);
  if(scope!=="all"&&!scoped.length)return empty("There is no available evidence in this conversation. Import it or choose a different conversation.");
  const preceding=[...thread.turns].reverse().find(t=>t.role==="assistant"&&t.sourceIds?.length);
@@ -20,7 +20,7 @@ export function replyToQuestion(messages:readonly Message[],thread:AssistantThre
   if(!evidence.length)return empty("Which conversation should this response address? Name the chat or select it first.");
   // No promise of semantic synthesis. Generic draft does not invent personal facts.
   const draft="Thanks for the update. I'll review what we've discussed and get back to you.";
-  return {text:"Here's an editable neutral draft based on your request. Review it and adjust the details to match the conversation. Nothing has been sent.",sourceIds:evidence.slice(0,5).map(m=>m.id),draft,scope};
+  return {text:"Here's an editable neutral draft based on your request. Review it and adjust the details to match the conversation. Use the share action to choose WhatsApp and confirm sending yourself. Nothing has been sent.",sourceIds:evidence.slice(0,5).map(m=>m.id),draft,scope};
  }
  if(/\b(summary|summari[sz]e|recap|catch me up)\b/.test(q)){
   const evidence=scope!=="all"?scoped:found.length?found:scoped;

@@ -79,3 +79,5 @@ The Chats screen now presents Import from WhatsApp as the primary action. A pack
 
 ## Chat-first assistant and sample connector
 Assistant uses a single composer, named assistant, per-session thread history, new/delete controls, source scope, original evidence and editable drafts. Threads remain in memory across navigation; deleting a source or clearing imports resets assistant threads to avoid retaining source-derived content. Replies are deterministic local retrieval and generic draft templates, not model-generated. No automatic send. The public /api/mcp-demo endpoint exposes only fictional examples via a minimal read-only stateless JSON-RPC MCP implementation. ChatGPT setup links and URL copy are actionable; supported account and client interoperability must be verified before claiming connection. No private data access, authentication changes or API spending.
+
+Reply handoff: a reviewed draft can be passed to the supported browser system share sheet on explicit user action. The user selects WhatsApp, recipient and confirms sending in that app. Copy remains the fallback. No recipient is guessed and no message is claimed delivered.
