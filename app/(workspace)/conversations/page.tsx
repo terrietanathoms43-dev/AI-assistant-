@@ -1,4 +1,7 @@
-import {PageHeader} from "@/components/page-header";
+import Link from "next/link";
+import {MessagesSquare,Sparkles} from "lucide-react";
 import {Conversations} from "@/components/workspace/conversations";
-import {ChatNavigation} from "@/components/workspace/chat-navigation";
-export default function Page(){return <><PageHeader title="Chats" description="Find the conversations and details that matter."/><ChatNavigation active="chats"/><Conversations/></>;}
+export default function Page(){return <><header className="bubbli-chats-header relative mb-3 overflow-hidden rounded-[24px] px-2 py-3 sm:px-4">
+ <svg aria-hidden="true" focusable="false" viewBox="0 0 280 100" className="pointer-events-none absolute right-0 top-0 h-full w-3/5 text-violet-ink opacity-[0.18]" fill="none"><path d="M5 12Q30-10 56 22T114 32T168 30T236 42" stroke="currentColor" strokeWidth="2" strokeDasharray="5 5" strokeLinecap="round"/><path d="M224 59q0-13 16-13t16 13q0 13-16 13h-5l-7 5 2-9q-6-3-6-9Z" stroke="currentColor" strokeWidth="2"/><path d="M85 61v12m-6-6h12M265 13v12m-6-6h12" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/></svg>
+ <div className="relative flex items-center justify-between gap-3"><h1 className="flex items-center gap-2 text-2xl font-bold text-violet-ink"><MessagesSquare className="size-6 shrink-0" aria-hidden/>Chats</h1><Link className="inline-flex min-h-11 items-center gap-1 rounded-full px-3 text-sm font-medium text-link" href="/topics"><Sparkles className="size-4" aria-hidden/>Topics</Link></div>
+ <p className="relative mt-1 max-w-prose text-sm leading-relaxed text-foreground">Your WhatsApp conversations, ready for context. <span aria-hidden="true" className="text-violet-ink">♥</span></p></header><Conversations/></>;}
