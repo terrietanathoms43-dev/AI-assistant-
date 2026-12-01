@@ -17,10 +17,10 @@ function subscribeDesktop(onChange:()=>void){
 }
 function getDesktop(){return window.matchMedia(desktopQuery).matches;}
 function getServerDesktop(){return false;}
-export function Assistant(){
+export function Assistant({initialQuery=""}:{initialQuery?:string}){
  const {messages,selectedChats,assistantName,setAssistantName,threads,activeThread,setActiveThread,newThread,deleteThread,updateThread}=useWorkspace();
  const thread=threads.find(t=>t.id===activeThread)??threads[0];
- const [query,setQuery]=useState("");const [history,setHistory]=useState(false);
+ const [query,setQuery]=useState(initialQuery);const [history,setHistory]=useState(false);
  const desktop=useSyncExternalStore(subscribeDesktop,getDesktop,getServerDesktop);
  const drawer=useRef<HTMLDialogElement>(null);
  const historyToggle=useRef<HTMLButtonElement>(null);
