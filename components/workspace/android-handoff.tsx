@@ -19,7 +19,7 @@ export function AndroidHandoff({onImported,onClose}:{onImported:(id:string)=>voi
  }
  return <section aria-label="Reviewed Android chat transfer" className="grid min-w-0 gap-3 rounded-2xl border bg-card p-4">
  <div className="flex items-center justify-between gap-2"><h2 className="text-base font-semibold">Continue your Android import</h2><Button onClick={()=>{setRaw("");setPreview(null);onClose();}}>Close</Button></div>
- <p className="text-sm text-muted-foreground">Paste the reviewed chat copied from the companion. Only those messages are imported into this browser session. Nothing is uploaded. Your clipboard may be accessible to other apps.</p>
+ <p className="text-sm text-muted-foreground">Paste the reviewed chat copied from the companion. Only those messages are saved in this device’s Bubbli workspace. Nothing is uploaded. Your clipboard may be accessible to other apps.</p>
  {!preview&&<><Button variant="primary" className="justify-self-start rounded-full" onClick={async()=>{try{if(!navigator.clipboard?.readText)throw Error();review(await navigator.clipboard.readText());}catch{setFeedback("Clipboard reading is unavailable. Paste the copied chat into the field below.");}}}>Paste reviewed chat</Button>
  <label className="grid gap-2 text-sm">Paste copied chat manually<textarea className="min-w-0 rounded-xl border bg-background p-3" rows={3} maxLength={MAX_HANDOFF_CHARS} value={raw} onChange={e=>{setRaw(e.target.value.slice(0,MAX_HANDOFF_CHARS));setFeedback("");}}/></label>
  <Button className="justify-self-start" disabled={!raw.trim()} onClick={()=>review(raw)}>Review pasted chat</Button></>}

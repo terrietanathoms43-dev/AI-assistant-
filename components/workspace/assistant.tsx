@@ -18,7 +18,7 @@ function subscribeDesktop(onChange:()=>void){
 }
 function getDesktop(){return window.matchMedia(desktopQuery).matches;}
 function getServerDesktop(){return false;}
-export function Assistant({initialQuery=""}:{initialQuery?:string}){
+export function Assistant({initialQuery="",initialScope=""}:{initialQuery?:string;initialScope?:string}){
  const {messages,selectedChats,assistantName,setAssistantName,threads,activeThread,setActiveThread,newThread,deleteThread,updateThread}=useWorkspace();
  const thread=threads.find(t=>t.id===activeThread)??threads[0];
  const [query,setQuery]=useState(initialQuery);const [history,setHistory]=useState(false);
@@ -33,6 +33,8 @@ export function Assistant({initialQuery=""}:{initialQuery?:string}){
  const composer=useRef<HTMLTextAreaElement>(null);
  const last=useRef<HTMLDivElement>(null);
  const options=new Map(messages.map(m=>[conversationKey(m),m.conversation]));for(const c of selectedChats)options.set("selected:"+c.id,c.label);
+ const initialApplied=useRef(false);
+ useEffect(()=>{if(!initialApplied.current&&initialScope&&options.has(initialScope)){initialApplied.current=true;updateThread({...thread,scope:initialScope});}},[initialScope,options,thread,updateThread]);
  const safeScope=thread.scope==="all"||options.has(thread.scope)?thread.scope:"";
  useEffect(()=>{if(thread.turns.length)last.current?.scrollIntoView({block:"nearest"});},[activeThread,thread.turns.length]);
  useEffect(()=>{
@@ -66,7 +68,7 @@ export function Assistant({initialQuery=""}:{initialQuery?:string}){
  const historyContent=<div className="flex min-h-0 flex-1 flex-col gap-3">
  <div className="flex items-center gap-2"><BubbleMascot className="size-9 shrink-0"/><h2 id="assistant-history-title" className="min-w-0 flex-1 text-sm font-semibold text-violet-ink">Your chats</h2><button type="button" aria-label="Close chat history" className="grid size-11 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-accent" onClick={closeHistory}><X className="size-5" aria-hidden/></button></div>
  <label className="bubbli-inbox-search flex min-h-11 min-w-0 items-center gap-2 rounded-full border bg-card px-3"><Search className="size-4 shrink-0 text-violet-ink" aria-hidden/><input className="min-w-0 flex-1 bg-transparent py-2 text-sm outline-none" aria-label="Search chat history" placeholder="Find a chat" value={historyQuery} onChange={e=>setHistoryQuery(e.target.value)}/></label>
- <div className="grid min-h-0 flex-1 content-start gap-2 overflow-y-auto"><p className="px-2 pt-1 text-xs font-semibold text-muted-foreground">This session</p>
+ <div className="grid min-h-0 flex-1 content-start gap-2 overflow-y-auto"><p className="px-2 pt-1 text-xs font-semibold text-muted-foreground">Saved on this device</p>
  {visibleThreads.length?visibleThreads.map(t=><div key={t.id} className="bubbli-history-row flex min-w-0 items-center gap-1 rounded-xl" data-active={t.id===thread.id}><button className="flex min-h-11 min-w-0 flex-1 items-center gap-2 px-3 py-2 text-left text-sm leading-snug" aria-current={t.id===thread.id?"true":undefined} onClick={()=>switchThread(t.id)}><MessageSquare className="size-4 shrink-0 text-violet-ink" aria-hidden/><span className="line-clamp-2 [overflow-wrap:anywhere]">{t.title}</span></button><button className="grid size-11 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-muted" aria-label={"Delete "+t.title} onClick={()=>setDeleting(t.id)}><Trash2 className="size-4" aria-hidden/></button></div>):<p className="px-2 py-3 text-sm text-muted-foreground">No matching chats.</p>}</div>
  {deleting&&<div className="grid gap-2 rounded-xl border bg-card p-3"><p className="text-sm">Delete this assistant chat?</p><div className="flex flex-wrap gap-2"><Button onClick={()=>{deleteThread(deleting);setDeleting(null);setQuery("");setFeedback("");}}>Delete chat</Button><Button onClick={()=>setDeleting(null)}>Cancel</Button></div></div>}
  <div className="flex justify-center pt-2"><CloudArt className="w-28"/></div>
@@ -91,6 +93,6 @@ export function Assistant({initialQuery=""}:{initialQuery?:string}){
  <form className="bubbli-assistant-composer grid shrink-0 gap-2 border-t p-3" onSubmit={e=>{e.preventDefault();submit();}}>
  <label className="flex min-w-0 flex-wrap items-center gap-2 text-xs text-muted-foreground">Conversation context<select ref={contextPicker} value={safeScope} className="max-w-full min-h-11 min-w-0 flex-1 rounded-full border bg-card px-3 text-sm" onChange={e=>updateThread({...thread,scope:e.target.value})}>{!safeScope&&<option value="">Choose context</option>}<option value="all">All shared conversations</option>{[...options].map(([id,label])=><option value={id} key={id}>{label}</option>)}</select></label>
  <div className="flex min-w-0 items-end gap-1.5"><button type="button" className="bubbli-assistant-suggestion grid size-11 shrink-0 place-items-center rounded-full" aria-label="Choose conversation context" onClick={()=>contextPicker.current?.focus()}><Plus className="size-5" aria-hidden/></button><div className="bubbli-composer-field flex min-w-0 flex-1 items-center gap-1 rounded-[24px] border bg-card px-2"><textarea ref={composer} aria-label="Message assistant" className="min-h-11 min-w-0 flex-1 resize-none bg-transparent p-2 text-sm leading-relaxed outline-none" rows={2} maxLength={2000} placeholder={"Message "+assistantName+"…"} value={query} onChange={e=>setQuery(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();submit();}}}/><Sparkles className="mr-1 size-4 shrink-0 text-[#DFA73F]" aria-hidden/></div><Button type="submit" variant="primary" className="bubbli-send-button size-11 shrink-0 rounded-full p-0" aria-label="Send message" disabled={!query.trim()||!safeScope||thread.turns.length>=100}><Send className="size-5" aria-hidden/></Button></div>
- <p className="text-xs leading-relaxed text-muted-foreground" aria-live="polite">{feedback||"Session only. No live AI model or automatic WhatsApp sending."}</p>
+ <p className="text-xs leading-relaxed text-muted-foreground" aria-live="polite">{feedback||"Local context extraction. No live AI model or automatic WhatsApp sending."}</p>
  </form></div></section>;
 }

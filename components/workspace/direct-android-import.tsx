@@ -19,15 +19,15 @@ export function DirectAndroidImport(){
    const prior=receipts.current.get(chat.transferId);
    if(prior){
     const committed=selectedChats.some(c=>c.id===prior.chatId)&&messages.filter(m=>m.chatId===prior.chatId&&m.imported).length>=prior.count;
-    if(!committed)return "pending";
+    if(!committed)return selectedChats.some(c=>c.id===prior.chatId)?"pending":"rejected";
     if(pathname!=="/conversations"){router.push("/conversations");return "pending";}
     return "imported";
    }
    if(receipts.current.size>=100)return "rejected";
    try{
-    const result=importChat(chat.label,chat.kind,chat.messages,true);
-    if(!result||result.added!==chat.messages.length)return "rejected";
-    receipts.current.set(chat.transferId,{chatId:result.id,count:result.added});
+    const result=importChat(chat.label,chat.kind,chat.messages,true,undefined,chat.transferId);
+    if(!result||result.added+result.skipped!==chat.messages.length)return "rejected";
+    receipts.current.set(chat.transferId,{chatId:result.id,count:chat.messages.length});
     if(pathname!=="/conversations")router.push("/conversations");
     return "pending";
    }catch{return "rejected";}
