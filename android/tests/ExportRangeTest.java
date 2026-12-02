@@ -20,6 +20,21 @@ public class ExportRangeTest {
   assert ExportRange.importLabel("  Study group  ").equals("Study group");
   assert ExportRange.importLabel("x".repeat(81))==null;
   assert ExportRange.importLabel("x".repeat(80)).length()==80;
-  System.out.println("Export range checks passed.");
+  // Complete short synthetic conversation: review -> required name -> validated, detached import.
+  java.util.Locale prior=java.util.Locale.getDefault();
+  try{
+   java.util.Locale.setDefault(java.util.Locale.forLanguageTag("ar-EG"));
+   ExportRange.Result sameDay=ExportRange.filter("02/12/2026, 09:00 - Test: hello\n02/12/2026, 09:01 - Test: reply","DMY",LocalDateTime.of(2026,12,2,9,0),LocalDateTime.of(2026,12,2,9,1));
+   assert sameDay.messages.size()==2;
+   assert sameDay.messages.get(0).time.equals("2026-12-02T09:00:00");
+   assert ExportRange.prepareImport("Named test",sameDay,false)==null;
+   assert ExportRange.prepareImport(" ",sameDay,true)==null;
+   ExportRange.ReviewedImport imported=ExportRange.prepareImport("Named test",sameDay,true);
+   assert imported!=null&&imported.label.equals("Named test")&&imported.messages.size()==2;
+   sameDay.rows.clear();sameDay.messages.clear();
+   assert imported.messages.size()==2&&imported.rows.size()==2;
+   assert ExportRange.prepareImport("Named test",sameDay,true)==null;
+  }finally{java.util.Locale.setDefault(prior);}
+  System.out.println("Export range and named import regression checks passed.");
  }
 }

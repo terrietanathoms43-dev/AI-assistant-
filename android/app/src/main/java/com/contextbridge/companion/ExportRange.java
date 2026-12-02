@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 final class ExportRange {
  static final int MAX=100;
+ private static final java.time.format.DateTimeFormatter HANDOFF_TIME=java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss",java.util.Locale.ROOT);
  // Validate the required chat name without inventing or truncating a label.
  static String importLabel(String name){String label=name==null?"":name.trim();return label.isEmpty()||label.length()>80?null:label;}
  private static final String STAMP="(\\d{1,4})[/.-](\\d{1,2})[/.-](\\d{1,4}),?\\s+(\\d{1,2}):(\\d{2})(?::(\\d{2}))?(?:\\s*([AP]M))?";
@@ -32,6 +33,25 @@ final class ExportRange {
  static final class Result {
   final List<String> rows=new ArrayList<>(); final List<Message> messages=new ArrayList<>(); int outside=0,skipped=0; boolean limited=false;
  }
+ static final class ReviewedImport {
+  final String label;
+  final List<String> rows;
+  final List<Message> messages;
+  ReviewedImport(String label,Result ready){
+   this.label=label;
+   this.rows=java.util.Collections.unmodifiableList(new ArrayList<>(ready.rows));
+   this.messages=java.util.Collections.unmodifiableList(new ArrayList<>(ready.messages));
+  }
+ }
+ static ReviewedImport prepareImport(String name,Result ready,boolean consent){
+  String label=importLabel(name);
+  if(!consent||label==null||ready==null||ready.messages.isEmpty()||ready.messages.size()>MAX||ready.messages.size()!=ready.rows.size())return null;
+  for(Message m:ready.messages){
+   if(m.sender.trim().isEmpty()||m.sender.length()>80||m.body.trim().isEmpty()||m.body.length()>2000||!m.time.matches("20\\d{2}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}"))return null;
+   try{if(!LocalDateTime.parse(m.time).format(HANDOFF_TIME).equals(m.time))return null;}catch(RuntimeException invalid){return null;}
+  }
+  return new ReviewedImport(label,ready);
+ }
  static void finish(Result r,String stamp,String body,String order,LocalDateTime start,LocalDateTime end){
   if(stamp==null)return;
   LocalDateTime t=timestamp(stamp,order);if(t==null){r.skipped++;return;}
@@ -44,7 +64,7 @@ final class ExportRange {
   if(sender.isEmpty()||message.isEmpty()||message.length()>2000){r.skipped++;return;}
   if(r.rows.size()>=MAX){r.limited=true;return;}
   r.rows.add(stamp+" - "+body.trim());
-  r.messages.add(new Message(sender,t.format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss")),message));
+  r.messages.add(new Message(sender,t.format(HANDOFF_TIME),message));
  }
  static Result filter(String raw,String order,LocalDateTime start,LocalDateTime end){
   Result r=new Result();if(start.isAfter(end))return r;

@@ -9,7 +9,7 @@ final class SharedExport {
  static byte[] bounded(InputStream in) throws IOException {
   if(in==null)throw new IOException("No shared document was received.");
   ByteArrayOutputStream out=new ByteArrayOutputStream();byte[] buf=new byte[8192];int n;
-  while((n=in.read(buf))!=-1){if(Thread.currentThread().isInterrupted())throw new InterruptedIOException("Read cancelled");if(n>LIMIT-out.size())throw new IOException("Shared export exceeds 2 MB. Use a shorter text-only export.");out.write(buf,0,n);}
+  while(true){if(Thread.currentThread().isInterrupted())throw new InterruptedIOException("Read cancelled");n=in.read(buf);if(n==-1)break;if(Thread.currentThread().isInterrupted())throw new InterruptedIOException("Read cancelled");if(n>LIMIT-out.size())throw new IOException("Shared export exceeds 2 MB. Use a shorter text-only export.");out.write(buf,0,n);}
   return out.toByteArray();
  }
  static String read(InputStream in) throws IOException {
