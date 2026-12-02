@@ -64,7 +64,7 @@ test("universal agent setup retrieves samples without manual transfer",async({pa
  await page.getByRole("button",{name:"Test automatic retrieval"}).click();
  await expect(page.getByText(/Server check passed/)).toBeVisible({timeout:20000});
  await page.getByRole("button",{name:"Close setup"}).click();
- await page.getByRole("button",{name:"Set up",exact:true}).first().click();
+ await page.getByRole("button",{name:"Set up Claude",exact:true}).click();
  await expect(page.getByRole("heading",{name:"Set up Claude"})).toBeVisible();
  await expect(page.getByRole("link",{name:"Open Claude"})).toBeVisible();
  await expect(page.getByRole("button",{name:"Copy context package"})).toHaveCount(0);
@@ -170,5 +170,20 @@ test("Assistant reference layout, searchable history and source cards",async({pa
  await expect(page.getByRole("button",{name:/Give me a recap/}).first()).toBeVisible();
  await page.getByRole("button",{name:"Close chat history",exact:true}).click();
  await expect(page.getByRole("textbox",{name:"Message assistant"})).toBeVisible();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
+});
+
+test("Connections reference layout and honest provider state",async({page})=>{
+ await page.goto("/connections");
+ const providers=page.getByRole("region",{name:"AI providers"});
+ await expect(providers.getByRole("article")).toHaveCount(4);
+ await expect(providers.getByText("Not connected",{exact:true})).toHaveCount(4);
+ await page.getByRole("button",{name:/Need help choosing/}).click();
+ await expect(page.getByRole("heading",{name:"Choose an agent you already use"})).toBeVisible();
+ await page.getByRole("button",{name:/Need help choosing/}).click();
+ await page.getByRole("button",{name:"Set up Other Agents",exact:true}).click();
+ await expect(page.getByRole("heading",{name:"Set up Other Agents"})).toBeVisible();
+ await expect(page.getByLabel("MCP server URL")).toHaveValue(/\/api\/mcp-demo$/);
+ await expect(page.getByText("Sample access only.",{exact:false})).toBeVisible();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
 });
