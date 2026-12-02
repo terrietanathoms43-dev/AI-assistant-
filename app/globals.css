@@ -190,3 +190,7 @@
 .bubbli-download-app{background:linear-gradient(135deg,var(--violet-soft),var(--welcome));border:1px solid var(--welcome-border);}
 .bubbli-download-step{background:linear-gradient(115deg,var(--hero-action-top),var(--hero-action-bottom));border:1px solid var(--hero-action-border);}
 .bubbli-download-note{background:linear-gradient(115deg,var(--mint-soft),var(--card));}
+
+.bubbli-download-action{background:linear-gradient(135deg,#8052C7,#59349E);color:white;box-shadow:var(--hero-action-shadow);}
+.dark .bubbli-download-action{background:linear-gradient(135deg,#d5b8ff,#b08ae8);color:#211532;}
+.bubbli-download-action:hover{filter:brightness(1.06);}
