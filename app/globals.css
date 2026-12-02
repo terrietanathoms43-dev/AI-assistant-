@@ -151,3 +151,17 @@
 .bubbli-send-button,.bubbli-new-chat{background:linear-gradient(135deg,#9468dc,#6740b4);color:white;}
 .dark .bubbli-send-button,.dark .bubbli-new-chat{background:linear-gradient(135deg,#d5b8ff,#b08ae8);color:#211532;}
 @media(min-width:768px){.bubbli-assistant-shell{height:calc(100dvh - 72px);min-height:520px;}}
+
+/* Task 4: approved Connections styling, provider-specific accents and honest status. */
+.bubbli-connections-header{background:linear-gradient(125deg,var(--background),var(--welcome));}
+.bubbli-provider-card{--provider-tint:var(--violet-soft);--provider-mark:#8252C4;background:linear-gradient(110deg,var(--provider-tint),var(--card) 90%);box-shadow:var(--hero-action-shadow);}
+.bubbli-provider-card[data-provider="chatgpt"]{--provider-tint:var(--mint-soft);--provider-mark:#12836A;}
+.bubbli-provider-card[data-provider="claude"]{--provider-tint:var(--peach-soft);--provider-mark:#C96347;}
+.bubbli-provider-card[data-provider="gemini"]{--provider-tint:var(--sky-soft);--provider-mark:#3467B6;}
+.bubbli-provider-mark{background:linear-gradient(145deg,var(--provider-mark),color-mix(in srgb,var(--provider-mark) 88%,#27164e));color:white;box-shadow:inset 0 1px 1px rgba(255,255,255,.22);}
+.bubbli-provider-status{background:var(--muted);color:var(--muted-foreground);}
+.bubbli-connect-action{background:linear-gradient(150deg,var(--hero-action-top),var(--hero-action-bottom));border:1px solid var(--welcome-border);color:var(--violet-ink);box-shadow:var(--hero-action-shadow);}
+.bubbli-connect-action:hover{background:var(--violet-soft);}
+.bubbli-connect-action:disabled{opacity:.55;}
+.bubbli-connect-help{background:var(--doodle-pattern),linear-gradient(110deg,var(--hero-action-top),var(--welcome));background-size:240px 224px,100% 100%;}
+@media(max-width:380px){.bubbli-provider-row{grid-template-columns:auto minmax(0,1fr);gap:8px;}.bubbli-provider-actions{grid-column:2;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between;}}
