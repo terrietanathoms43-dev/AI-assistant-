@@ -230,10 +230,10 @@ test("mobile Assistant occupies the viewport and has a clear exit",async({page},
  expect(size!.width).toBeGreaterThanOrEqual(viewport.width-2);
  expect(size!.height).toBeGreaterThanOrEqual(viewport.height-2);
  await expect(page.getByRole("textbox",{name:"Message assistant"})).toBeVisible();
- await page.getByRole("button",{name:"Select conversation context",exact:true}).click();
  await expect(page.getByLabel("Conversation context",{exact:true})).toBeVisible();
- await page.getByRole("button",{name:"Choose conversation context",exact:true}).click();
- await expect(page.getByLabel("Conversation context",{exact:true})).toBeHidden();
+ await expect(page.getByRole("button",{name:"Choose conversation context",exact:true})).toBeVisible();
+ await expect(page.getByText("Your conversation assistant",{exact:true})).toBeVisible();
+ await expect(page.getByRole("textbox",{name:"Message assistant"})).toHaveAttribute("rows","2");
  await page.getByRole("textbox",{name:"Message assistant"}).fill("Show conversation Study group");
  await page.getByRole("button",{name:"Send message",exact:true}).click();
  await expect(page.locator('[data-role="assistant"]')).toBeVisible();
