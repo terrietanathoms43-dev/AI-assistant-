@@ -1,13 +1,52 @@
 "use client";
+import Link from "next/link";
+import {useState,useSyncExternalStore,type ReactNode} from "react";
 import {useTheme} from "next-themes";
-import {Panel} from "@/components/panel";
-import {Button,secondaryClass} from "@/components/ui/button";
+import {Sun,Moon,Monitor,Check,Smartphone,ShieldCheck,Sparkles,Trash2,ArrowRight,HelpCircle,Download,Pencil} from "lucide-react";
+import {Button} from "@/components/ui/button";
 import {useWorkspace} from "./provider";
+import {BubbleMascot} from "@/components/shell/brand-mark";
+import {CloudArt} from "./welcome-art";
+const themes=[{id:"light",label:"Light",Icon:Sun},{id:"dark",label:"Dark",Icon:Moon},{id:"system",label:"System",Icon:Monitor}] as const;
+function subscribe(){return ()=>{};}
+function mountedClient(){return true;}
+function mountedServer(){return false;}
+function SettingCard({title,icon,children,tone="violet"}:{title:string;icon:ReactNode;children:ReactNode;tone?:"violet"|"mint"|"peach"}){
+ return <section className="bubbli-settings-card min-w-0 overflow-hidden rounded-[22px] border" data-tone={tone}><header className="bubbli-settings-heading flex items-center gap-3 px-4 py-3"><span className="bubbli-setting-icon grid size-10 shrink-0 place-items-center rounded-2xl" aria-hidden="true">{icon}</span><h2 className="text-base font-semibold">{title}</h2></header><div className="grid min-w-0 gap-3 px-4 pb-4 pt-1">{children}</div></section>;
+}
 export function SettingsView(){
  const {theme,setTheme}=useTheme();
- const companionTheme=theme==="light"||theme==="dark"?theme:"system";
+ const mounted=useSyncExternalStore(subscribe,mountedClient,mountedServer);
+ const companionTheme=mounted&&(theme==="light"||theme==="dark")?theme:"system";
  const companionLink="intent://import/?theme="+companionTheme+"#Intent;scheme=contextbridge;package=com.contextbridge.companion;S.browser_fallback_url=https%3A%2F%2Fai-assistant-mu-lyart.vercel.app%2Fdownload;end";
- const {messages,selectedChats,clearExcerpts}=useWorkspace();
- return <div className="grid gap-6"><Panel title="Appearance"><div className="flex flex-wrap items-center justify-between gap-3 p-4"><p className="text-muted-foreground">Choose your preferred theme.</p><div className="flex flex-wrap gap-2">{["light","dark","system"].map(t=><Button key={t} onClick={()=>setTheme(t)} aria-pressed={theme===t} variant={theme===t?"primary":"secondary"} className="capitalize">{t}</Button>)}</div><div className="w-full border-t pt-3"><p className="mb-3 text-sm text-muted-foreground">The Android companion adopts this preference when opened from Bubbli. Open it here to apply your current appearance.</p><a className={secondaryClass} href={companionLink}>Open Android companion</a></div></div></Panel>
- <Panel title="Privacy and data"><div className="grid gap-3 p-4"><p className="max-w-prose text-muted-foreground">Only fictional messages and explicitly entered redacted excerpts are present. There is no background collection or server storage. Excerpts disappear on refresh.</p><Button disabled={!selectedChats.length&&!messages.some(m=>m.source==="excerpt")} className="justify-self-start" onClick={clearExcerpts}>Clear selected chats and excerpts</Button></div></Panel></div>;
+ const {messages,selectedChats,clearExcerpts,assistantName,setAssistantName}=useWorkspace();
+ const [editing,setEditing]=useState(false);
+ const [name,setName]=useState("");
+ const [nameFeedback,setNameFeedback]=useState("");
+ const [confirmClear,setConfirmClear]=useState(false);
+ const [clearFeedback,setClearFeedback]=useState("");
+ const localCount=messages.filter(m=>m.source==="excerpt").length;
+ const hasLocalData=selectedChats.length>0||localCount>0;
+ return <div className="grid min-w-0 gap-4">
+ <SettingCard title="Appearance" icon={<Sun className="size-5"/>}>
+ <p className="text-sm leading-relaxed text-muted-foreground">Make Bubbli feel like you. Choose the look you enjoy most.</p>
+ <div role="group" aria-label="Choose appearance" className="grid grid-cols-3 gap-2">{themes.map(({id,label,Icon})=><button type="button" key={id} disabled={!mounted} aria-pressed={mounted&&companionTheme===id} onClick={()=>setTheme(id)} className="bubbli-theme-option relative flex min-w-0 flex-col items-center gap-2 rounded-2xl border p-2 text-sm font-medium"><div className={"bubbli-theme-preview preview-"+id+" w-full overflow-hidden rounded-xl p-2"} aria-hidden="true"><div className="bubbli-mini-top flex items-center gap-1 rounded-md p-1"><span className="size-2 rounded-full bg-[#A989DD]"/><span className="h-1 w-6 max-w-full rounded bg-current opacity-30"/></div><div className="mt-2 flex flex-col gap-1.5"><span className="bubbli-mini-message h-3 w-3/4 self-end rounded-lg"/><span className="bubbli-mini-reply h-4 w-4/5 rounded-lg"/><span className="bubbli-mini-reply h-2.5 w-3/5 rounded-lg"/></div></div><span className="flex items-center justify-center gap-1.5"><Icon className="size-4 shrink-0" aria-hidden/>{label}</span>{mounted&&companionTheme===id&&<span className="absolute right-1.5 top-1.5 grid size-5 place-items-center rounded-full bg-primary text-primary-foreground"><Check className="size-3.5" aria-hidden/></span>}</button>)}</div>
+ <div className="rounded-xl bg-violet-soft p-3 text-sm leading-relaxed text-violet-ink">Your Android companion adopts this theme when you open it from Bubbli.</div>
+ <a className="bubbli-connect-action inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-semibold" href={companionLink}><Smartphone className="size-4" aria-hidden/>Open Android companion<ArrowRight className="size-4" aria-hidden/></a>
+ </SettingCard>
+ <SettingCard title="Your assistant" icon={<Sparkles className="size-5"/>} tone="peach">
+ <div className="flex min-w-0 items-center gap-3"><span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-violet-soft"><BubbleMascot className="size-12"/></span><div className="min-w-0 flex-1"><p className="text-base font-semibold [overflow-wrap:anywhere]">{assistantName}</p><p className="text-sm text-muted-foreground">Give your conversation companion a name.</p></div><button type="button" className="bubbli-connect-action grid size-11 shrink-0 place-items-center rounded-full" aria-label="Edit assistant name" aria-expanded={editing} onClick={()=>{setName(assistantName);setNameFeedback("");setEditing(v=>!v);}}><Pencil className="size-4" aria-hidden/></button></div>
+ {editing&&<form className="grid gap-3 rounded-2xl border bg-card p-3" onSubmit={e=>{e.preventDefault();if(setAssistantName(name)){setEditing(false);setNameFeedback("Assistant name updated for this session.");}else setNameFeedback("Enter a name between 1 and 40 characters.");}}><label className="grid gap-2 text-sm font-medium">Assistant name<input required maxLength={40} value={name} onChange={e=>setName(e.target.value)} className="min-h-11 min-w-0 rounded-xl border bg-background px-3"/></label><div className="flex flex-wrap gap-2"><Button type="submit" variant="primary" className="min-h-11 rounded-full" disabled={!name.trim()}>Save name</Button><Button className="min-h-11 rounded-full" onClick={()=>{setEditing(false);setNameFeedback("");}}>Cancel</Button></div></form>}
+ {nameFeedback&&<p role="status" className="text-sm text-muted-foreground">{nameFeedback}</p>}
+ <Link className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-link" href="/assistant">Open assistant<ArrowRight className="size-4" aria-hidden/></Link>
+ </SettingCard>
+ <SettingCard title="Privacy and data" icon={<ShieldCheck className="size-5"/>} tone="mint">
+ <p className="text-sm leading-relaxed text-muted-foreground">Your shared chats and excerpts stay in this browser session. Refreshing removes them. There is no background collection or conversation storage on a server.</p>
+ <div className="grid grid-cols-2 gap-2"><div className="rounded-2xl bg-mint-soft p-3"><p className="text-xl font-semibold tabular-nums text-mint-ink">{selectedChats.length}</p><p className="text-xs text-mint-ink">Selected chats</p></div><div className="rounded-2xl bg-violet-soft p-3"><p className="text-xl font-semibold tabular-nums text-violet-ink">{localCount}</p><p className="text-xs text-violet-ink">Shared messages</p></div></div>
+ <p className="text-sm leading-relaxed text-muted-foreground">Clearing local data also resets assistant threads. This does not delete messages from WhatsApp or the Android companion.</p>
+ {!confirmClear?<Button disabled={!hasLocalData} className="bubbli-clear-button min-h-11 justify-self-start rounded-full" onClick={()=>{setConfirmClear(true);setClearFeedback("");}}><Trash2 className="size-4" aria-hidden/>Clear selected chats and excerpts</Button>:<div className="grid gap-3 rounded-xl border bg-card p-3"><p className="text-sm font-medium">Remove the shared conversations and reset assistant history in this session?</p><div className="flex flex-wrap gap-2"><Button className="bubbli-clear-button min-h-11 rounded-full" onClick={()=>{clearExcerpts();setConfirmClear(false);setClearFeedback("Local chats, excerpts and assistant threads cleared.");}}>Confirm clear</Button><Button className="min-h-11 rounded-full" onClick={()=>setConfirmClear(false)}>Cancel</Button></div></div>}
+ {clearFeedback&&<p role="status" className="text-sm text-muted-foreground">{clearFeedback}</p>}
+ </SettingCard>
+ <section className="bubbli-settings-help flex flex-wrap items-center gap-3 rounded-[22px] border p-4"><div className="min-w-0 flex-1"><h2 className="flex items-center gap-2 text-base font-semibold text-violet-ink"><HelpCircle className="size-5 shrink-0" aria-hidden/>A little help</h2><p className="mt-1 text-sm leading-relaxed text-muted-foreground">Manage your connections or get the Android companion.</p><div className="mt-2 flex flex-wrap gap-x-4"><Link href="/download" className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-link"><Download className="size-4" aria-hidden/>Download Bubbli</Link><Link href="/connections" className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-link">Connection help<ArrowRight className="size-4" aria-hidden/></Link></div></div><CloudArt className="w-20 sm:w-24"/></section>
+ </div>;
 }
