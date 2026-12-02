@@ -11,7 +11,7 @@ import {WhatsAppImport} from "./whatsapp-import";
 import type {SelectedChat,ChatCategory} from "@/lib/types";
 import {ChatInbox,categories} from "./chat-inbox";
 const inputClass="w-full min-w-0 min-h-11 rounded-md border bg-background px-3 py-2 text-sm sm:min-h-9";
-export function Conversations(){
+export function Conversations({androidHandoff=false}:{androidHandoff?:boolean}){
  const {messages,selectedChats,addChat,renameChat,setChatCategory,removeChat,addExcerpt,clearExcerpts}=useWorkspace();
  const [query,setQuery]=useState("");
  const [source,setSource]=useState("all");
@@ -32,7 +32,7 @@ export function Conversations(){
  const safeChatId=selectedChats.some(c=>c.id===chatId)?chatId:"";
  const found=searchMessages(messages.filter(m=>safeSource==="all"||conversationKey(m)===safeSource),query);
  return <div className="grid gap-4">
- <WhatsAppImport onImported={id=>{setSource("selected:"+id);setChatId(id);setQuery("");setFeedback("Selected messages imported locally for this session.");}}>
+ <WhatsAppImport androidHandoff={androidHandoff} onImported={id=>{setSource("selected:"+id);setChatId(id);setQuery("");setFeedback("Selected messages imported locally for this session.");}}>
  <ChatInbox messages={messages} selectedChats={selectedChats} source={safeSource} onSelect={key=>{setSource(key);setQuery("");requestAnimationFrame(()=>document.getElementById("conversation-evidence")?.scrollIntoView({block:"start"}));}}/>
  </WhatsAppImport>
  <Panel title="Selected chats"><div className="grid gap-3 p-4"><p className="text-sm text-muted-foreground">Choose only chats you have permission to share. Enter the name as saved on your phone, using a fictional alias for this test. WhatsApp is not connected; this does not grant access to your phone.</p><Button variant="primary" className="justify-self-start" aria-expanded={chatForm} onClick={()=>{setChatForm(v=>!v);setLabel("");setChatConsent(false);setFeedback("");}}>{chatForm?"Cancel":"Add chat"}</Button>

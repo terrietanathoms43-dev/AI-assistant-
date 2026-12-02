@@ -6,13 +6,15 @@ import {ArrowRight,MessageCircle,Phone} from "lucide-react";
 import {parseWhatsAppExport,suggestedChatLabel,MAX_EXPORT_BYTES,validExportRange,type DateOrder,type ExportPreview} from "@/lib/whatsapp-export";
 import type {SelectedChat} from "@/lib/types";
 import {useWorkspace} from "./provider";
-export function WhatsAppImport({onImported,children}:{onImported:(id:string)=>void;children?:ReactNode}){
+import {AndroidHandoff} from "./android-handoff";
+export function WhatsAppImport({onImported,children,androidHandoff=false}:{onImported:(id:string)=>void;children?:ReactNode;androidHandoff?:boolean}){
  const {importChat,selectedChats}=useWorkspace();
  const {theme}=useTheme();
  const companionTheme=theme==="light"||theme==="dark"?theme:"system";
  const companionLink="intent://import/?theme="+companionTheme+"#Intent;scheme=contextbridge;package=com.contextbridge.companion;S.browser_fallback_url=https%3A%2F%2Fai-assistant-mu-lyart.vercel.app%2Fdownload;end";
  const [targetId,setTargetId]=useState("");
  const target=selectedChats.find(c=>c.id===targetId);
+ const [handoffOpen,setHandoffOpen]=useState(androidHandoff);
  const [open,setOpen]=useState(false);const [allowed,setAllowed]=useState(false);
  const [preview,setPreview]=useState<ExportPreview|null>(null);const [picked,setPicked]=useState<number[]>([]);
  const [label,setLabel]=useState("");const [kind,setKind]=useState<SelectedChat["kind"]>("individual");
@@ -22,8 +24,10 @@ export function WhatsAppImport({onImported,children}:{onImported:(id:string)=>vo
  function reset(){seq.current++;setPreview(null);setPicked([]);setAllowed(false);setLabel("");setFeedback("");setStart("");setEnd("");setTargetId("");}
  return <section aria-label="Import WhatsApp chat" className="grid min-w-0 gap-2">
  <a className="bubbli-import-pill flex min-h-12 w-full items-center justify-center gap-3 rounded-full px-4 py-3 text-sm font-semibold" href={companionLink}><span className="relative grid size-6 shrink-0 place-items-center" aria-hidden="true"><MessageCircle className="absolute size-6"/><Phone className="size-3"/></span><span>Import from WhatsApp</span><ArrowRight className="size-5 shrink-0" aria-hidden/></a>
+ {handoffOpen&&<AndroidHandoff onImported={id=>{setHandoffOpen(false);onImported(id);}} onClose={()=>setHandoffOpen(false)}/>}
  {children}
- <details className="rounded-xl px-2 text-sm text-muted-foreground"><summary className="min-h-11 cursor-pointer content-center font-medium">How importing works</summary><p className="pb-2">Choose a period in the Android companion, export a permitted chat without media in WhatsApp, and choose Bubbli in Android’s share menu. Confirm the received conversation to preview the selected dates automatically. Opening a chat alone does not share its history. Imported Android history remains local to that companion session. <a className="text-link underline" href="/download">Download Android companion</a> (preview 0.1.6 for the guided handoff and matching appearance).</p></details>
+ <Button className="justify-self-start rounded-full" aria-expanded={handoffOpen} onClick={()=>setHandoffOpen(v=>!v)}>{handoffOpen?"Close reviewed chat transfer":"Import reviewed Android chat"}</Button>
+ <details className="rounded-xl px-2 text-sm text-muted-foreground"><summary className="min-h-11 cursor-pointer content-center font-medium">How importing works</summary><p className="pb-2">Choose a period in the Android companion, export a permitted chat without media in WhatsApp, and choose Bubbli in Android’s share menu. Confirm the received conversation to preview the selected dates automatically. Opening a chat alone does not share its history. After reviewing and importing, use Open in Bubbli web to copy the reviewed messages and open this page. Confirm the clipboard import here. No chat data is sent in the URL. <a className="text-link underline" href="/download">Download Android companion</a> (preview 0.1.7 for the guided handoff and matching appearance).</p></details>
  <Button className="justify-self-start rounded-full" aria-expanded={open} onClick={()=>{reset();setOpen(v=>!v);}}>{open?"Close file fallback":"Other import options"}</Button>
  {open&&<div className="grid gap-3 rounded-2xl border bg-card p-4">
  <p className="text-sm">In WhatsApp, open a test chat, choose More options → More → Export chat → Without media. Choose Bubbli on Android when available, or save the text file and select it below.</p>

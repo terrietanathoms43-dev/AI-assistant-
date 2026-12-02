@@ -23,17 +23,26 @@ final class ExportRange {
    return LocalDate.of(y,month,day).atTime(hour,minute,second);
   }catch(RuntimeException e){return null;}
  }
+ static final class Message {
+  final String sender,time,body;
+  Message(String sender,String time,String body){this.sender=sender;this.time=time;this.body=body;}
+ }
  static final class Result {
-  final List<String> rows=new ArrayList<>(); int outside=0,skipped=0; boolean limited=false;
+  final List<String> rows=new ArrayList<>(); final List<Message> messages=new ArrayList<>(); int outside=0,skipped=0; boolean limited=false;
  }
  static void finish(Result r,String stamp,String body,String order,LocalDateTime start,LocalDateTime end){
   if(stamp==null)return;
   LocalDateTime t=timestamp(stamp,order);if(t==null){r.skipped++;return;}
-  t=t.withSecond(0).withNano(0);
-  if(t.isBefore(start)||t.isAfter(end)){r.outside++;return;}
-  if(body==null||body.trim().isEmpty()||body.length()>2000){r.skipped++;return;}
+  LocalDateTime minute=t.withSecond(0).withNano(0);
+  if(minute.isBefore(start)||minute.isAfter(end)){r.outside++;return;}
+  if(body==null||body.length()>2082){r.skipped++;return;}
+  int split=body.indexOf(": ");
+  if(split<=0||split>80){r.skipped++;return;}
+  String sender=body.substring(0,split).trim(),message=body.substring(split+2).trim();
+  if(sender.isEmpty()||message.isEmpty()||message.length()>2000){r.skipped++;return;}
   if(r.rows.size()>=MAX){r.limited=true;return;}
   r.rows.add(stamp+" - "+body.trim());
+  r.messages.add(new Message(sender,t.format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss")),message));
  }
  static Result filter(String raw,String order,LocalDateTime start,LocalDateTime end){
   Result r=new Result();if(start.isAfter(end))return r;
@@ -48,7 +57,7 @@ final class ExportRange {
     if(split<=0||split>80||value.substring(split+2).matches("(?i)^(<media omitted>|image omitted|video omitted|audio omitted|sticker omitted|this message was deleted)$")){r.skipped++;continue;}
     stamp=m.group(1);body=value;
    }else if(line.matches("^\\[?\\d{1,4}[/.-]\\d{1,2}[/.-]\\d{1,4}.*")){finish(r,stamp,body,order,start,end);stamp=null;body=null;r.skipped++;}
-   else if(stamp!=null)body+="\n"+line;
+   else if(stamp!=null&&body.length()<=2082){body+="\n"+line;if(body.length()>2082)body=body.substring(0,2083);}
   }
   finish(r,stamp,body,order,start,end);return r;
  }

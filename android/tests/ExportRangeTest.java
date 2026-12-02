@@ -9,6 +9,9 @@ public class ExportRangeTest {
   raw.append("01/12/2026, 09:00 - Sample: start\n[01/12/2026, 09:05:59] Sample: end\n01/12/2026, 09:06 - Sample: outside");
   ExportRange.Result r=ExportRange.filter(raw.toString(),"DMY",LocalDateTime.of(2026,12,1,9,0),LocalDateTime.of(2026,12,1,9,5));
   assert r.rows.size()==2:r.rows;assert r.outside==121;assert !r.limited;
+  assert r.messages.size()==2;assert r.messages.get(1).time.equals("2026-12-01T09:05:59");assert r.messages.get(0).body.equals("start");
+  ExportRange.Result longBody=ExportRange.filter("01/12/2026, 09:00 - Sample: "+ "x".repeat(3000),"DMY",LocalDateTime.of(2026,12,1,9,0),LocalDateTime.of(2026,12,1,9,5));
+  assert longBody.rows.isEmpty()&&longBody.messages.isEmpty();
   ExportRange.Result locale=ExportRange.filter("01/12/2026, 9:00 a.m. – Sample: hello\n01/12/2026, 9:01 AM - Sample: next", "DMY", LocalDateTime.of(2026,12,1,9,0),LocalDateTime.of(2026,12,1,9,2));
   assert locale.rows.size()==2:locale.rows;
   System.out.println("Export range checks passed.");

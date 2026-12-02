@@ -241,3 +241,16 @@ test("mobile Assistant occupies the viewport and has a clear exit",async({page},
  await expect(page.getByRole("heading",{name:"Stay in the loop",exact:true})).toBeVisible();
  await expect(page.getByRole("navigation",{name:"Mobile navigation"})).toBeVisible();
 });
+
+test("Reviewed Android handoff stays local and requires explicit confirmation",async({page})=>{
+ await page.goto("/conversations?from=android");
+ const box=page.getByRole("region",{name:"Reviewed Android chat transfer"});
+ await expect(box).toBeVisible();
+ await box.getByLabel("Paste copied chat manually").fill(JSON.stringify({type:"bubbli-reviewed-chat",version:1,label:"Handoff test",messages:[{sender:"Test sender",time:"2026-12-01T09:05:59",body:"Local handoff sample"}]}));
+ await box.getByRole("button",{name:"Review pasted chat"}).click();
+ await expect(box.getByRole("button",{name:"Import into Chats"})).toBeDisabled();
+ await box.getByRole("checkbox").check();
+ await box.getByRole("button",{name:"Import into Chats"}).click();
+ await expect(page.getByText("Local handoff sample",{exact:true}).first()).toBeVisible();
+ await expect(page.getByText("Handoff test",{exact:true}).first()).toBeVisible();
+});
