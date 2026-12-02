@@ -1,8 +1,9 @@
 import {Navigation} from "@/components/shell/navigation";
 import {WorkspaceProvider} from "@/components/workspace/provider";
+import {DirectAndroidImport} from "@/components/workspace/direct-android-import";
 import {accountMode} from "@/lib/auth/config";
 import {getWorkspacePreference} from "@/lib/dal/preferences";
 export default async function WorkspaceLayout({children}:{children:React.ReactNode}){
  const preference=accountMode?await getWorkspacePreference():null;
- return <WorkspaceProvider><Navigation workspaceLabel={preference?.label||"Demo workspace"} accountMode={accountMode}>{children}</Navigation></WorkspaceProvider>;
+ return <WorkspaceProvider><DirectAndroidImport/><Navigation workspaceLabel={preference?.label||"Demo workspace"} accountMode={accountMode}>{children}</Navigation></WorkspaceProvider>;
 }

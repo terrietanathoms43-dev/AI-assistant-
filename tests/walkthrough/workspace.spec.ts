@@ -271,3 +271,24 @@ test("Reviewed Android import requires a chat name and preserves the preview on 
  await expect(page.getByText("Final import regression sample",{exact:true}).first()).toBeVisible();
  await expect(page.getByText("Conversation imported successfully. Messages are available in this browser session.",{exact:true})).toBeVisible();
 });
+
+test("approved direct Android import arrives without clipboard or repeated confirmation",async({page})=>{
+ await page.addInitScript(()=>Object.defineProperty(navigator,"userAgent",{configurable:true,get:()=> "BubbliCompanion/0.1.12"}));
+ await page.goto("/conversations");
+ await page.waitForFunction(()=>typeof (window as unknown as {__bubbliDirectImport?:unknown}).__bubbliDirectImport==="function");
+ const payload=JSON.stringify({type:"bubbli-reviewed-chat",version:2,consent:true,transferId:"12345678-1234-4123-8123-123456789abc",kind:"group",label:"Direct import test",messages:[{sender:"Test",time:"2026-12-02T09:00:00",body:"Direct local import sample"}]});
+ const deliver=()=>page.evaluate(raw=>(window as unknown as {__bubbliDirectImport:(raw:string)=>string}).__bubbliDirectImport(raw),payload);
+ expect(await deliver()).toBe("pending");
+ await expect(page.getByRole("button",{name:"Open conversation Direct import test"})).toBeVisible();
+ await expect.poll(deliver).toBe("imported");
+ expect(await deliver()).toBe("imported");
+ await expect(page.getByRole("button",{name:"Open conversation Direct import test"})).toHaveCount(1);
+ await page.getByRole("button",{name:"Open conversation Direct import test"}).click();
+ await expect(page.getByText("Direct local import sample",{exact:true}).first()).toBeVisible();
+ await expect(page.getByRole("region",{name:"Reviewed Android chat transfer"})).toHaveCount(0);
+});
+test("ordinary browser does not expose native import receiver",async({page})=>{
+ await page.goto("/conversations");
+ await expect(page.getByRole("heading",{name:"Chats",exact:true})).toBeVisible();
+ expect(await page.evaluate(()=>typeof (window as unknown as {__bubbliDirectImport?:unknown}).__bubbliDirectImport)).toBe("undefined");
+});
