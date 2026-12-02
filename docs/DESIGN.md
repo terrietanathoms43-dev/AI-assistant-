@@ -45,3 +45,6 @@ Use the compact Connections heading, vector robot, subtle dotted lines and spark
 
 ## Task 5: Settings
 Use the crisp laptop-girl vector, lavender header, real workspace state, illustrated light/dark/system theme choices, assistant name settings, local chat counts and confirmation before clearing local data. Preserve workspace label saving and sign-out in account mode, plus theme-aware Android launch. No invented account or support service and no new conversation storage. Test both themes, mobile layout and account mode before claiming full parity.
+
+## Task 6: Android companion download information
+Use the crisp headphone mascot and cloud artwork, a lavender hero, a rounded app information card with actual release filename, size and optional checksum, and a clearly labeled developer-preview state. Keep the existing validated release lookup. Explain the separation of browser and Android sessions and retain the normal device-security warning. Provide functional Settings and Chats navigation, and a clear unavailable state. No claims of production signing, app-store distribution or verified on-device import. Verify both themes and small-screen layout before accepting visual parity.
