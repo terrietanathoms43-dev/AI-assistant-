@@ -165,3 +165,21 @@
 .bubbli-connect-action:disabled{opacity:.55;}
 .bubbli-connect-help{background:var(--doodle-pattern),linear-gradient(110deg,var(--hero-action-top),var(--welcome));background-size:240px 224px,100% 100%;}
 @media(max-width:380px){.bubbli-provider-row{grid-template-columns:auto minmax(0,1fr);gap:8px;}.bubbli-provider-actions{grid-column:2;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between;}}
+
+/* Task 5: illustrated settings, shared brand tokens. */
+.bubbli-settings-hero,.bubbli-settings-help{background:var(--doodle-pattern),linear-gradient(115deg,var(--hero-action-top),var(--welcome));background-size:240px 224px,100% 100%;}
+.bubbli-settings-card{background:var(--card);box-shadow:var(--hero-action-shadow);}
+.bubbli-settings-heading{background:linear-gradient(110deg,var(--hero-action-bottom),var(--card));}
+.bubbli-setting-icon{background:var(--violet-soft);color:var(--violet-ink);}
+.bubbli-settings-card[data-tone="mint"] .bubbli-setting-icon{background:var(--mint-soft);color:var(--mint-ink);}
+.bubbli-settings-card[data-tone="peach"] .bubbli-setting-icon{background:var(--peach-soft);color:var(--peach-ink);}
+.bubbli-theme-option{background:var(--hero-action-top);color:var(--foreground);}
+.bubbli-theme-option[aria-pressed=true]{border-color:var(--ring);box-shadow:inset 0 0 0 1px var(--ring);background:var(--violet-soft);}
+.bubbli-theme-preview{color:#72559C;background:#F1E7FC;--mini-top:#FFFCFF;--mini-user:#DDC2F7;--mini-reply:#FFFCFF;}
+.bubbli-theme-preview.preview-dark{color:#E2CFFF;background:#2D243C;--mini-top:#49365D;--mini-user:#7452A4;--mini-reply:#49365D;}
+.bubbli-theme-preview.preview-system{background:linear-gradient(115deg,#F1E7FC 50%,#30233F 50%);--mini-top:#C7AFE6;--mini-user:#AC88DA;--mini-reply:#D8C7EC;}
+.bubbli-mini-top{background:var(--mini-top);}
+.bubbli-mini-message{background:var(--mini-user);}
+.bubbli-mini-reply{background:var(--mini-reply);}
+.bubbli-clear-button{color:#9F343D;border-color:#E9B8BC;background:var(--card);}
+.dark .bubbli-clear-button{color:#FFB8C0;border-color:#76444F;background:var(--card);}
