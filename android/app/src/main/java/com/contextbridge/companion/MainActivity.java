@@ -47,6 +47,7 @@ public final class MainActivity extends Activity {
     private String importedLabel="";
     private final java.util.List<ExportRange.Message> importedMessages=new java.util.ArrayList<>();
     private Thread reviewWorker;
+    private TextView webTransferStatus;
     private LinearLayout importedPanel;
     private boolean awaitingShare=false;
     private boolean receivingReview=false;
@@ -397,17 +398,18 @@ public final class MainActivity extends Activity {
         button(history,"Adjust end",()->pickTime(plannedEnd,d->{plannedEnd=d;dates.setText("From: "+dateFormat.format(plannedStart)+"\nTo: "+dateFormat.format(plannedEnd));invalidate.run();if(consent.isChecked())review.run();}));
         button(history,"Review selected period",review);
         history.addView(messagePreview,new LinearLayout.LayoutParams(-1,-2));
-        Runnable accept=()->{
+        java.util.function.BooleanSupplier accept=()->{
             String label=name.getText().toString().trim();
             if(!consent.isChecked()||reviewed.isEmpty()||label.isEmpty()){
-                result.setText("Review the intended period and enter a chat name before importing.");revealStatus.run();return;
+                result.setText("Review the intended period and enter a chat name before importing.");revealStatus.run();return false;
             }
             importedRows.clear();importedRows.addAll(reviewed);
             importedMessages.clear();importedMessages.addAll(reviewedMessages);importedLabel=label;
             reviewed.clear();reviewedMessages.clear();historyGeneration++;historyUri=null;sharedText=null;
-            showImportStart();showImported();scroll.post(()->scroll.smoothScrollTo(0,importedPanel.getTop()));
+            showImportStart();showImported();scroll.post(()->scroll.smoothScrollTo(0,importedPanel.getTop()));return true;
         };
-        button(history,"Import reviewed messages",accept);
+        button(history,"Import and open web app",()->{if(accept.getAsBoolean()&&webTransferStatus!=null)openReviewedInWeb(webTransferStatus);});
+        button(history,"Import reviewed messages",()->accept.getAsBoolean());
         button(history,"Discard shared chat",()->{reviewed.clear();reviewedMessages.clear();clearPlan();showImportStart();});
     }
     private void openReviewedInWeb(TextView feedback){
@@ -429,10 +431,12 @@ public final class MainActivity extends Activity {
             }).show();
     }
     private void showImported(){
-        importedPanel.removeAllViews();heading(importedPanel,"Imported conversation",20);
+        importedPanel.removeAllViews();webTransferStatus=null;heading(importedPanel,"Imported conversation",20);
         if(importedRows.isEmpty()){text(importedPanel,"No local conversation imported.",14,MUTED);return;}
         stage(importedPanel,"3 of 3","Import successful",true);
         text(importedPanel,importedLabel+", "+importedRows.size()+" messages. Local session only.",14,INK);
+        webTransferStatus=note(importedPanel,"Your reviewed chat is available here. Open Bubbli web to import a copy.",false);
+        if(!importedMessages.isEmpty())button(importedPanel,"Open in Bubbli web",()->openReviewedInWeb(webTransferStatus));
         android.widget.EditText query=new android.widget.EditText(this);query.setSingleLine(true);query.setHint("Search imported conversation");styleInput(importedPanel,query);
         TextView rows=note(importedPanel,String.join("\n\n",importedRows),false);rows.setTextIsSelectable(true);
         button(importedPanel,"Find context",()->{
@@ -441,8 +445,6 @@ public final class MainActivity extends Activity {
             for(String row:importedRows)if(q.isEmpty()||row.toLowerCase(java.util.Locale.ROOT).contains(q))matches.add(row);
             rows.setText(matches.isEmpty()?"No matching messages.":String.join("\n\n",matches));
         });
-        TextView transferStatus=note(importedPanel,"Your review is stored in this Android session. Open the web app to import a reviewed copy using the device clipboard.",false);
-        if(!importedMessages.isEmpty())button(importedPanel,"Open in Bubbli web",()->openReviewedInWeb(transferStatus));
         button(importedPanel,"Remove imported conversation",()->{importedRows.clear();importedMessages.clear();importedLabel="";showImported();});
     }
     private void pickTime(LocalDateTime current,java.util.function.Consumer<LocalDateTime> done){
