@@ -204,3 +204,15 @@ test("Settings appearance and assistant personalization",async({page})=>{
  await expect(page.getByRole("button",{name:"Clear selected chats and excerpts"})).toBeDisabled();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
 });
+
+test("Download information has honest release state and responsive design",async({page})=>{
+ await page.goto("/download");
+ await expect(page.getByRole("heading",{name:"Download Bubbli",exact:true})).toBeVisible();
+ await expect(page.getByRole("heading",{name:"Bubbli for Android",exact:true})).toBeVisible();
+ await expect(page.getByRole("heading",{name:"Getting started",exact:false})).toBeVisible();
+ await expect(page.getByRole("heading",{name:"A little note on safety",exact:true})).toBeVisible();
+ const card=page.getByRole("region",{name:"Android developer preview"});
+ await expect(card.getByText("Developer preview",{exact:true})).toBeVisible();
+ await expect(page.getByRole("link",{name:"Back to Chats",exact:true})).toHaveAttribute("href","/conversations");
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
+});
