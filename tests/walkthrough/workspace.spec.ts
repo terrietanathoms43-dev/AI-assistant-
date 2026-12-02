@@ -187,3 +187,20 @@ test("Connections reference layout and honest provider state",async({page})=>{
  await expect(page.getByText("Sample access only.",{exact:false})).toBeVisible();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
 });
+
+test("Settings appearance and assistant personalization",async({page})=>{
+ await page.goto("/settings");
+ const theme=page.getByRole("group",{name:"Choose appearance"});
+ await theme.getByRole("button",{name:"Dark",exact:true}).click();
+ await expect(page.locator("html")).toHaveClass(/dark/);
+ await expect(page.getByRole("link",{name:"Open Android companion"})).toHaveAttribute("href",/theme=dark/);
+ await theme.getByRole("button",{name:"Light",exact:true}).click();
+ await expect(page.locator("html")).toHaveClass(/light/);
+ await expect(page.getByRole("link",{name:"Open Android companion"})).toHaveAttribute("href",/theme=light/);
+ await page.getByRole("button",{name:"Edit assistant name"}).click();
+ await page.getByLabel("Assistant name",{exact:true}).fill("Nova");
+ await page.getByRole("button",{name:"Save name",exact:true}).click();
+ await expect(page.getByText("Assistant name updated for this session.")).toBeVisible();
+ await expect(page.getByRole("button",{name:"Clear selected chats and excerpts"})).toBeDisabled();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
+});
