@@ -6,8 +6,22 @@ android {
         applicationId 'com.contextbridge.companion'
         minSdk 28
         targetSdk 35
-        versionCode 13
-        versionName '0.1.12'
+        versionCode 14
+        versionName '0.1.13'
+    }
+    // Only a privately provisioned keystore can make updates reliably install in place.
+    // Preview builds remain debug-signed until all four CI secrets are configured.
+    def signingPath = System.getenv("BUBBLI_SIGNING_PATH")
+    if (signingPath) {
+        signingConfigs {
+            preview {
+                storeFile file(signingPath)
+                storePassword System.getenv("BUBBLI_SIGNING_STORE_PASSWORD")
+                keyAlias System.getenv("BUBBLI_SIGNING_KEY_ALIAS")
+                keyPassword System.getenv("BUBBLI_SIGNING_KEY_PASSWORD")
+            }
+        }
+        buildTypes { debug { signingConfig signingConfigs.preview } }
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17

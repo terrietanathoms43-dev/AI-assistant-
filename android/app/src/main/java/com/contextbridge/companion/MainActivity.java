@@ -41,6 +41,8 @@ public final class MainActivity extends Activity {
     private ScrollView scroll;
     private android.widget.FrameLayout host;
     private WebWorkspace webWorkspace;
+    private UpdateGate updateGate;
+    private Intent deferredIntent;
     private String importedTransferId="";
     private String importedKind="individual";
     private int historyGeneration;
@@ -198,12 +200,14 @@ public final class MainActivity extends Activity {
             clipboard.setPrimaryClip(data);pending="";preview.setText("Copied. Paste only into your chosen destination.");
         });
         button(share,"Discard excerpt",()->{pending="";preview.setText("No text shared.");});
-        receive(getIntent());
+        deferredIntent=getIntent();
+        updateGate=new UpdateGate(this,host,()->{Intent next=deferredIntent;deferredIntent=null;if(next!=null)receiveCurrentIntent(next);});
         if(state!=null&&state.getBoolean("reviewing")&&!receivingReview&&importStatus!=null)importStatus.setText("Previous preview was not retained. Share the chat again to review it locally.");
         refresh();
     }
-    @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);if(webWorkspace!=null&&webWorkspace.visible()&&(importLink(intent)||Intent.ACTION_SEND.equals(intent.getAction())||Intent.ACTION_SEND_MULTIPLE.equals(intent.getAction())))webWorkspace.hide();if(receivingReview&&importLink(intent))return;if(!applyLaunchTheme(intent))receive(intent);}
-    @Override public void onBackPressed(){if(webWorkspace!=null&&webWorkspace.visible()){webWorkspace.hide();return;}super.onBackPressed();}
+    @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);deferredIntent=intent;if(updateGate!=null)updateGate.check();}
+    private void receiveCurrentIntent(Intent intent){if(webWorkspace!=null&&webWorkspace.visible()&&(importLink(intent)||Intent.ACTION_SEND.equals(intent.getAction())||Intent.ACTION_SEND_MULTIPLE.equals(intent.getAction())))webWorkspace.hide();if(receivingReview&&importLink(intent))return;if(!applyLaunchTheme(intent))receive(intent);}
+    @Override public void onBackPressed(){if(updateGate!=null&&updateGate.blocked()){finish();return;}if(webWorkspace!=null&&webWorkspace.visible()){webWorkspace.hide();return;}super.onBackPressed();}
     private void receive(Intent intent){
         if(intent==null)return;
         if(Intent.ACTION_VIEW.equals(intent.getAction())){
@@ -257,9 +261,9 @@ public final class MainActivity extends Activity {
         if(inline==null||inline.length()==0||inline.length()>2000){pending="";importError("Export received without a supported text document. Choose Without media, then Bubbli in the share menu.");return;}
         pending=inline.toString();preview.setText(pending);scroll.post(()->scroll.smoothScrollTo(0,share.getTop()));
     }
-    @Override protected void onResume(){super.onResume();if(awaitingShare&&!receivingReview&&importStatus!=null&&!restorePlan()){showImportStart();importStatus.setText("Import request expired. Choose your dates and start again.");}refresh();handler.removeCallbacks(ticker);handler.post(ticker);}
-    @Override protected void onPause(){handler.removeCallbacks(ticker);super.onPause();}
-    @Override protected void onDestroy(){if(webWorkspace!=null){webWorkspace.destroy();webWorkspace=null;}handler.removeCallbacks(ticker);pending="";historyGeneration++;reviewQueue.cancelPending();currentReviewStatus=null;historyUri=null;sharedText=null;importedRows.clear();importedMessages.clear();importedLabel="";if(reviewWorker!=null)reviewWorker.interrupt();super.onDestroy();}
+    @Override protected void onResume(){super.onResume();if(updateGate!=null)updateGate.resume();if(awaitingShare&&!receivingReview&&importStatus!=null&&!restorePlan()){showImportStart();importStatus.setText("Import request expired. Choose your dates and start again.");}refresh();handler.removeCallbacks(ticker);handler.post(ticker);}
+    @Override protected void onPause(){if(updateGate!=null)updateGate.pause();handler.removeCallbacks(ticker);super.onPause();}
+    @Override protected void onDestroy(){deferredIntent=null;if(updateGate!=null){updateGate.destroy();updateGate=null;}if(webWorkspace!=null){webWorkspace.destroy();webWorkspace=null;}handler.removeCallbacks(ticker);pending="";historyGeneration++;reviewQueue.cancelPending();currentReviewStatus=null;historyUri=null;sharedText=null;importedRows.clear();importedMessages.clear();importedLabel="";if(reviewWorker!=null)reviewWorker.interrupt();super.onDestroy();}
     @Override protected void onSaveInstanceState(Bundle state){
         super.onSaveInstanceState(state);
         // Only the requested range, never conversation content or identifiers.
@@ -513,7 +517,7 @@ public final class MainActivity extends Activity {
         LinearLayout copy=new LinearLayout(this);copy.setOrientation(LinearLayout.VERTICAL);hero.addView(copy,new LinearLayout.LayoutParams(0,-2,1));
         heading(copy,"Stay in the loop",21);
         text(copy,"Choose a conversation period, review what you share and find your context.",14,INK);
-        TextView badge=text(copy,"Local preview 0.1.12",12,PURPLE);badge.setBackground(rounded(CARD,18,0));badge.setPadding(dp(10),dp(5),dp(10),dp(5));
+        TextView badge=text(copy,"Local preview 0.1.13",12,PURPLE);badge.setBackground(rounded(CARD,18,0));badge.setPadding(dp(10),dp(5),dp(10),dp(5));
         android.widget.ImageView art=new android.widget.ImageView(this);art.setImageResource(R.drawable.hero_girl);art.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);art.setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         hero.addView(art,new LinearLayout.LayoutParams(dp(116),dp(134)));
     }

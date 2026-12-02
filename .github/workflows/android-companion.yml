@@ -34,12 +34,43 @@ jobs:
           java -ea -cp /tmp/contextbridge-test com.contextbridge.companion.ReviewQueueTest
       - name: Build companion APK
         working-directory: android
-        run: gradle --no-daemon :app:assembleDebug :app:lintDebug
+        env:
+          BUBBLI_SIGNING_KEYSTORE_BASE64: ${{ secrets.BUBBLI_SIGNING_KEYSTORE_BASE64 }}
+          BUBBLI_SIGNING_STORE_PASSWORD: ${{ secrets.BUBBLI_SIGNING_STORE_PASSWORD }}
+          BUBBLI_SIGNING_KEY_ALIAS: ${{ secrets.BUBBLI_SIGNING_KEY_ALIAS }}
+          BUBBLI_SIGNING_KEY_PASSWORD: ${{ secrets.BUBBLI_SIGNING_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [[ -n "$BUBBLI_SIGNING_KEYSTORE_BASE64$BUBBLI_SIGNING_STORE_PASSWORD$BUBBLI_SIGNING_KEY_ALIAS$BUBBLI_SIGNING_KEY_PASSWORD" ]]; then
+            : "${BUBBLI_SIGNING_KEYSTORE_BASE64:?Missing signing keystore}" "${BUBBLI_SIGNING_STORE_PASSWORD:?Missing store password}" "${BUBBLI_SIGNING_KEY_ALIAS:?Missing key alias}" "${BUBBLI_SIGNING_KEY_PASSWORD:?Missing key password}"
+            umask 077
+            export BUBBLI_SIGNING_PATH="$RUNNER_TEMP/bubbli-preview-signing.jks"
+            trap 'rm -f "$BUBBLI_SIGNING_PATH"' EXIT
+            printf "%s" "$BUBBLI_SIGNING_KEYSTORE_BASE64" | base64 --decode > "$BUBBLI_SIGNING_PATH"
+          fi
+          gradle --no-daemon :app:assembleDebug :app:lintDebug
+      - name: Verify APK and generate version metadata
+        run: |
+          set -euo pipefail
+          apk=android/app/build/outputs/apk/debug/app-debug.apk
+          sdk="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          tools="$(find "$sdk/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
+          badging="$("$tools/aapt" dump badging "$apk")"
+          version="$(printf "%s\n" "$badging" | sed -n "s/^package: name='com.contextbridge.companion' versionCode='\([0-9]*\)' versionName='\([0-9.]*\)'.*/\1 \2/p")"
+          read -r code name <<< "$version"
+          [[ "$code" =~ ^[0-9]+$ && "$name" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          signature="$("$tools/apksigner" verify --print-certs "$apk")"
+          signer="$(printf "%s\n" "$signature" | sed -n "s/^Signer #1 certificate SHA-256 digest: \([a-fA-F0-9]*\)$/\1/p" | tr A-F a-f)"
+          [[ "$signer" =~ ^[a-f0-9]{64}$ ]]
+          digest="$(sha256sum "$apk" | cut -d ' ' -f 1)"
+          printf "BUBBLI_ANDROID_UPDATE_V1 versionCode=%s versionName=%s signerSha256=%s apkSha256=%s\n" "$code" "$name" "$signer" "$digest" > android/app/build/outputs/apk/debug/update.txt
       - name: Upload Android debug APK
         uses: actions/upload-artifact@v4
         with:
           name: bubbli-android-debug
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: |
+            android/app/build/outputs/apk/debug/app-debug.apk
+            android/app/build/outputs/apk/debug/update.txt
           if-no-files-found: error
           retention-days: 7
 
@@ -64,4 +95,8 @@ jobs:
           mv release/app-debug.apk release/Bubbli-Android-preview.apk
           sha256sum release/Bubbli-Android-preview.apk | sed 's|release/||' > release/Bubbli-Android-preview.apk.sha256
           tag="android-preview-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-          gh release create "$tag" --target "$GITHUB_SHA" --prerelease --title "Bubbli Android developer preview" --notes "Development APK for fictional or consented redacted chat import only. Not a production release. Debug signing may differ across builds; updates are not guaranteed. Do not bypass Android security warnings." release/Bubbli-Android-preview.apk release/Bubbli-Android-preview.apk.sha256
+          metadata="$(cat release/update.txt)"
+          [[ "$metadata" =~ ^BUBBLI_ANDROID_UPDATE_V1\ versionCode=[0-9]+\ versionName=[0-9.]+\ signerSha256=[a-f0-9]{64}\ apkSha256=[a-f0-9]{64}$ ]]
+          [[ "$metadata" == *"apkSha256=$(sha256sum release/Bubbli-Android-preview.apk | cut -d ' ' -f 1)" ]]
+          printf '%s\n\n%s\n' 'Development APK for fictional or consented redacted chat import only. Not a production release. In-place updates require matching signing certificates. Follow Android security checks.' "$metadata" > release/notes.txt
+          gh release create "$tag" --target "$GITHUB_SHA" --prerelease --title "Bubbli Android developer preview" --notes-file release/notes.txt release/Bubbli-Android-preview.apk release/Bubbli-Android-preview.apk.sha256
