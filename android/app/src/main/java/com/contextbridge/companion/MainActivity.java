@@ -326,7 +326,7 @@ public final class MainActivity extends Activity {
         TextView dates=note(history,"From: "+dateFormat.format(plannedStart)+"\nTo: "+dateFormat.format(plannedEnd),false);
         Spinner formatPicker=new Spinner(this);formatPicker.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,new String[]{"DMY","MDY","YMD"}));formatPicker.setMinimumHeight(dp(48));history.addView(formatPicker);formatPicker.setSelection(plannedOrder.equals("MDY")?1:plannedOrder.equals("YMD")?2:0);
         CheckBox consent=new CheckBox(this);consent.setText("This is the intended fictional or permission-based redacted conversation.");styleConsent(history,consent);
-        android.widget.EditText name=new android.widget.EditText(this);name.setSingleLine(true);name.setHint("Chat name (optional)");name.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(80)});styleInput(history,name);
+        android.widget.EditText name=new android.widget.EditText(this);name.setSingleLine(true);name.setHint("Chat name (required)");name.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(80)});styleInput(history,name);
         final java.util.List<String> reviewed=new java.util.ArrayList<>();
         final java.util.List<ExportRange.Message> reviewedMessages=new java.util.ArrayList<>();
         TextView result=note(history,"Waiting for permission to preview.",false);
@@ -375,7 +375,7 @@ public final class MainActivity extends Activity {
                         if(generation!=historyGeneration||isFinishing()||isDestroyed()||!consent.isChecked())return;
                         sharedText=raw;
                         reviewed.addAll(filtered.rows);reviewedMessages.addAll(filtered.messages);
-                        String explanation=filtered.rows.isEmpty()?(filtered.outside>0?" No messages match these dates. Check start/end times.":" No supported message lines were recognized. Check the export and date format."):" Review the messages below, then import. A chat name is optional.";
+                        String explanation=filtered.rows.isEmpty()?(filtered.outside>0?" No messages match these dates. Check start/end times.":" No supported message lines were recognized. Check the export and date format."):" Review the messages below, enter a chat name, then import.";
                         result.setText(filtered.rows.size()+" matching messages · "+filtered.outside+" outside range · "+filtered.skipped+" skipped"+(filtered.limited?" · first 100 shown":"")+explanation+hint);
                         messagePreview.setText(String.join("\n\n",filtered.rows));
                         messagePreview.setVisibility(filtered.rows.isEmpty()?android.view.View.GONE:android.view.View.VISIBLE);
@@ -408,6 +408,8 @@ public final class MainActivity extends Activity {
                 importFeedback.setText("No reviewed messages are ready. Tap Review selected period and check the matching message count.");return;
             }
             String label=ExportRange.importLabel(name.getText().toString());
+            if(label==null){name.setError("Chat name is required.");importFeedback.setText("Chat name is required. Enter a name before importing.");return;}
+            name.setError(null);
             // Commit the already-reviewed snapshot, before changing the screen or opening another app.
             importedRows.clear();importedRows.addAll(reviewed);
             importedMessages.clear();importedMessages.addAll(reviewedMessages);
@@ -491,7 +493,7 @@ public final class MainActivity extends Activity {
         LinearLayout copy=new LinearLayout(this);copy.setOrientation(LinearLayout.VERTICAL);hero.addView(copy,new LinearLayout.LayoutParams(0,-2,1));
         heading(copy,"Stay in the loop",21);
         text(copy,"Choose a conversation period, review what you share and find your context.",14,INK);
-        TextView badge=text(copy,"Local preview 0.1.8",12,PURPLE);badge.setBackground(rounded(CARD,18,0));badge.setPadding(dp(10),dp(5),dp(10),dp(5));
+        TextView badge=text(copy,"Local preview 0.1.9",12,PURPLE);badge.setBackground(rounded(CARD,18,0));badge.setPadding(dp(10),dp(5),dp(10),dp(5));
         android.widget.ImageView art=new android.widget.ImageView(this);art.setImageResource(R.drawable.hero_girl);art.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);art.setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         hero.addView(art,new LinearLayout.LayoutParams(dp(116),dp(134)));
     }

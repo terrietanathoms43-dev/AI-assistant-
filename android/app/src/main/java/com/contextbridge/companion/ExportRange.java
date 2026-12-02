@@ -7,8 +7,8 @@ import java.util.ArrayList;
 import java.util.List;
 final class ExportRange {
  static final int MAX=100;
- // A chat alias is optional; never block an otherwise valid reviewed import on an empty name.
- static String importLabel(String name){String label=name==null?"":name.trim();return label.isEmpty()?"Imported conversation":label.substring(0,Math.min(80,label.length()));}
+ // Validate the required chat name without inventing or truncating a label.
+ static String importLabel(String name){String label=name==null?"":name.trim();return label.isEmpty()||label.length()>80?null:label;}
  private static final String STAMP="(\\d{1,4})[/.-](\\d{1,2})[/.-](\\d{1,4}),?\\s+(\\d{1,2}):(\\d{2})(?::(\\d{2}))?(?:\\s*([AP]M))?";
  private static final Pattern TIME=Pattern.compile("^"+STAMP+"$",Pattern.CASE_INSENSITIVE);
  private static final Pattern ANDROID=Pattern.compile("^("+STAMP+")\\s+[-–—]\\s+(.+)$",Pattern.CASE_INSENSITIVE);

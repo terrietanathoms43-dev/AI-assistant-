@@ -63,3 +63,6 @@ Keep a visible review status, reject overlapping reads, report a 20-second read 
 
 ## Final import action reliability (Android 0.1.8)
 Do not reject an otherwise valid reviewed conversation solely because the optional label is blank; use Imported conversation. Show actionable validation feedback beside the final import button. Commit the reviewed message snapshot before replacing the preview with a visible local success state and opening the explicit clipboard-and-browser confirmation. Preserve local results if browser launch fails or the user cancels. Web import likewise accepts a default label, reports failures, and scrolls to the imported evidence. No new permissions or network transfer. Device-level reproduction of the reported failure remains outstanding.
+
+## Required chat name (Android 0.1.9)
+Restores the required chat name in both native and browser imports, superseding the default-label behavior in 0.1.8. Empty or whitespace-only names show an explicit required-field error and preserve the reviewed messages for correction. Existing success feedback and browser handoff are unchanged. The reported failure with a valid name remains unconfirmed and requires device diagnostics; this validation change is not a root-cause fix.

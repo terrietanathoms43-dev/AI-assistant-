@@ -14,10 +14,12 @@ public class ExportRangeTest {
   assert longBody.rows.isEmpty()&&longBody.messages.isEmpty();
   ExportRange.Result locale=ExportRange.filter("01/12/2026, 9:00 a.m. – Sample: hello\n01/12/2026, 9:01 AM - Sample: next", "DMY", LocalDateTime.of(2026,12,1,9,0),LocalDateTime.of(2026,12,1,9,2));
   assert locale.rows.size()==2:locale.rows;
-  assert ExportRange.importLabel("").equals("Imported conversation");
-  assert ExportRange.importLabel("  ").equals("Imported conversation");
+  assert ExportRange.importLabel("")==null;
+  assert ExportRange.importLabel("  ")==null;
+  assert ExportRange.importLabel(null)==null;
   assert ExportRange.importLabel("  Study group  ").equals("Study group");
-  assert ExportRange.importLabel("x".repeat(81)).length()==80;
+  assert ExportRange.importLabel("x".repeat(81))==null;
+  assert ExportRange.importLabel("x".repeat(80)).length()==80;
   System.out.println("Export range checks passed.");
  }
 }
