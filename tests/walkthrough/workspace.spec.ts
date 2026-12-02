@@ -19,6 +19,7 @@ test("workspace navigation, viewport and layout",async({page},info)=>{
    await page.screenshot({path:info.outputPath("topics.png"),fullPage:true});
   }
   await page.screenshot({path:info.outputPath(destination.toLowerCase()+".png"),fullPage:true});
+  if(destination==="Assistant"&&info.project.name.startsWith("phone"))await page.getByRole("link",{name:"Exit assistant"}).click();
  }
  await page.getByRole("link",{name:"Settings",exact:true}).filter({visible:true}).click();
  await expect(page.getByRole("heading",{name:"Settings",exact:true})).toBeVisible();
@@ -215,4 +216,28 @@ test("Download information has honest release state and responsive design",async
  await expect(card.getByText("Developer preview",{exact:true})).toBeVisible();
  await expect(page.getByRole("link",{name:"Back to Chats",exact:true})).toHaveAttribute("href","/conversations");
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
+});
+
+test("mobile Assistant occupies the viewport and has a clear exit",async({page},info)=>{
+ test.skip(!info.project.name.startsWith("phone"));
+ await page.goto("/assistant");
+ await expect(page.getByRole("navigation",{name:"Mobile navigation"})).toBeHidden();
+ await expect(page.getByRole("link",{name:"Exit assistant"})).toBeVisible();
+ const shell=page.locator(".bubbli-assistant-shell");
+ const size=await shell.boundingBox();
+ const viewport=page.viewportSize()!;
+ expect(size).not.toBeNull();
+ expect(size!.width).toBeGreaterThanOrEqual(viewport.width-2);
+ expect(size!.height).toBeGreaterThanOrEqual(viewport.height-2);
+ await expect(page.getByRole("textbox",{name:"Message assistant"})).toBeVisible();
+ await page.getByRole("button",{name:"Select conversation context",exact:true}).click();
+ await expect(page.getByLabel("Conversation context",{exact:true})).toBeVisible();
+ await page.getByRole("button",{name:"Choose conversation context",exact:true}).click();
+ await expect(page.getByLabel("Conversation context",{exact:true})).toBeHidden();
+ await page.getByRole("textbox",{name:"Message assistant"}).fill("Show conversation Study group");
+ await page.getByRole("button",{name:"Send message",exact:true}).click();
+ await expect(page.locator('[data-role="assistant"]')).toBeVisible();
+ await page.getByRole("link",{name:"Exit assistant"}).click();
+ await expect(page.getByRole("heading",{name:"Stay in the loop",exact:true})).toBeVisible();
+ await expect(page.getByRole("navigation",{name:"Mobile navigation"})).toBeVisible();
 });

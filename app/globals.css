@@ -194,3 +194,28 @@
 .bubbli-download-action{background:linear-gradient(135deg,#8052C7,#59349E);color:white;box-shadow:var(--hero-action-shadow);}
 .dark .bubbli-download-action{background:linear-gradient(135deg,#d5b8ff,#b08ae8);color:#211532;}
 .bubbli-download-action:hover{filter:brightness(1.06);}
+
+/* Focused phone chat: remove outer workspace chrome only on /assistant. */
+@media(max-width:767px){
+ .bubbli-immersive-chat .bubbli-mobile-header,.bubbli-immersive-chat .bubbli-mobile-nav{display:none;}
+ .bubbli-immersive-chat .bubbli-workspace-main{padding:0;max-width:none;}
+ .bubbli-immersive-chat .bubbli-assistant-layout{position:fixed;inset-inline:0;top:var(--bubbli-chat-top,0px);height:100dvh;height:var(--bubbli-chat-height,100dvh);min-height:0;display:flex;flex-direction:column;gap:0;overflow:hidden;background:var(--card);}
+ .bubbli-immersive-chat .bubbli-assistant-shell{flex:1;min-height:0;height:100%;border:0;border-radius:0;box-shadow:none;}
+ .bubbli-immersive-chat .bubbli-assistant-header{gap:3px;padding:calc(4px + env(safe-area-inset-top)) 6px 4px;}
+ .bubbli-immersive-chat .bubbli-assistant-subtitle{display:none;}
+ .bubbli-immersive-chat .bubbli-assistant-avatar{width:32px;height:32px;}
+ .bubbli-immersive-chat .bubbli-assistant-topic{padding:2px 12px;min-height:44px;}
+ .bubbli-immersive-chat .bubbli-assistant-topic h2{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;}
+ .bubbli-immersive-chat .bubbli-assistant-scope{min-height:40px;}
+ .bubbli-immersive-chat .bubbli-assistant-paper{padding:12px 14px;overscroll-behavior:contain;}
+ .bubbli-immersive-chat .bubbli-assistant-empty{padding-block:16px;}
+ .bubbli-immersive-chat .bubbli-assistant-empty svg{max-width:100px;}
+ .bubbli-immersive-chat .bubbli-assistant-composer{gap:5px;padding:8px 10px max(8px,env(safe-area-inset-bottom));}
+ .bubbli-immersive-chat .bubbli-assistant-context:not(.is-open){display:none;}
+ .bubbli-immersive-chat .bubbli-assistant-context select{flex:1 1 100%;width:100%;}
+ .bubbli-immersive-chat .bubbli-composer-field textarea{font-size:16px;min-height:44px;max-height:112px;field-sizing:content;}
+ .bubbli-immersive-chat .bubbli-assistant-notice:not(.has-feedback){font-size:11px;line-height:1.3;}
+ .bubbli-immersive-chat .bubbli-assistant-composer .bubbli-send-button{min-height:44px;}
+ .bubbli-immersive-chat .bubbli-assistant-layout dialog{height:var(--bubbli-chat-height,100dvh);top:var(--bubbli-chat-top,0px);}
+}
+@media(max-width:360px){.bubbli-immersive-chat .bubbli-assistant-avatar{display:none;}}
