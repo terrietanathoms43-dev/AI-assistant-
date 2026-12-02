@@ -47,6 +47,8 @@ public final class MainActivity extends Activity {
     private String importedLabel="";
     private final java.util.List<ExportRange.Message> importedMessages=new java.util.ArrayList<>();
     private Thread reviewWorker;
+    private final ReviewQueue reviewQueue=new ReviewQueue();
+    private TextView currentReviewStatus;
     private TextView webTransferStatus;
     private LinearLayout importedPanel;
     private boolean awaitingShare=false;
@@ -195,12 +197,12 @@ public final class MainActivity extends Activity {
         if(state!=null&&state.getBoolean("reviewing")&&!receivingReview&&importStatus!=null)importStatus.setText("Previous preview was not retained. Share the chat again to review it locally.");
         refresh();
     }
-    @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);if(!applyLaunchTheme(intent))receive(intent);}
+    @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);if(receivingReview&&importLink(intent))return;if(!applyLaunchTheme(intent))receive(intent);}
     private void receive(Intent intent){
         if(intent==null)return;
         if(Intent.ACTION_VIEW.equals(intent.getAction())){
             if(importLink(intent)){
-                restorePlan();showImportStart();
+                if(!receivingReview){restorePlan();showImportStart();}
                 // A browser link opens the import form only; it cannot grant access or trigger retrieval.
             }
             return;
@@ -251,7 +253,7 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onResume(){super.onResume();if(awaitingShare&&!receivingReview&&importStatus!=null&&!restorePlan()){showImportStart();importStatus.setText("Import request expired. Choose your dates and start again.");}refresh();handler.removeCallbacks(ticker);handler.post(ticker);}
     @Override protected void onPause(){handler.removeCallbacks(ticker);super.onPause();}
-    @Override protected void onDestroy(){handler.removeCallbacks(ticker);pending="";historyGeneration++;historyUri=null;sharedText=null;importedRows.clear();importedMessages.clear();importedLabel="";if(reviewWorker!=null)reviewWorker.interrupt();super.onDestroy();}
+    @Override protected void onDestroy(){handler.removeCallbacks(ticker);pending="";historyGeneration++;reviewQueue.cancelPending();currentReviewStatus=null;historyUri=null;sharedText=null;importedRows.clear();importedMessages.clear();importedLabel="";if(reviewWorker!=null)reviewWorker.interrupt();super.onDestroy();}
     @Override protected void onSaveInstanceState(Bundle state){
         super.onSaveInstanceState(state);
         // Only the requested range, never conversation content or identifiers.
@@ -259,7 +261,7 @@ public final class MainActivity extends Activity {
         state.putString("order",plannedOrder);state.putBoolean("awaiting",awaitingShare);state.putBoolean("reviewing",receivingReview);
     }
     private void showImportStart(){
-        historyGeneration++;historyUri=null;sharedText=null;receivingReview=false;history.removeAllViews();
+        historyGeneration++;reviewQueue.cancelPending();currentReviewStatus=null;historyUri=null;sharedText=null;receivingReview=false;history.removeAllViews();
         stage(history,"1 of 3","Choose your dates",false);
         heading(history,"Import from WhatsApp",20);
         text(history,"Choose the dates first. WhatsApp must explicitly share the intended conversation before Bubbli can read it. No file saving or browsing is required.",14,MUTED);
@@ -317,7 +319,7 @@ public final class MainActivity extends Activity {
     }
     private void showHistory(Uri uri,String inline){
         final boolean requested=restorePlan();clearPlan();
-        historyUri=uri;sharedText=inline;historyGeneration++;history.removeAllViews();receivingReview=true;importStatus=null;
+        historyUri=uri;sharedText=inline;historyGeneration++;reviewQueue.cancelPending();history.removeAllViews();receivingReview=true;importStatus=null;
         stage(history,"2 of 3","Review the conversation",false);
         heading(history,"Conversation received",20);
         scroll.post(()->scroll.smoothScrollTo(0,history.getTop()));
@@ -327,32 +329,34 @@ public final class MainActivity extends Activity {
         Spinner formatPicker=new Spinner(this);formatPicker.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,new String[]{"DMY","MDY","YMD"}));formatPicker.setMinimumHeight(dp(48));history.addView(formatPicker);formatPicker.setSelection(plannedOrder.equals("MDY")?1:plannedOrder.equals("YMD")?2:0);
         CheckBox consent=new CheckBox(this);consent.setText("This is the intended fictional or permission-based redacted conversation.");styleConsent(history,consent);
         android.widget.EditText name=new android.widget.EditText(this);name.setSingleLine(true);name.setHint("Chat name (required)");name.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(80)});styleInput(history,name);
-        final java.util.List<String> reviewed=new java.util.ArrayList<>();
-        final java.util.List<ExportRange.Message> reviewedMessages=new java.util.ArrayList<>();
+        final ExportRange.Result[] snapshot={null};
+        final Runnable[] reviewAction={null};
         TextView result=note(history,"Waiting for permission to preview.",false);
         result.setAccessibilityLiveRegion(android.view.View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        currentReviewStatus=result;
         TextView messagePreview=new TextView(this);
         messagePreview.setTextSize(14);messagePreview.setTextColor(INK);messagePreview.setTextIsSelectable(true);
         messagePreview.setPadding(dp(12),dp(12),dp(12),dp(12));messagePreview.setBackground(rounded(SOFT,16,0));
         messagePreview.setVisibility(android.view.View.GONE);
         Runnable revealStatus=()->scroll.post(()->scroll.smoothScrollTo(0,history.getTop()+result.getTop()-dp(12)));
-        Runnable invalidate=()->{historyGeneration++;reviewed.clear();reviewedMessages.clear();messagePreview.setText("");messagePreview.setVisibility(android.view.View.GONE);result.setText("Date range changed. Preview again.");};
-        Runnable review=()->{
+        Runnable invalidate=()->{historyGeneration++;reviewQueue.cancelPending();snapshot[0]=null;messagePreview.setText("");messagePreview.setVisibility(android.view.View.GONE);result.setText("Date range changed. Preview again.");};
+        Runnable review=reviewAction[0]=()->{
             revealStatus.run();
             if(!consent.isChecked()){result.setText("Confirm permission first, using a fictional or permission-based redacted chat.");return;}
             if(plannedStart.isAfter(plannedEnd)){result.setText("Start time must be before or equal to end time.");return;}
             Uri selected=historyUri;String inlineText=sharedText;
             if(selected==null&&inlineText==null){result.setText("No shared content. Discard and share the export again.");return;}
-            if(reviewWorker!=null){result.setText("Reading the previous request. Wait for the result, or discard and reopen Bubbli if the read timed out.");return;}
+            if(snapshot[0]!=null&&!snapshot[0].messages.isEmpty()){result.setText(snapshot[0].messages.size()+" messages ready. Enter the required chat name and import below.");return;}
+            if(!reviewQueue.request(reviewAction[0])){result.setText("Review in progress. Your latest date range is queued automatically.");return;}
             final int generation=++historyGeneration;
             final String format=String.valueOf(formatPicker.getSelectedItem());
             final LocalDateTime start=plannedStart,end=plannedEnd;
-            reviewed.clear();reviewedMessages.clear();messagePreview.setText("");messagePreview.setVisibility(android.view.View.GONE);
+            snapshot[0]=null;messagePreview.setText("");messagePreview.setVisibility(android.view.View.GONE);
             result.setText("Reading the shared export locally…");
             final Runnable timeout=()->{
-                if(generation!=historyGeneration||isFinishing()||isDestroyed())return;
-                historyGeneration++;
-                result.setText("Reading timed out. The shared file provider has not finished responding. Discard and re-share, or choose the saved export file instead.");
+                if(isFinishing()||isDestroyed()||!reviewQueue.busy())return;
+                historyGeneration++;reviewQueue.cancelPending();
+                if(currentReviewStatus!=null)currentReviewStatus.setText("Review timed out (R01). The shared file provider has not responded. Retry after the read stops, or reopen Bubbli and choose the saved export file.");
                 if(reviewWorker!=null)reviewWorker.interrupt();
             };
             reviewWorker=new Thread(()->{
@@ -372,9 +376,11 @@ public final class MainActivity extends Activity {
                     }
                     final String hint=alternative;
                     runOnUiThread(()->{
-                        if(generation!=historyGeneration||isFinishing()||isDestroyed()||!consent.isChecked())return;
+                        if(isFinishing()||isDestroyed()||currentReviewStatus!=result||!consent.isChecked())return;
+                        // Keep the explicitly shared export in memory even if only its filter became stale.
                         sharedText=raw;
-                        reviewed.addAll(filtered.rows);reviewedMessages.addAll(filtered.messages);
+                        if(generation!=historyGeneration)return;
+                        snapshot[0]=filtered;
                         String explanation=filtered.rows.isEmpty()?(filtered.outside>0?" No messages match these dates. Check start/end times.":" No supported message lines were recognized. Check the export and date format."):" Review the messages below, enter a chat name, then import.";
                         result.setText(filtered.rows.size()+" matching messages · "+filtered.outside+" outside range · "+filtered.skipped+" skipped"+(filtered.limited?" · first 100 shown":"")+explanation+hint);
                         messagePreview.setText(String.join("\n\n",filtered.rows));
@@ -386,47 +392,53 @@ public final class MainActivity extends Activity {
                     final String message=e instanceof java.io.IOException&&e.getMessage()!=null&&e.getMessage().startsWith("Shared export exceeds")?"Export exceeds the 2 MB preview limit. Use a smaller text-only export.":"Unable to read the shared export. Choose one supported UTF-8 text or ZIP file without media.";
                     runOnUiThread(()->{if(generation==historyGeneration&&!isFinishing()&&!isDestroyed())result.setText(message);});
                 }finally{
-                    runOnUiThread(()->{handler.removeCallbacks(timeout);reviewWorker=null;});
+                    runOnUiThread(()->{handler.removeCallbacks(timeout);reviewWorker=null;Runnable next=reviewQueue.finish();if(next!=null&&!isFinishing()&&!isDestroyed())next.run();});
                 }
             },"bubbli-local-review");
             handler.postDelayed(timeout,20000);reviewWorker.start();
         };
         consent.setOnCheckedChangeListener((v,checked)->{invalidate.run();if(checked)review.run();else{if(historyUri!=null)sharedText=null;result.setText("Permission withdrawn. Preview cleared.");}});
         final String[] previousOrder={plannedOrder};
-        formatPicker.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener(){public void onItemSelected(android.widget.AdapterView<?> p,android.view.View v,int pos,long id){String selected=p.getItemAtPosition(pos).toString();if(!selected.equals(previousOrder[0])){previousOrder[0]=selected;invalidate.run();if(consent.isChecked())review.run();}}public void onNothingSelected(android.widget.AdapterView<?> p){invalidate.run();}});
+        formatPicker.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener(){public void onItemSelected(android.widget.AdapterView<?> p,android.view.View v,int pos,long id){String selected=p.getItemAtPosition(pos).toString();if(!selected.equals(previousOrder[0])){previousOrder[0]=selected;invalidate.run();if(consent.isChecked())review.run();}}public void onNothingSelected(android.widget.AdapterView<?> p){/* No date-format change to apply. */}});
         button(history,"Adjust start",()->pickTime(plannedStart,d->{plannedStart=d;dates.setText("From: "+dateFormat.format(plannedStart)+"\nTo: "+dateFormat.format(plannedEnd));invalidate.run();if(consent.isChecked())review.run();}));
         button(history,"Adjust end",()->pickTime(plannedEnd,d->{plannedEnd=d;dates.setText("From: "+dateFormat.format(plannedStart)+"\nTo: "+dateFormat.format(plannedEnd));invalidate.run();if(consent.isChecked())review.run();}));
         button(history,"Review selected period",review);
         history.addView(messagePreview,new LinearLayout.LayoutParams(-1,-2));
-        TextView importFeedback=note(history,"Ready to import once the preview shows matching messages.",false);
+        TextView importFeedback=note(history,"Import requires a completed review and chat name.",false);
         importFeedback.setAccessibilityLiveRegion(android.view.View.ACCESSIBILITY_LIVE_REGION_POLITE);
         final boolean[] committed={false};
         Runnable accept=()->{
             if(committed[0])return;
             if(!consent.isChecked()){importFeedback.setText("Confirm permission above before importing.");return;}
-            if(reviewedMessages.isEmpty()||reviewedMessages.size()!=reviewed.size()){
-                importFeedback.setText("No reviewed messages are ready. Tap Review selected period and check the matching message count.");return;
+            if(reviewQueue.busy()){importFeedback.setText("Review is still processing (I01). Import once the latest range is ready.");return;}
+            ExportRange.Result ready=snapshot[0];
+            if(ready==null||ready.messages.isEmpty()||ready.messages.size()!=ready.rows.size()){
+                importFeedback.setText("No valid reviewed messages (I02). Tap Review selected period and check the matching count.");return;
             }
             String label=ExportRange.importLabel(name.getText().toString());
             if(label==null){name.setError("Chat name is required.");importFeedback.setText("Chat name is required. Enter a name before importing.");return;}
             name.setError(null);
+            importFeedback.setText("Saving reviewed conversation locally…");
             // Commit the already-reviewed snapshot, before changing the screen or opening another app.
-            importedRows.clear();importedRows.addAll(reviewed);
-            importedMessages.clear();importedMessages.addAll(reviewedMessages);
+            importedRows.clear();importedRows.addAll(ready.rows);
+            importedMessages.clear();importedMessages.addAll(ready.messages);
             importedLabel=label;committed[0]=true;
-            reviewed.clear();reviewedMessages.clear();historyGeneration++;historyUri=null;sharedText=null;receivingReview=false;
+            snapshot[0]=null;historyGeneration++;reviewQueue.cancelPending();currentReviewStatus=null;historyUri=null;sharedText=null;receivingReview=false;
             history.removeAllViews();
             stage(history,"3 of 3","Import successful",true);
             note(history,importedLabel+" · "+importedMessages.size()+" messages imported into Bubbli for this Android session.",true);
             button(history,"Import another conversation",()->{clearPlan();showImportStart();});
             showImported();
+            TextView handoffStatus=note(history,"Local import successful. Confirm to open the web app.",true);
+            webTransferStatus=handoffStatus;
+            button(history,"Open in Bubbli web",()->openReviewedInWeb(handoffStatus));
             scroll.post(()->scroll.smoothScrollTo(0,history.getTop()));
         };
         button(history,"Import conversation",()->{
             accept.run();
             if(committed[0]&&webTransferStatus!=null)openReviewedInWeb(webTransferStatus);
         });
-        button(history,"Discard shared chat",()->{reviewed.clear();reviewedMessages.clear();clearPlan();showImportStart();});
+        button(history,"Discard shared chat",()->{snapshot[0]=null;clearPlan();showImportStart();});
     }
     private void openReviewedInWeb(TextView feedback){
         if(importedMessages.isEmpty()){feedback.setText("No reviewed messages to transfer.");return;}
@@ -438,11 +450,12 @@ public final class MainActivity extends Activity {
                     org.json.JSONArray messages=new org.json.JSONArray();
                     for(ExportRange.Message message:importedMessages)messages.put(new org.json.JSONObject().put("sender",message.sender).put("time",message.time).put("body",message.body));
                     String payload=new org.json.JSONObject().put("type","bubbli-reviewed-chat").put("version",1).put("label",importedLabel).put("messages",messages).toString();
+                    if(payload.length()>350000){feedback.setText("Local import successful. This reviewed copy is too large for a reliable clipboard transfer (W01). Choose a shorter range for the web handoff.");return;}
                     ClipData clip=ClipData.newPlainText("Bubbli reviewed chat",payload);
                     if(android.os.Build.VERSION.SDK_INT>=33){PersistableBundle extra=new PersistableBundle();extra.putBoolean("android.content.extra.IS_SENSITIVE",true);clip.getDescription().setExtras(extra);}
-                    ((ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(clip);
+                    try{((ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(clip);}catch(RuntimeException e){feedback.setText("Local import successful. Android clipboard transfer failed (W02). Retry Open in Bubbli web.");return;}
                     feedback.setText("Local import successful. Reviewed chat copied. Paste it on Bubbli’s Chats page and confirm import.");
-                    startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://ai-assistant-mu-lyart.vercel.app/conversations?from=android")));
+                    try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://ai-assistant-mu-lyart.vercel.app/conversations?from=android")));}catch(RuntimeException e){feedback.setText("Local import successful and chat copied. Browser launch failed (W03). Open Bubbli web manually, then use Import reviewed Android chat.");}
                 }catch(Exception e){feedback.setText("Local import successful, but web handoff failed. Try Open in Bubbli web again. Your reviewed conversation is still available here.");}
             }).show();
     }
@@ -493,7 +506,7 @@ public final class MainActivity extends Activity {
         LinearLayout copy=new LinearLayout(this);copy.setOrientation(LinearLayout.VERTICAL);hero.addView(copy,new LinearLayout.LayoutParams(0,-2,1));
         heading(copy,"Stay in the loop",21);
         text(copy,"Choose a conversation period, review what you share and find your context.",14,INK);
-        TextView badge=text(copy,"Local preview 0.1.9",12,PURPLE);badge.setBackground(rounded(CARD,18,0));badge.setPadding(dp(10),dp(5),dp(10),dp(5));
+        TextView badge=text(copy,"Local preview 0.1.10",12,PURPLE);badge.setBackground(rounded(CARD,18,0));badge.setPadding(dp(10),dp(5),dp(10),dp(5));
         android.widget.ImageView art=new android.widget.ImageView(this);art.setImageResource(R.drawable.hero_girl);art.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);art.setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         hero.addView(art,new LinearLayout.LayoutParams(dp(116),dp(134)));
     }
