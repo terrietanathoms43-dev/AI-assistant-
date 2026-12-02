@@ -32,7 +32,7 @@ export function Conversations({androidHandoff=false}:{androidHandoff?:boolean}){
  const safeChatId=selectedChats.some(c=>c.id===chatId)?chatId:"";
  const found=searchMessages(messages.filter(m=>safeSource==="all"||conversationKey(m)===safeSource),query);
  return <div className="grid gap-4">
- <WhatsAppImport androidHandoff={androidHandoff} onImported={id=>{setSource("selected:"+id);setChatId(id);setQuery("");setFeedback("Selected messages imported locally for this session.");}}>
+ <WhatsAppImport androidHandoff={androidHandoff} onImported={id=>{setSource("selected:"+id);setChatId(id);setQuery("");setFeedback("Conversation imported successfully. Messages are available in this browser session.");requestAnimationFrame(()=>document.getElementById("conversation-evidence")?.scrollIntoView({block:"start"}));}}>
  <ChatInbox messages={messages} selectedChats={selectedChats} source={safeSource} onSelect={key=>{setSource(key);setQuery("");requestAnimationFrame(()=>document.getElementById("conversation-evidence")?.scrollIntoView({block:"start"}));}}/>
  </WhatsAppImport>
  <Panel title="Selected chats"><div className="grid gap-3 p-4"><p className="text-sm text-muted-foreground">Choose only chats you have permission to share. Enter the name as saved on your phone, using a fictional alias for this test. WhatsApp is not connected; this does not grant access to your phone.</p><Button variant="primary" className="justify-self-start" aria-expanded={chatForm} onClick={()=>{setChatForm(v=>!v);setLabel("");setChatConsent(false);setFeedback("");}}>{chatForm?"Cancel":"Add chat"}</Button>

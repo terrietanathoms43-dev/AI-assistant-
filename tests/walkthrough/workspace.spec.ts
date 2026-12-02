@@ -254,3 +254,15 @@ test("Reviewed Android handoff stays local and requires explicit confirmation",a
  await expect(page.getByText("Local handoff sample",{exact:true}).first()).toBeVisible();
  await expect(page.getByText("Handoff test",{exact:true}).first()).toBeVisible();
 });
+
+test("Reviewed Android import can complete without a manually entered chat name",async({page})=>{
+ await page.goto("/conversations?from=android");
+ const box=page.getByRole("region",{name:"Reviewed Android chat transfer"});
+ await box.getByLabel("Paste copied chat manually").fill(JSON.stringify({type:"bubbli-reviewed-chat",version:1,label:"Sample chat",messages:[{sender:"Sample",time:"2026-12-01T09:05:59",body:"Final import regression sample"}]}));
+ await box.getByRole("button",{name:"Review pasted chat"}).click();
+ await box.getByLabel("Chat name",{exact:true}).fill("");
+ await box.getByRole("checkbox").check();
+ await box.getByRole("button",{name:"Import into Chats"}).click();
+ await expect(page.getByText("Final import regression sample",{exact:true}).first()).toBeVisible();
+ await expect(page.getByText("Conversation imported successfully. Messages are available in this browser session.",{exact:true})).toBeVisible();
+});
