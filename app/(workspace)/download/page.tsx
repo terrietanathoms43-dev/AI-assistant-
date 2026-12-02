@@ -1,11 +1,11 @@
 import Link from "next/link";
-import {Download,Smartphone,ShieldCheck,ArrowRight,CalendarDays,MessageCircle,Heart,Sparkles,ArrowLeft,FileCheck2} from "lucide-react";
+import {Smartphone,ShieldCheck,ArrowRight,CalendarDays,MessageCircle,Heart,Sparkles,ArrowLeft,FileCheck2} from "lucide-react";
 import {HeadphoneMascot,CloudArt} from "@/components/workspace/welcome-art";
 import {BubbleMascot} from "@/components/shell/brand-mark";
 import {getAndroidPreview} from "@/lib/android-release";
 export const dynamic="force-dynamic";
 const steps=[
- {number:1,Icon:Smartphone,title:"Open your companion",text:"Use your existing Bubbli Android companion, or check whether a developer preview is available below. Open it from Bubbli to match your chosen theme."},
+ {number:1,Icon:Smartphone,title:"Open your companion",text:"Use your existing Bubbli Android companion, or check the developer preview information above. Open it from Bubbli to match your chosen theme."},
  {number:2,Icon:CalendarDays,title:"Choose your conversation period",text:"Choose the start and end dates, then open the WhatsApp chat you have permission to share."},
  {number:3,Icon:MessageCircle,title:"Review what you share",text:"Use WhatsApp’s Export chat option, without media, to explicitly share a conversation. Review the selected history locally in Bubbli."}
 ];
