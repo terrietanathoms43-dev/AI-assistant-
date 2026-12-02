@@ -183,3 +183,10 @@
 .bubbli-mini-reply{background:var(--mini-reply);}
 .bubbli-clear-button{color:#9F343D;border-color:#E9B8BC;background:var(--card);}
 .dark .bubbli-clear-button{color:#FFB8C0;border-color:#76444F;background:var(--card);}
+
+/* Task 6: Download page, crisp mascot and layered clouds. */
+.bubbli-download-hero{background:var(--doodle-pattern),linear-gradient(125deg,var(--hero-glow-start),var(--hero-glow-end));background-size:240px 224px,100% 100%;}
+.bubbli-download-card{background:var(--card);box-shadow:var(--hero-action-shadow);}
+.bubbli-download-app{background:linear-gradient(135deg,var(--violet-soft),var(--welcome));border:1px solid var(--welcome-border);}
+.bubbli-download-step{background:linear-gradient(115deg,var(--hero-action-top),var(--hero-action-bottom));border:1px solid var(--hero-action-border);}
+.bubbli-download-note{background:linear-gradient(115deg,var(--mint-soft),var(--card));}
