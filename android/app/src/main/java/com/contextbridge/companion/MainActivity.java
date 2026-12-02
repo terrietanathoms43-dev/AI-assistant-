@@ -245,7 +245,7 @@ public final class MainActivity extends Activity {
         if(inline==null||inline.length()==0||inline.length()>2000){pending="";importError("Export received without a supported text document. Choose Without media, then Bubbli in the share menu.");return;}
         pending=inline.toString();preview.setText(pending);scroll.post(()->scroll.smoothScrollTo(0,share.getTop()));
     }
-    @Override protected void onResume(){super.onResume();if(awaitingShare&&!receivingReview&&importStatus!=null&&!restorePlan())importStatus.setText("Import request expired. Choose your dates and start again.");refresh();handler.removeCallbacks(ticker);handler.post(ticker);}
+    @Override protected void onResume(){super.onResume();if(awaitingShare&&!receivingReview&&importStatus!=null&&!restorePlan()){showImportStart();importStatus.setText("Import request expired. Choose your dates and start again.");}refresh();handler.removeCallbacks(ticker);handler.post(ticker);}
     @Override protected void onPause(){handler.removeCallbacks(ticker);super.onPause();}
     @Override protected void onDestroy(){handler.removeCallbacks(ticker);pending="";historyGeneration++;historyUri=null;sharedText=null;importedRows.clear();importedLabel="";super.onDestroy();}
     @Override protected void onSaveInstanceState(Bundle state){
@@ -260,6 +260,21 @@ public final class MainActivity extends Activity {
         heading(history,"Import from WhatsApp",20);
         text(history,"Choose the dates first. WhatsApp must explicitly share the intended conversation before Bubbli can read it. No file saving or browsing is required.",14,MUTED);
         note(history,"1. Select the chat in WhatsApp.\n2. Tap More options, More, Export chat.\n3. Choose Without media.\n4. In the Android share menu choose Bubbli (look under More apps if necessary).",false);
+        if(awaitingShare&&restorePlan()){
+            stage(history,"Waiting","Export not received yet",false);
+            note(history,"Saved period: "+dateFormat.format(plannedStart)+" to "+dateFormat.format(plannedEnd)+" ("+plannedOrder+").",true);
+            importStatus=note(history,"Return to WhatsApp, export without media, then select Bubbli in Android's share menu. No messages have been received.",false);
+            button(history,"Continue to WhatsApp",()->{
+                if(!restorePlan()){showImportStart();importStatus.setText("Import request expired. Choose your dates again.");return;}
+                Intent launch=getPackageManager().getLaunchIntentForPackage("com.whatsapp");
+                if(launch==null){importStatus.setText("WhatsApp is not available on this device.");return;}
+                try{startActivity(launch);}catch(Exception failure){importStatus.setText("Unable to open WhatsApp.");}
+            });
+            button(history,"Choose exported file instead",()->pickExport());
+            text(history,"Only use the file picker for a text export you already have. No storage permission is needed.",13,MUTED);
+            button(history,"Cancel or change dates",()->{clearPlan();showImportStart();});
+            return;
+        }
         TextView from=note(history,"From: "+dateFormat.format(plannedStart),false);
         button(history,"Start date and time",()->pickTime(plannedStart,d->{plannedStart=d;from.setText("From: "+dateFormat.format(d));}));
         TextView to=note(history,"To: "+dateFormat.format(plannedEnd),false);
@@ -284,14 +299,14 @@ public final class MainActivity extends Activity {
                 .setPositiveButton("Open WhatsApp",(dialog,which)->{
                     if(!rememberPlan()){feedback.setText("Unable to save a valid import range. Check your dates and try again.");return;}
                     feedback.setText("Waiting for export. Select your chat, export without media, and choose Bubbli. Your dates are saved for 30 minutes.");
-                    try{startActivity(launch);}catch(Exception e){clearPlan();feedback.setText("Unable to open WhatsApp.");}
+                    try{showImportStart();startActivity(launch);}catch(Exception e){clearPlan();showImportStart();importStatus.setText("Unable to open WhatsApp.");}
                 }).show();
         });
         button(history,"Choose exported file instead",()->{
             if(!consent.isChecked()){feedback.setText("Confirm permission first.");return;}
             plannedOrder=order.getSelectedItem().toString();
             if(!rememberPlan()){feedback.setText("Choose a valid date range first.");return;}
-            pickExport();
+            showImportStart();pickExport();
         });
         text(history,"If Bubbli is missing from the share menu, this optional picker can open an export you already have. It does not access WhatsApp storage.",13,MUTED);
         button(history,"Cancel import",()->{clearPlan();showImportStart();});
