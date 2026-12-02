@@ -53,15 +53,21 @@ jobs:
         run: |
           set -euo pipefail
           apk=android/app/build/outputs/apk/debug/app-debug.apk
-          sdk="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
-          tools="$(find "$sdk/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          tools="$sdk/build-tools/35.0.0"
+          if [[ ! -x "$tools/aapt" || ! -x "$tools/apksigner" ]]; then
+            tools="$(find "$sdk/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
+          fi
+          test -s "$apk"
           badging="$("$tools/aapt" dump badging "$apk")"
-          version="$(printf "%s\n" "$badging" | sed -n "s/^package: name='com.contextbridge.companion' versionCode='\([0-9]*\)' versionName='\([0-9.]*\)'.*/\1 \2/p")"
+          package_line="$(printf '%s\n' "$badging" | grep -m1 '^package:')"
+          printf 'APK package metadata: %s\n' "$package_line"
+          version="$(python3 -c 'import re,sys; fields=dict(re.findall(r"(\w+)=\x27([^\x27]*)\x27",sys.argv[1])); assert fields.get("name")=="com.contextbridge.companion", "Wrong package"; print(fields["versionCode"],fields["versionName"])' "$package_line")"
           read -r code name <<< "$version"
-          [[ "$code" =~ ^[0-9]+$ && "$name" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
-          signature="$("$tools/apksigner" verify --print-certs "$apk")"
-          signer="$(printf "%s\n" "$signature" | sed -n "s/^Signer #1 certificate SHA-256 digest: \([a-fA-F0-9]*\)$/\1/p" | tr A-F a-f)"
-          [[ "$signer" =~ ^[a-f0-9]{64}$ ]]
+          [[ "$code" =~ ^[1-9][0-9]*$ && "$name" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Invalid APK version"; exit 1; }
+          signature="$("$tools/apksigner" verify --verbose --print-certs "$apk")"
+          signer="$(python3 -c 'import re,sys; values=re.findall(r"(?im)^\s*Signer #\d+ certificate SHA-256 digest:\s*([0-9a-f]{64})\s*$",sys.argv[1]); assert len(values)==1, "Expected exactly one verified APK signer"; print(values[0].lower())' "$signature")"
+          [[ "$signer" =~ ^[a-f0-9]{64}$ ]] || { echo "::error::Invalid signing certificate digest"; exit 1; }
           digest="$(sha256sum "$apk" | cut -d ' ' -f 1)"
           printf "BUBBLI_ANDROID_UPDATE_V1 versionCode=%s versionName=%s signerSha256=%s apkSha256=%s\n" "$code" "$name" "$signer" "$digest" > android/app/build/outputs/apk/debug/update.txt
       - name: Upload Android debug APK

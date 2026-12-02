@@ -1,5 +1,5 @@
 "use client";
-import {useState,useRef,useEffect,useSyncExternalStore} from "react";
+import {useState,useRef,useEffect,useSyncExternalStore,useMemo} from "react";
 import Link from "next/link";
 import {ArrowLeft,MessageSquare,Plus,Trash2,Pencil,Copy,PanelLeft,Share2,X,Search,Sparkles,Paperclip,ClipboardList,MessageCircle,Send} from "lucide-react";
 import {Button} from "@/components/ui/button";
@@ -32,7 +32,7 @@ export function Assistant({initialQuery="",initialScope=""}:{initialQuery?:strin
  const layoutRef=useRef<HTMLElement>(null);
  const composer=useRef<HTMLTextAreaElement>(null);
  const last=useRef<HTMLDivElement>(null);
- const options=new Map(messages.map(m=>[conversationKey(m),m.conversation]));for(const c of selectedChats)options.set("selected:"+c.id,c.label);
+ const options=useMemo(()=>{const map=new Map(messages.map(m=>[conversationKey(m),m.conversation]));for(const c of selectedChats)map.set("selected:"+c.id,c.label);return map;},[messages,selectedChats]);
  const initialApplied=useRef(false);
  useEffect(()=>{if(!initialApplied.current&&initialScope&&options.has(initialScope)){initialApplied.current=true;updateThread({...thread,scope:initialScope});}},[initialScope,options,thread,updateThread]);
  const safeScope=thread.scope==="all"||options.has(thread.scope)?thread.scope:"";

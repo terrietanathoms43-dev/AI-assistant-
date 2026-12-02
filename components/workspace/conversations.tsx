@@ -1,5 +1,5 @@
 "use client";
-import {useState,useEffect} from "react";
+import {useState} from "react";
 import {deriveContext} from "@/lib/conversation-context";
 import Link from "next/link";
 import {Search,Plus,ChevronDown} from "lucide-react";
@@ -17,7 +17,8 @@ export function Conversations({androidHandoff=false}:{androidHandoff?:boolean}){
  const {messages,selectedChats,lastImportedId,addChat,renameChat,setChatCategory,removeChat,addExcerpt,clearExcerpts}=useWorkspace();
  const [query,setQuery]=useState("");
  const [source,setSource]=useState(lastImportedId?"selected:"+lastImportedId:"all");
- useEffect(()=>{if(lastImportedId){setSource("selected:"+lastImportedId);setQuery("");}},[lastImportedId]);
+ const [previousImportId,setPreviousImportId]=useState(lastImportedId);
+ if(previousImportId!==lastImportedId){setPreviousImportId(lastImportedId);if(lastImportedId){setSource("selected:"+lastImportedId);setQuery("");}}
  const [text,setText]=useState("");
  const [consent,setConsent]=useState(false);
  const [feedback,setFeedback]=useState("");

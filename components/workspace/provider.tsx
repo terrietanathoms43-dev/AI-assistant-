@@ -9,13 +9,19 @@ const Context=createContext<Workspace|null>(null);
 export function WorkspaceProvider({children,storageScope="device"}:{children:ReactNode;storageScope?:string}){
  const [saved,setSaved]=useState<SavedWorkspace>(emptyWorkspace);
  const current=useRef(saved);
- const [ready,setReady]=useState(false);
+ const [readyKey,setReadyKey]=useState<string|null>(null);
  const [storageError,setStorageError]=useState("");
  const key="bubbli.workspace.v1."+storageScope;
  const lastRaw=useRef<string|null>(null);
  useEffect(()=>{
-  try{const raw=window.localStorage.getItem(key);const value=readWorkspace(raw);lastRaw.current=raw;current.current=value;setSaved(value);setReady(true);}
-  catch{setStorageError("Bubbli could not read saved device data. No existing data has been overwritten. Reopen the app or check browser storage.");}
+  let cancelled=false;
+  // Read browser-only storage after hydration; never show the preceding account scope.
+  queueMicrotask(()=>{
+   if(cancelled)return;
+   try{const raw=window.localStorage.getItem(key);const value=readWorkspace(raw);lastRaw.current=raw;current.current=value;setSaved(value);setStorageError("");setReadyKey(key);}
+   catch{setReadyKey(null);setStorageError("Bubbli could not read saved device data. No existing data has been overwritten. Reopen the app or check browser storage.");}
+  });
+  return ()=>{cancelled=true;};
  },[key]);
  function commit(next:SavedWorkspace){
   try{if(window.localStorage.getItem(key)!==lastRaw.current)throw Error("Workspace changed in another tab");writeWorkspace(window.localStorage,key,next);lastRaw.current=window.localStorage.getItem(key);current.current=next;setSaved(next);setStorageError("");return true;}
@@ -42,7 +48,7 @@ export function WorkspaceProvider({children,storageScope="device"}:{children:Rea
  function removeChat(id:string){const state=current.current;return change({...resetThreads(),selectedChats:state.selectedChats.filter(c=>c.id!==id),messages:removeSelectedEvidence(state.messages,id),lastImportedId:state.lastImportedId===id?"":state.lastImportedId});}
  function addExcerpt(text:string,consent:boolean,chatId?:string){const state=current.current;if(!validExcerpt(text,consent))return false;const chat=state.selectedChats.find(c=>c.id===chatId);if(chatId&&!chat)return false;return change({messages:[...state.messages,{id:crypto.randomUUID(),conversation:chat?.label??"Local excerpts",sender:"Shared by you",body:text.trim(),time:"This session",source:"excerpt",chatId:chat?.id}]});}
  function addTopic(name:string,query:string){const state=current.current;if(!validTopic(name,query)||state.topics.some(t=>t.name.toLowerCase()===name.trim().toLowerCase()))return false;return change({topics:[...state.topics,{id:crypto.randomUUID(),name:name.trim(),query:query.trim(),following:true}]});}
- if(!ready)return <main className="grid min-h-dvh place-items-center p-6"><div className="max-w-sm text-center" role="status">{storageError||"Opening your Bubbli workspace…"}</div></main>;
+ if(readyKey!==key)return <main className="grid min-h-dvh place-items-center p-6"><div className="max-w-sm text-center" role="status">{storageError||"Opening your Bubbli workspace…"}</div></main>;
  return <Context.Provider value={{...saved,storageError,setAssistantName:name=>!!name.trim()&&name.trim().length<=40&&change({assistantName:name.trim()}),setActiveThread:id=>{if(current.current.threads.some(t=>t.id===id))change({activeThread:id});},newThread,deleteThread,updateThread:thread=>{change({threads:current.current.threads.map(t=>t.id===thread.id?thread:t)});},addChat,importChat,renameChat,setChatCategory:(id,category)=>{change({selectedChats:current.current.selectedChats.map(c=>c.id===id?{...c,category}:c)});},removeChat,addTopic,removeTopic:id=>{change({topics:current.current.topics.filter(t=>t.id!==id)});},addExcerpt,clearExcerpts:()=>change({...resetThreads(),selectedChats:[],messages:[],topics:[],lastImportedId:""}),toggleTopic:id=>{change({topics:current.current.topics.map(t=>t.id===id?{...t,following:!t.following}:t)});}}}>{storageError&&<p role="alert" className="mx-auto max-w-3xl p-3 text-sm text-red-600 dark:text-red-400">{storageError}</p>}{children}</Context.Provider>;
 }
 export function useWorkspace(){const context=useContext(Context);if(!context)throw new Error("WorkspaceProvider missing");return context;}

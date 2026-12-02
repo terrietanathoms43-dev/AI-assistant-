@@ -2,14 +2,14 @@
 
 A Slack-style conversation intelligence layer for WhatsApp and external AI agents, built using Apex standards. Not a task manager or replacement messaging app.
 
-## Run the first prototype
+## Run locally
 
 Requires Node.js 22 or later.
 ```sh
 npm install
 npm run dev
 ```
-Open http://localhost:3021. The prototype uses fictional sample conversations and locally entered, redacted excerpts held in browser memory only. No live WhatsApp account, AI provider, database, or external agent is connected. Refreshing clears session edits.
+Open http://localhost:3021. The app uses explicitly approved imports and redacted excerpts saved in browser-local storage. The Android companion transfers a reviewed WhatsApp export directly to its embedded Bubbli workspace without clipboard or paste. Saved conversations remain on that device/profile; clearing app or browser data can remove them. No live WhatsApp account synchronization or external AI provider is enabled.
 
 ```sh
 npm run typecheck
@@ -24,8 +24,12 @@ See [product brief](docs/BRIEF.md), [build plan](docs/PLAN.md) and [builder hand
 
 ## Account-mode foundation
 
-See [infrastructure setup](docs/INFRASTRUCTURE.md). Account mode adds sign-in/sign-out and a user-owned workspace label after a dedicated Supabase project is configured. It does not enable live WhatsApp or persistent conversation data. Do not use real data until isolation tests pass.
+See [infrastructure setup](docs/INFRASTRUCTURE.md). Account mode adds sign-in/sign-out and a user-owned workspace label after a dedicated Supabase project is configured. It does not enable live WhatsApp or server-side conversation storage. Do not use real data until isolation tests pass.
 
-Navigation: Overview, Chats, Assistant, Connections. Connections offers a manual fictional-data context handoff; direct AI-agent connections and live personal WhatsApp synchronization are not enabled.
+Navigation: Overview, Chats, Assistant, Connections. Connections exposes a fictional-data demo API and MCP endpoint; private-chat access by external AI agents and live personal WhatsApp synchronization are not enabled.
 
 Bubbli is the approved display brand. Technical package names, release assets, deep links and deployment URLs remain unchanged for compatibility.
+
+## Android release readiness
+
+The update endpoint requires APK version, SHA-256 and signing certificate metadata generated from a verified build. Compatible in-place updates require the same privately managed signing key on every release. Preview debug signing is not a production signing solution. A physical Android upgrade and saved-chat retention test is required before production approval.
