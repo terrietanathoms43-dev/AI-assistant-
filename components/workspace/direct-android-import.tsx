@@ -6,7 +6,7 @@ import {useWorkspace} from "./provider";
 type Receipt={chatId:string;count:number};
 type Receiver=(raw:string)=>"pending"|"imported"|"rejected";
 declare global {interface Window{__bubbliDirectImport?:Receiver}}
-/** In-memory, idempotent receiver for the Android companion's already-reviewed import. */
+/** Idempotent receiver for locally persisted chats for the Android companion's already-reviewed import. */
 export function DirectAndroidImport(){
  const {importChat,selectedChats,messages}=useWorkspace();
  const receipts=useRef(new Map<string,Receipt>());
@@ -19,7 +19,7 @@ export function DirectAndroidImport(){
    const prior=receipts.current.get(chat.transferId);
    if(prior){
     const committed=selectedChats.some(c=>c.id===prior.chatId)&&messages.filter(m=>m.chatId===prior.chatId&&m.imported).length>=prior.count;
-    if(!committed)return selectedChats.some(c=>c.id===prior.chatId)?"pending":"rejected";
+    if(!committed)return "pending";
     if(pathname!=="/conversations"){router.push("/conversations");return "pending";}
     return "imported";
    }

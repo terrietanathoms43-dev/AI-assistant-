@@ -1,4 +1,13 @@
-import {test,expect} from "@playwright/test";
+import {test,expect,type Page} from "@playwright/test";
+import {emptyWorkspace} from "../../lib/workspace-storage";
+import {messages as examples} from "../../lib/demo";
+// Only tests that exercise evidence opt into a synthetic fixture. Real workspaces are empty.
+async function seedEvidence(page:Page){
+ const state=emptyWorkspace();state.messages=examples.map(m=>({...m,source:"excerpt"}));
+ state.selectedChats=[{id:"work",label:"Product workshop",kind:"group",category:"Work"},{id:"study",label:"Study group",kind:"group",category:"Study"},{id:"volunteer",label:"Volunteer planning",kind:"group",category:"Community"}];
+ state.messages=state.messages.map(m=>({...m,chatId:state.selectedChats.find(c=>c.label===m.conversation)!.id}));
+ await page.addInitScript(raw=>{if(localStorage.getItem("bubbli.workspace.v1.device")===null)localStorage.setItem("bubbli.workspace.v1.device",raw);},JSON.stringify(state));
+}
 
 test("workspace navigation, viewport and layout",async({page},info)=>{
  const errors:string[]=[];
@@ -15,7 +24,7 @@ test("workspace navigation, viewport and layout",async({page},info)=>{
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
   if(destination==="Chats"){
    await page.getByRole("link",{name:"Topics",exact:true}).click();
-   await expect(page.getByRole("heading",{name:"Workshop planning"})).toBeVisible();
+   await expect(page.getByText("Create a topic to organize your conversations.",{exact:true})).toBeVisible();
    await page.screenshot({path:info.outputPath("topics.png"),fullPage:true});
   }
   await page.screenshot({path:info.outputPath(destination.toLowerCase()+".png"),fullPage:true});
@@ -28,7 +37,7 @@ test("workspace navigation, viewport and layout",async({page},info)=>{
  expect(errors).toEqual([]);
 });
 
-test("consent, removal and session reset",async({page})=>{
+test("consent, removal and persistence",async({page})=>{
  await page.goto("/conversations");
  await page.getByRole("button",{name:"Add excerpt"}).click();
  const save=page.getByRole("button",{name:"Save excerpt"});
@@ -54,7 +63,7 @@ test("consent, removal and session reset",async({page})=>{
  await page.getByRole("checkbox").check();
  await save.click();
  await page.reload();
- await expect(page.getByText("temporary synthetic test",{exact:true})).toHaveCount(0);
+ await expect(page.getByText("temporary synthetic test",{exact:true})).toBeVisible();
 });
 
 test("universal agent setup retrieves samples without manual transfer",async({page})=>{
@@ -72,6 +81,7 @@ test("universal agent setup retrieves samples without manual transfer",async({pa
 });
 
 test("assistant chat threads, names and local evidence",async({page})=>{
+ await seedEvidence(page);
  await page.goto("/assistant");
  await page.getByRole("button",{name:"Name assistant"}).click();
  await page.getByLabel("Assistant name").fill("Nova");
@@ -119,6 +129,7 @@ test("assistant history opens and closes without losing the conversation",async(
 });
 
 test("approved Overview hero and functional quick actions",async({page})=>{
+ await seedEvidence(page);
  await page.goto("/");
  const art=page.locator('[data-bubbli-art="approved-laptop-girl"]');
  await expect(art).toBeVisible();
@@ -139,13 +150,14 @@ test("approved Overview hero and functional quick actions",async({page})=>{
 });
 
 test("Chats inbox categories and conversation selection",async({page})=>{
+ await seedEvidence(page);
  await page.goto("/conversations");
  const inbox=page.getByRole("region",{name:"Chat inbox"});
  await expect(inbox.getByRole("button",{name:"Open conversation Product workshop"})).toBeVisible();
  await inbox.getByRole("button",{name:"Work",exact:true}).click();
  await expect(inbox.getByRole("button",{name:"Open conversation Study group"})).toHaveCount(0);
  await inbox.getByRole("button",{name:"Open conversation Product workshop"}).click();
- await expect(page.getByLabel("Conversation",{exact:true})).toHaveValue("local:Product workshop");
+ await expect(page.getByLabel("Conversation",{exact:true})).toHaveValue("selected:work");
  await inbox.getByRole("button",{name:"More categories"}).click();
  await inbox.getByRole("button",{name:"Study",exact:true}).click();
  await expect(inbox.getByRole("button",{name:"Open conversation Study group"})).toBeVisible();
@@ -157,6 +169,7 @@ test("Chats inbox categories and conversation selection",async({page})=>{
 });
 
 test("Assistant reference layout, searchable history and source cards",async({page})=>{
+ await seedEvidence(page);
  await page.goto("/assistant");
  await page.getByRole("button",{name:"Get a recap",exact:true}).click();
  await expect(page.getByRole("textbox",{name:"Message assistant"})).toHaveValue("Give me a recap of my shared conversations.");
@@ -201,7 +214,7 @@ test("Settings appearance and assistant personalization",async({page})=>{
  await page.getByRole("button",{name:"Edit assistant name"}).click();
  await page.getByLabel("Assistant name",{exact:true}).fill("Nova");
  await page.getByRole("button",{name:"Save name",exact:true}).click();
- await expect(page.getByText("Assistant name updated for this session.")).toBeVisible();
+ await expect(page.getByText("Assistant name saved on this device.")).toBeVisible();
  await expect(page.getByRole("button",{name:"Clear selected chats and excerpts"})).toBeDisabled();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
 });
@@ -220,6 +233,7 @@ test("Download information has honest release state and responsive design",async
 
 test("mobile Assistant occupies the viewport and has a clear exit",async({page},info)=>{
  test.skip(!info.project.name.startsWith("phone"));
+ await seedEvidence(page);
  await page.goto("/assistant");
  await expect(page.getByRole("navigation",{name:"Mobile navigation"})).toBeHidden();
  await expect(page.getByRole("link",{name:"Exit assistant"})).toBeVisible();
@@ -269,7 +283,7 @@ test("Reviewed Android import requires a chat name and preserves the preview on 
  await box.getByLabel("Chat name",{exact:true}).fill("Named regression chat");
  await box.getByRole("button",{name:"Import into Chats"}).click();
  await expect(page.getByText("Final import regression sample",{exact:true}).first()).toBeVisible();
- await expect(page.getByText("Conversation imported successfully. Messages are available in this browser session.",{exact:true})).toBeVisible();
+ await expect(page.getByText("Conversation imported successfully. Messages saved on this device.",{exact:true})).toBeVisible();
 });
 
 test("approved direct Android import arrives without clipboard or repeated confirmation",async({page})=>{
@@ -286,9 +300,38 @@ test("approved direct Android import arrives without clipboard or repeated confi
  await page.getByRole("button",{name:"Open conversation Direct import test"}).click();
  await expect(page.getByText("Direct local import sample",{exact:true}).first()).toBeVisible();
  await expect(page.getByRole("region",{name:"Reviewed Android chat transfer"})).toHaveCount(0);
+ await page.reload();
+ await expect(page.getByRole("button",{name:"Open conversation Direct import test"})).toBeVisible();
+ await page.waitForFunction(()=>typeof (window as unknown as {__bubbliDirectImport?:unknown}).__bubbliDirectImport==="function");
+ await expect.poll(deliver).toBe("imported");
+ await expect(page.getByRole("button",{name:"Open conversation Direct import test"})).toHaveCount(1);
 });
 test("ordinary browser does not expose native import receiver",async({page})=>{
  await page.goto("/conversations");
  await expect(page.getByRole("heading",{name:"Chats",exact:true})).toBeVisible();
  expect(await page.evaluate(()=>typeof (window as unknown as {__bubbliDirectImport?:unknown}).__bubbliDirectImport)).toBe("undefined");
+});
+
+test("empty workspace, isolated tutorial and immediate persistent greeting context",async({page})=>{
+ await page.goto("/conversations");
+ await expect(page.getByRole("region",{name:"Chat inbox"}).getByText("No conversations yet",{exact:true})).toBeVisible();
+ await expect(page.getByRole("button",{name:"Open conversation Volunteer planning"})).toHaveCount(0);
+ await page.getByRole("link",{name:"try the separate tutorial"}).click();
+ await expect(page.getByRole("heading",{name:"Learn Bubbli"})).toBeVisible();
+ await page.getByLabel("Example conversation").selectOption("Volunteer planning");
+ await expect(page.getByText("Saturday morning works for the cleanup. We still need to agree on the meeting place.",{exact:true})).toBeVisible();
+ await page.getByRole("link",{name:"Back to your chats"}).click();
+ await expect(page.getByRole("region",{name:"Chat inbox"}).getByText("No conversations yet",{exact:true})).toBeVisible();
+ await page.goto("/conversations?from=android");
+ const box=page.getByRole("region",{name:"Reviewed Android chat transfer"});
+ await box.getByLabel("Paste copied chat manually").fill(JSON.stringify({type:"bubbli-reviewed-chat",version:1,label:"Test friend",messages:[{sender:"Friend",time:"2026-12-02T09:00:00",body:"Hey"}]}));
+ await box.getByRole("button",{name:"Review pasted chat"}).click();
+ await box.getByRole("checkbox").check();
+ await box.getByRole("button",{name:"Import into Chats"}).click();
+ await expect(page.getByRole("heading",{name:"Conversation context"})).toBeVisible();
+ await expect(page.getByText("Greetings",{exact:true})).toBeVisible();
+ await page.reload();
+ await expect(page.getByRole("button",{name:"Open conversation Test friend"})).toBeVisible();
+ await expect(page.getByText("Greetings",{exact:true})).toBeVisible();
+ await expect(page.getByRole("button",{name:"Open conversation Volunteer planning"})).toHaveCount(0);
 });

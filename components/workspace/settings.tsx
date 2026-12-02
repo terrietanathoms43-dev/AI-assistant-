@@ -19,14 +19,14 @@ export function SettingsView(){
  const mounted=useSyncExternalStore(subscribe,mountedClient,mountedServer);
  const companionTheme=mounted&&(theme==="light"||theme==="dark")?theme:"system";
  const companionLink="intent://import/?theme="+companionTheme+"#Intent;scheme=contextbridge;package=com.contextbridge.companion;S.browser_fallback_url=https%3A%2F%2Fai-assistant-mu-lyart.vercel.app%2Fdownload;end";
- const {messages,selectedChats,clearExcerpts,assistantName,setAssistantName}=useWorkspace();
+ const {messages,selectedChats,topics,threads,clearExcerpts,assistantName,setAssistantName}=useWorkspace();
  const [editing,setEditing]=useState(false);
  const [name,setName]=useState("");
  const [nameFeedback,setNameFeedback]=useState("");
  const [confirmClear,setConfirmClear]=useState(false);
  const [clearFeedback,setClearFeedback]=useState("");
  const localCount=messages.filter(m=>m.source==="excerpt").length;
- const hasLocalData=selectedChats.length>0||localCount>0;
+ const hasLocalData=selectedChats.length>0||localCount>0||topics.length>0||threads.some(t=>t.turns.length>0);
  return <div className="grid min-w-0 gap-4">
  <SettingCard title="Appearance" icon={<Sun className="size-5"/>}>
  <p className="text-sm leading-relaxed text-muted-foreground">Make Bubbli feel like you. Choose the look you enjoy most.</p>

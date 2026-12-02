@@ -12,13 +12,14 @@ export function WorkspaceProvider({children,storageScope="device"}:{children:Rea
  const [ready,setReady]=useState(false);
  const [storageError,setStorageError]=useState("");
  const key="bubbli.workspace.v1."+storageScope;
+ const lastRaw=useRef<string|null>(null);
  useEffect(()=>{
-  try{const value=readWorkspace(window.localStorage.getItem(key));current.current=value;setSaved(value);setReady(true);}
+  try{const raw=window.localStorage.getItem(key);const value=readWorkspace(raw);lastRaw.current=raw;current.current=value;setSaved(value);setReady(true);}
   catch{setStorageError("Bubbli could not read saved device data. No existing data has been overwritten. Reopen the app or check browser storage.");}
  },[key]);
  function commit(next:SavedWorkspace){
-  try{writeWorkspace(window.localStorage,key,next);current.current=next;setSaved(next);setStorageError("");return true;}
-  catch{setStorageError("Unable to save on this device. Storage may be full or disabled. Your previously saved conversations have not been overwritten.");return false;}
+  try{if(window.localStorage.getItem(key)!==lastRaw.current)throw Error("Workspace changed in another tab");writeWorkspace(window.localStorage,key,next);lastRaw.current=window.localStorage.getItem(key);current.current=next;setSaved(next);setStorageError("");return true;}
+  catch{setStorageError("Unable to save on this device. Storage may be full, disabled, or changed in another tab. Reopen Bubbli and retry. Your previously saved conversations have not been overwritten.");return false;}
  }
  function change(patch:Partial<SavedWorkspace>){return commit({...current.current,...patch});}
  function resetThreads(){return {threads:[{id:"initial",title:"New chat",turns:[],scope:"all"} as AssistantThread],activeThread:"initial"};}

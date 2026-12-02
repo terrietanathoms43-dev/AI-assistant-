@@ -6,8 +6,8 @@ android {
         applicationId 'com.contextbridge.companion'
         minSdk 28
         targetSdk 35
-        versionCode 14
-        versionName '0.1.13'
+        versionCode 15
+        versionName '0.1.14'
     }
     // Only a privately provisioned keystore can make updates reliably install in place.
     // Preview builds remain debug-signed until all four CI secrets are configured.
