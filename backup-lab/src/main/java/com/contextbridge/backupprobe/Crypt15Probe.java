@@ -10,7 +10,8 @@ import javax.crypto.spec.*;
 
 /** Narrow, full single-file CRYPT15 compatibility probe. No output files or message extraction. */
 public final class Crypt15Probe {
-    public static final int MAX_BYTES=24*1024*1024;
+    public static final int MAX_BYTES=64*1024*1024;
+    public static final int MAX_EXPANDED_BYTES=256*1024*1024;
     private static final byte[] SQLITE="SQLite format 3\0".getBytes(StandardCharsets.US_ASCII);
     private Crypt15Probe(){}
     public static byte[] parseKey(CharSequence input) throws IOException {
@@ -98,7 +99,8 @@ public final class Crypt15Probe {
                 try{
                     int n;
                     while((n=in.read(chunk))!=-1){
-                        if(total+n>96*1024*1024)throw new IOException("Expanded backup exceeds lab limit");
+                        if(Thread.currentThread().isInterrupted())throw new IOException("Cancelled");
+                        if(total+n>MAX_EXPANDED_BYTES)throw new IOException("Expanded backup exceeds lab limit");
                         for(int j=0;j<n&&used<SQLITE.length;j++,used++)if(chunk[j]!=SQLITE[used])throw new IOException("Authenticated backup is not a SQLite chat database");
                         if(fixtureOutput!=null)fixtureOutput.write(chunk,0,n);
                         total+=n;

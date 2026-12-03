@@ -62,7 +62,11 @@ jobs:
               assert len(direct)==2 and direct[0][1]==1 and direct[1][1]==0
               assert direct[0][2]==1700000001000 and direct[0][3]=='reply'
               assert not db.execute(queries['MESSAGES'],(-1,)).fetchall()
-              print('Fictional populated fixture: groups, direct chats, direction, timestamps and media exclusion passed.')
+              page = queries['MESSAGES'].replace('LIMIT 501','LIMIT ? OFFSET ?')
+              assert db.execute(page,(10,1,0)).fetchone()[0]=='b'
+              assert db.execute(page,(10,1,1)).fetchone()[0]=='a'
+              assert db.execute(page,(10,1,2)).fetchone() is None
+              print('Fictional populated fixture: groups, direct chats, direction, timestamps, media exclusion and paging passed.')
           PY
           rm -f /tmp/backup-probe/reference.db
       - name: Folder candidate tests
@@ -73,6 +77,10 @@ jobs:
         run: |
           javac -d /tmp/backup-probe backup-lab/src/main/java/com/contextbridge/backupprobe/BackupIdentity.java backup-lab/tests/BackupIdentityTest.java
           java -cp /tmp/backup-probe com.contextbridge.backupprobe.BackupIdentityTest
+      - name: Larger encrypted input and cancellation tests
+        run: |
+          javac -cp /tmp/backup-probe -d /tmp/backup-probe backup-lab/src/main/java/com/contextbridge/backupprobe/BackupInput.java backup-lab/tests/BackupInputTest.java
+          java -cp /tmp/backup-probe com.contextbridge.backupprobe.BackupInputTest
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.11.1'

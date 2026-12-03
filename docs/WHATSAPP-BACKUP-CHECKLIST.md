@@ -12,14 +12,16 @@ Active branch: main. Preserved fallback: whatsapp-export-version. Do not remove 
 - [x] Verify updated Android build and lint (run 47207064150).
 - [x] Verify independently sourced sanitized modern full backup, SQLite integrity and core schema in CI (run 47207064150).
 - [ ] Real Android device: confirm readable local file, actual matching key, compatibility and limits. Do not change backup protection or delete WhatsApp data merely to test.
-- [ ] Plan bounded larger backups, unsupported formats and clear failure messages.
+- [x] Implement encrypted-only staging, dynamic memory cap up to 64 MiB, expanded database cap 256 MiB, cancellation and disk checks; CI and device tests pending.
 
 ## B. Extract and preview
 - [x] Implement read-only schema-allowlisted adapter; static SQL executed against independent fixture (run 47207682883).
 - [x] Implement local-only chat list with opaque per-session preview IDs; persistent per-account source mapping pending.
 - [x] Implement selected text query, direction, timestamp and sender pseudonym; independent schema and fictional populated SQL fixture passed (run 47207682883); device verification pending.
 - [ ] Security review of temporary plaintext handling, crash cleanup, memory and lifecycle limits.
-- [ ] Test empty chats, groups, unsupported schema, large files, corrupt data, cancellation.
+- [ ] Test empty chats, groups, unsupported schema, large files, corrupt data, cancellation. Add 25 MiB staging and cancellation test; full decryption and physical device tests remain.
+- [x] Implement older text-message history page selection with bounded review; tests pending.
+- [x] Implement individual name lookup through explicitly selected Android phone contact and exact number match; group subject already supported. No broad contact permission; device picker testing pending.
 - [x] Implement explicit per-chat selection and bounded preview; integration and device verification pending.
 
 ## C. Bubbli integration
@@ -37,13 +39,13 @@ Active branch: main. Preserved fallback: whatsapp-export-version. Do not remove 
 - [ ] Verify key persistence, cancellation, lock removal, rotation and revocation on device.
 - [x] Implement opt-in periodic metadata-only candidate detection and status; manual re-authentication and digest validation before preview already implemented.
 - [ ] Verify metadata detection after restart and changes on physical Android; background detection does not prove content changes.
-- [x] Implement explicit reviewed refresh-only mode, rejects entire batch if any chat is not already imported or has been removed; tests pending.
+- [x] Implement explicit reviewed refresh-only mode, rejects entire batch if any chat is not already imported or has been removed; unit and browser verification passed (47210344941).
 - [x] Implement native JobScheduler periodic metadata checks, approximately six-hour interval, battery constraint and cancellation; device scheduling tests pending. No background decryption or silent imports.
 - [ ] Implement approved-chat incremental background import only after local storage/consent/revocation architecture is verified.
 - [ ] Handle missing files, key rotation, cancellation, storage, reboots, duplicate and incremental backup formats separately. Manual folder loss, cancellation and conflicting duplicate handling patched; tests pending.
 
 ## E. Release and verification
-- [x] Baseline web lint, typecheck, unit tests, production build and full browser regression passed (47208660132); latest pre-key-vault full web suite also passed (47209244169); re-run on final release candidate.
+- [x] Baseline web lint, typecheck, unit tests, production build and full browser regression passed (47208660132); latest pre-key-vault full web suite also passed (47209244169); latest refresh-only web suite passed (47210344941); re-run on final release candidate.
 - [ ] Android lint, decryption and extraction fixtures, device install and upgrade, retention and permission tests.
 - [ ] Verify permanent signing configuration before publishing candidate 0.1.15 (code 16). Automatic publication paused; signed explicit workflow dispatch required.
 - [ ] Verify Vercel update API, Supabase account isolation, rollback and export fallback.

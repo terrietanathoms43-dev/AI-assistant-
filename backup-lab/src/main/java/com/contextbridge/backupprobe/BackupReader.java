@@ -43,11 +43,13 @@ public final class BackupReader implements AutoCloseable {
         }
         return result;
     }
-    public List<Message> messages(Chat chat,String source){
+    public List<Message> messages(Chat chat,String source){return messages(chat,source,0,MAX_MESSAGES);}
+    public List<Message> messages(Chat chat,String source,int offset,int limit){
+        if(offset<0||offset>1_000_000||limit<1||limit>MAX_MESSAGES)throw new IllegalArgumentException("Invalid history page");
         List<Message> result=new ArrayList<>();BackupIdentity.Seen seen=new BackupIdentity.Seen();
-        try(Cursor c=db.rawQuery(BackupSchema.MESSAGES,new String[]{Long.toString(chat.rowId)})){
+        try(Cursor c=db.rawQuery(BackupSchema.MESSAGE_PAGE,new String[]{Long.toString(chat.rowId),Integer.toString(limit),Integer.toString(offset)})){
             int rows=0;
-            while(c.moveToNext()&&rows++<MAX_MESSAGES){
+            while(c.moveToNext()&&rows++<limit){
                 String key=c.getString(0),sender=c.getString(4);boolean outgoing=c.getInt(1)==1;
                 String id=BackupIdentity.message(source,chat.address,key,outgoing,sender);
                 if(seen.accept(id)){String label=outgoing?"You":sender==null||sender.isEmpty()?"Unknown sender":"Sender "+BackupIdentity.stable("wa-backup-sender-v1",source,sender).substring(0,8);result.add(new Message(id,label,c.getString(3),c.getLong(2),outgoing));}
