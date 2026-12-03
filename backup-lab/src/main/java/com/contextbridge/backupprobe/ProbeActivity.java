@@ -22,7 +22,10 @@ public final class ProbeActivity extends Activity {
     private Uri chosen;
     private TextView status;
     private EditText key;
-    private Button choose,folder,verify;
+    private Button choose,folder,verify,savedFolder,forgetFolder;
+    private CheckBox rememberFolder;
+    private static final Object SNAPSHOT_LOCK=new Object();
+    private Thread worker;
     private CheckBox consent;
     private boolean busy;
     private String previewSource="";
@@ -38,7 +41,7 @@ public final class ProbeActivity extends Activity {
         integrated=getCallingActivity()!=null&&getPackageName().equals("com.contextbridge.companion")&&getCallingActivity().getPackageName().equals(getPackageName());
         privateDir=new File(getCacheDir(),"backup-preview");
         privateDir.mkdirs();
-        File[] leftovers=privateDir.listFiles();if(leftovers!=null)for(File f:leftovers)if(f.isFile())f.delete();
+        // Cleanup runs under the same lock as decryption, not while another reader is active.
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         ScrollView scroll=new ScrollView(this);LinearLayout body=new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);int p=(int)(20*getResources().getDisplayMetrics().density);body.setPadding(p,p*2,p,p);
@@ -47,8 +50,11 @@ public final class ProbeActivity extends Activity {
         TextView desc=new TextView(this);desc.setText("Private experiment. Select your own small full .crypt15 backup and enter its matching 64-character key. No key or chat content is uploaded. A temporary private database is removed after each operation. Choose up to five conversations before reading messages. The integrated test build transfers only a reviewed, approved batch to your device workspace. Use fictional or consented redacted test data.");desc.setTextSize(16);body.addView(desc);
         choose=new Button(this);choose.setText("Choose backup file");body.addView(choose);
         choose.setOnClickListener(v->{Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("*/*");try{startActivityForResult(i,PICK);}catch(Exception e){status.setText("File picker unavailable.");}});
+        rememberFolder=new CheckBox(this);rememberFolder.setText("Remember this selected backup folder for future manual checks");rememberFolder.setSaveEnabled(false);body.addView(rememberFolder);
         folder=new Button(this);folder.setText("Find backups in a folder");body.addView(folder);
-        folder.setOnClickListener(v->{Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);try{startActivityForResult(i,PICK_FOLDER);}catch(Exception e){status.setText("Folder picker unavailable. Choose an individual file instead.");}});
+        folder.setOnClickListener(v->{Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);try{startActivityForResult(i,PICK_FOLDER);}catch(Exception e){status.setText("Folder picker unavailable. Choose an individual file instead.");}});
+        savedFolder=new Button(this);savedFolder.setText("Check remembered folder for backups");body.addView(savedFolder);savedFolder.setOnClickListener(v->{Uri uri=BackupFolderGrant.saved(this);if(uri==null){status.setText("Folder access is unavailable. Choose the folder again.");updateFolderButtons();}else scanFolder(uri);});
+        forgetFolder=new Button(this);forgetFolder.setText("Forget backup folder access");body.addView(forgetFolder);forgetFolder.setOnClickListener(v->{if(busy)return;if(!BackupFolderGrant.forget(this)){status.setText("Could not revoke folder access. Retry.");return;}chosen=null;resetPreview();key.getText().clear();consent.setChecked(false);rememberFolder.setChecked(false);updateFolderButtons();status.setText("Remembered folder access revoked. Previously imported chats are unchanged.");});
         key=new EditText(this);key.setHint("Backup encryption key");key.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PASSWORD|InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);key.setSingleLine(true);key.setSaveEnabled(false);key.setImportantForAutofill(android.view.View.IMPORTANT_FOR_AUTOFILL_NO);key.setImeOptions(android.view.inputmethod.EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);body.addView(key);
         consent=new CheckBox(this);consent.setText("This is my backup, and I authorize local verification.");consent.setSaveEnabled(false);body.addView(consent);
         verify=new Button(this);verify.setText("Find chats privately");body.addView(verify);
@@ -56,17 +62,19 @@ public final class ProbeActivity extends Activity {
         preview.setOnClickListener(v->runProbe(true));
         status=new TextView(this);status.setTextSize(16);status.setText("No backup selected. Limit: 24 MB encrypted.");body.addView(status);
         verify.setOnClickListener(v->runProbe(false));
+        updateFolderButtons();
     }
     @Override protected void onActivityResult(int req,int result,Intent data){
         super.onActivityResult(req,result,data);
         if(result!=RESULT_OK||data==null)return;
         Uri uri=data.getData();if(uri==null||!"content".equals(uri.getScheme()))return;
         if(req==PICK){resetPreview();chosen=uri;status.setText("File selected. Enter the matching key.");}
-        if(req==PICK_FOLDER)scanFolder(uri);
+        if(req==PICK_FOLDER){if(rememberFolder.isChecked()&&!BackupFolderGrant.remember(this,uri,data.getFlags())){status.setText("Could not remember this folder. You can still use the current selection.");}updateFolderButtons();scanFolder(uri);}
     }
+    private void updateFolderButtons(){boolean saved=BackupFolderGrant.saved(this)!=null;savedFolder.setEnabled(saved&&!busy);forgetFolder.setEnabled(saved&&!busy);}
     private void scanFolder(Uri tree){
         if(busy)return;
-        busy=true;choose.setEnabled(false);folder.setEnabled(false);verify.setEnabled(false);resetPreview();chosen=null;
+        busy=true;updateFolderButtons();choose.setEnabled(false);folder.setEnabled(false);verify.setEnabled(false);resetPreview();chosen=null;
         status.setText("Looking for full CRYPT15 backups in your selected folder…");
         new Thread(()->{
             List<BackupCandidates.Entry> entries=new ArrayList<>();
@@ -88,7 +96,7 @@ public final class ProbeActivity extends Activity {
             final List<BackupCandidates.Entry> found=BackupCandidates.sorted(entries);
             runOnUiThread(()->{
                 if(isDestroyed())return;
-                busy=false;choose.setEnabled(true);folder.setEnabled(true);verify.setEnabled(true);
+                busy=false;updateFolderButtons();choose.setEnabled(true);folder.setEnabled(true);verify.setEnabled(true);
                 if(error){status.setText("Folder unavailable. Select a backup file individually.");return;}
                 if(found.isEmpty()){status.setText("No supported full .crypt15 files found here. Choose WhatsApp's Databases folder.");return;}
                 String[] labels=new String[found.size()];
@@ -111,7 +119,7 @@ public final class ProbeActivity extends Activity {
     }
     private void pickChat(){
         String[] labels=new String[discovered.size()];boolean[] checks=new boolean[labels.length];
-        for(int i=0;i<labels.length;i++){BackupReader.Chat c=discovered.get(i);labels[i]=c.label+" ("+c.count+" text rows)";}
+        for(int i=0;i<labels.length;i++){BackupReader.Chat c=discovered.get(i);labels[i]=c.label+" · "+c.address+" ("+c.count+" text rows)";}
         new AlertDialog.Builder(this).setTitle("Choose up to five conversations").setMultiChoiceItems(labels,checks,(dialog,i,on)->checks[i]=on)
             .setPositiveButton("Review selection",(dialog,which)->{
                 selectedChats.clear();for(int i=0;i<checks.length;i++)if(checks[i])selectedChats.add(discovered.get(i));
@@ -154,17 +162,20 @@ public final class ProbeActivity extends Activity {
         try{root=Crypt15Probe.parseKey(key.getText());}catch(IOException e){status.setText(e.getMessage());return;}finally{key.getText().clear();}
         final Uri uri=chosen;final List<BackupReader.Chat> targets=new ArrayList<>(selectedChats);final String expected=snapshotDigest,expectedSource=previewSource;
         if(!readMessages)resetPreview();
-        busy=true;choose.setEnabled(false);folder.setEnabled(false);verify.setEnabled(false);preview.setEnabled(false);status.setText("Processing locally…");
-        new Thread(()->{
+        busy=true;updateFolderButtons();choose.setEnabled(false);folder.setEnabled(false);verify.setEnabled(false);preview.setEnabled(false);status.setText("Processing locally…");
+        worker=new Thread(()->{
             String result="Backup processing failed.";byte[] file=null;File temp=null;List<BackupReader.Chat> chats=null;List<List<BackupReader.Message>> messages=null;String digest="",source="";
+            synchronized(SNAPSHOT_LOCK){
             try(InputStream in=getContentResolver().openInputStream(uri)){
-                if(in==null)throw new IOException("No file stream");
+                if(in==null||Thread.currentThread().isInterrupted())throw new IOException("No file stream or cancelled");
+                File[] leftovers=privateDir.listFiles();if(leftovers==null)throw new IOException("Private cache unavailable");for(File leftover:leftovers)if(leftover.isFile()&&!leftover.delete())throw new IOException("Previous cache cleanup failed");
                 source=sourceScope(root);
                 ByteArrayOutputStream out=new ByteArrayOutputStream();byte[] buf=new byte[8192];int n;
-                while((n=in.read(buf))!=-1){if(out.size()+n>Crypt15Probe.MAX_BYTES)throw new IOException("Too large");out.write(buf,0,n);}
+                while((n=in.read(buf))!=-1){if(Thread.currentThread().isInterrupted())throw new IOException("Cancelled");if(out.size()+n>Crypt15Probe.MAX_BYTES)throw new IOException("Too large");out.write(buf,0,n);}
                 file=out.toByteArray();
                 digest=java.util.Base64.getEncoder().encodeToString(java.security.MessageDigest.getInstance("SHA-256").digest(file));
                 if(readMessages&&(!expected.equals(digest)||!expectedSource.equals(source)))throw new IOException("Backup or key changed");
+                if(Thread.currentThread().isInterrupted())throw new IOException("Cancelled");
                 temp=File.createTempFile("snapshot-",".db",privateDir);
                 try(OutputStream dbout=new FileOutputStream(temp)){Crypt15Probe.verify(file,root,dbout);}
                 try(BackupReader reader=new BackupReader(temp)){
@@ -174,11 +185,13 @@ public final class ProbeActivity extends Activity {
             }catch(AEADBadTagException e){result="Authentication failed. Check the matching key and backup integrity.";messages=null;chats=null;}
             catch(Exception e){result="Could not read backup. It may have changed, exceeded limits, or use an unsupported schema. No messages imported.";messages=null;chats=null;}
             finally{Arrays.fill(root,(byte)0);if(file!=null)Arrays.fill(file,(byte)0);if(temp!=null){new File(temp.getPath()+"-journal").delete();new File(temp.getPath()+"-wal").delete();new File(temp.getPath()+"-shm").delete();if(!temp.delete()){result="Temporary database cleanup failed. Close and reopen to retry cleanup.";chats=null;messages=null;}}}
+            }
             final String message=result,hash=digest,scope=source;final List<BackupReader.Chat> found=chats;final List<List<BackupReader.Message>> rows=messages;
             runOnUiThread(()->{if(isDestroyed()||isFinishing())return;busy=false;choose.setEnabled(true);folder.setEnabled(true);verify.setEnabled(true);preview.setEnabled(!selectedChats.isEmpty());status.setText(message);
                 if(found!=null&&!found.isEmpty()){discovered=new ArrayList<>(found);snapshotDigest=hash;previewSource=scope;pickChat();}
                 if(rows!=null)reviewBatch(targets,rows);
             });
-        },"backup-probe").start();
+        },"backup-probe");worker.start();
     }
+    @Override protected void onDestroy(){if(worker!=null)worker.interrupt();if(key!=null)key.getText().clear();super.onDestroy();}
 }

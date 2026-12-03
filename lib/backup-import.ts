@@ -34,7 +34,7 @@ export function planBackupImport(current:SavedWorkspace,batch:unknown,consent:bo
    const messageId=PREFIX+row.id,time=new Date(row.timestamp).toISOString();
    const before=existingMessages.get(messageId);
    // An ID collision with a different conversation is invalid; never merge by display label.
-   if(before){if(before.chatId!==id)return null;skipped++;continue;}
+   if(before){if(before.chatId!==id||before.body!==row.body||before.time!==time||before.sender!==row.sender)return null;skipped++;continue;}
    const next:Message={id:messageId,chatId:id,conversation:chat.label,sender:row.sender,body:row.body,time,source:"excerpt",imported:true};
    fresh.push(next);existingMessages.set(messageId,next);added++;
   }

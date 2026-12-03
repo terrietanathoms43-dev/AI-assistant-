@@ -10,9 +10,9 @@ public final class BackupReader implements AutoCloseable {
     private final SQLiteDatabase db;
     public static final class Chat {
         public final long rowId,count; public final String address,id,label;
-        Chat(long rowId,String address,long count,String source){
+        Chat(long rowId,String address,long count,String source,String subject){
             this.rowId=rowId;this.address=address;this.count=count;this.id=BackupIdentity.stable("wa-backup-chat-v1",source,address);
-            this.label=address.endsWith("@g.us")?"Group "+id.substring(0,8):"Individual "+id.substring(0,8);
+            this.label=subject!=null&&!subject.trim().isEmpty()?subject.trim().substring(0,Math.min(80,subject.trim().length())):address.endsWith("@g.us")?"Group "+id.substring(0,8):"Individual "+id.substring(0,8);
         }
     }
     public static final class Message {
@@ -35,10 +35,11 @@ public final class BackupReader implements AutoCloseable {
         try(Cursor c=db.rawQuery("PRAGMA table_info("+table+")",null)){while(c.moveToNext())names.add(c.getString(1));}
         if(!names.containsAll(Arrays.asList(columns)))throw new IllegalArgumentException("Unsupported schema");
     }
+    private boolean hasSubject(){try(Cursor c=db.rawQuery("PRAGMA table_info(chat)",null)){while(c.moveToNext())if("subject".equals(c.getString(1)))return true;return false;}}
     public List<Chat> chats(String source){
         List<Chat> result=new ArrayList<>();
-        try(Cursor c=db.rawQuery(BackupSchema.CHATS,null)){
-            while(c.moveToNext()){if(result.size()==MAX_CHATS)throw new IllegalArgumentException("Too many chats for this preview");result.add(new Chat(c.getLong(0),c.getString(1),c.getLong(2),source));}
+        try(Cursor c=db.rawQuery(hasSubject()?BackupSchema.CHATS_WITH_SUBJECT:BackupSchema.CHATS,null)){
+            while(c.moveToNext()){if(result.size()==MAX_CHATS)break;result.add(new Chat(c.getLong(0),c.getString(1),c.getLong(2),source,c.getColumnCount()>3?c.getString(3):null));}
         }
         return result;
     }

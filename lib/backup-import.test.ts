@@ -24,3 +24,10 @@ test("invalid rows and cross-chat identifier collisions fail without changing st
  assert.equal(planBackupImport(empty,{version:1,chats:[{...batch.chats[0],rows:[{...batch.chats[0].rows[0],timestamp:NaN}]}]},true),null);
  assert.equal(planBackupImport(empty,{version:1,chats:[{...batch.chats[0],rows:[{...batch.chats[0].rows[0],body:"x".repeat(2001)}]}]},true),null);
 });
+
+test("same identifier with different content is rejected rather than silently overwritten",()=>{
+ const first=planBackupImport(emptyWorkspace(),batch,true)!;
+ const conflicting={version:1,chats:[{...batch.chats[0],rows:[{...batch.chats[0].rows[0],body:"Changed body"}]}]};
+ assert.equal(planBackupImport(first.state,conflicting,true),null);
+ assert.equal(first.state.messages[0].body,"Hello");
+});

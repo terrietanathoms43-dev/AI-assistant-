@@ -23,20 +23,21 @@ Active branch: main. Preserved fallback: whatsapp-export-version. Do not remove 
 - [x] Implement explicit per-chat selection and bounded preview; integration and device verification pending.
 
 ## C. Bubbli integration
-- [x] Implement native backup entry point and approved multi-chat direct handoff alongside export; candidate build/device test pending.
-- [x] Implement pure workspace batch planning with stable source-scoped IDs and UTC timestamps; tests pending, native transfer not connected.
-- [x] Implement deterministic source-scoped identity and within-preview deduplication; persistent workspace idempotence remains pending.
+- [x] Implement native backup entry point and approved multi-chat direct handoff alongside export; integrated Android build and metadata verification passed (47208523725); device test pending.
+- [x] Implement pure workspace batch planning with stable source-scoped IDs and UTC timestamps; unit tests passed; native transfer wired; end-to-end device test pending.
+- [x] Implement deterministic source-scoped identity and within-preview deduplication; workspace repeat-import test added; browser verification pending.
 - [x] Implement bounded, all-or-nothing state planning without writes; tests pending. Device-workspace commit wired; account-mode intentionally blocked until isolation verification. Browser and device tests pending.
 - [ ] Verify assistant search, summaries, topics and removal using selected imports; no private data exposed to demo APIs.
 
 ## D. Periodic backup synchronization
-- [ ] Test directory grant persistence and revocation on actual Android; use SAF only.
+- [x] Implement opt-in remembered read-only SAF folder, manual rescans, explicit revocation; actual Android tests pending.
+- [ ] Verify folder authorization survives restart and revocation blocks further access on physical device.
 - [ ] User-controlled local key handling; prefer prompt on each manual run until keystore design is reviewed.
 - [ ] Design opt-in Android Keystore wrapping, clear/forget key, notification and disable controls.
 - [ ] Detect new full backup by stable file metadata and digest; re-authenticate before processing.
 - [ ] Only refresh previously approved chats; review newly discovered chats before import.
 - [ ] WorkManager periodic checks, respect Android limits; not real-time WhatsApp access.
-- [ ] Handle missing files, key rotation, cancellation, storage, reboots, duplicate and incremental backup formats separately.
+- [ ] Handle missing files, key rotation, cancellation, storage, reboots, duplicate and incremental backup formats separately. Manual folder loss, cancellation and conflicting duplicate handling patched; tests pending.
 
 ## E. Release and verification
 - [ ] Web lint, typecheck, unit tests, production build, browser regression.

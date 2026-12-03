@@ -358,3 +358,21 @@ test("approved backup batches persist once, reject missing consent and preserve 
  await expect(page.getByText("1 matching messages",{exact:true})).toBeVisible();
  await expect(page.getByText("Fictional backup message",{exact:true}).first()).toBeVisible();
 });
+
+test("failed backup workspace write leaves prior saved conversations intact",async({page})=>{
+ await seedEvidence(page);
+ await page.addInitScript(()=>Object.defineProperty(navigator,"userAgent",{configurable:true,get:()=> "BubbliCompanion/0.1.15"}));
+ await page.goto("/conversations");
+ await page.waitForFunction(()=>typeof (window as unknown as {__bubbliDirectImport?:unknown}).__bubbliDirectImport==="function");
+ const result=await page.evaluate(()=>{
+  const old=Storage.prototype.setItem;const before=localStorage.getItem("bubbli.workspace.v1.device");
+  Storage.prototype.setItem=function(){throw new DOMException("Test quota","QuotaExceededError");};
+  try{const receive=(window as unknown as {__bubbliDirectImport:(raw:string)=>string}).__bubbliDirectImport;
+   const status=receive(JSON.stringify({type:"bubbli-reviewed-backup",consent:true,batch:{version:1,chats:[{id:"a".repeat(64),label:"Rejected batch",kind:"group",rows:[{id:"b".repeat(64),sender:"You",timestamp:1700000000000,body:"Not stored"}]}]}}));
+   return {status,unchanged:before===localStorage.getItem("bubbli.workspace.v1.device")};
+  }finally{Storage.prototype.setItem=old;}
+ });
+ expect(result).toEqual({status:"rejected",unchanged:true});
+ await expect(page.getByRole("button",{name:"Open conversation Product workshop"})).toBeVisible();
+ await expect(page.getByRole("button",{name:"Open conversation Rejected batch"})).toHaveCount(0);
+});
