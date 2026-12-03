@@ -4,12 +4,17 @@ on:
     branches: [main]
     paths:
       - 'android/**'
+      - 'scripts/release_gate*.py'
       - 'backup-lab/src/main/java/**'
       - '.github/workflows/android-companion.yml'
   workflow_dispatch:
     inputs:
       publish_preview:
         description: 'Publish a permanently signed, reviewed companion preview'
+        type: boolean
+        default: false
+      physical_device_verified:
+        description: 'Confirm documented physical-device tests and same-signer upgrade passed'
         type: boolean
         default: false
 permissions:
@@ -40,21 +45,9 @@ jobs:
           java -ea -cp /tmp/contextbridge-test com.contextbridge.companion.ReviewQueueTest
       - name: Build companion APK
         working-directory: android
-        env:
-          BUBBLI_SIGNING_KEYSTORE_BASE64: ${{ secrets.BUBBLI_SIGNING_KEYSTORE_BASE64 }}
-          BUBBLI_SIGNING_STORE_PASSWORD: ${{ secrets.BUBBLI_SIGNING_STORE_PASSWORD }}
-          BUBBLI_SIGNING_KEY_ALIAS: ${{ secrets.BUBBLI_SIGNING_KEY_ALIAS }}
-          BUBBLI_SIGNING_KEY_PASSWORD: ${{ secrets.BUBBLI_SIGNING_KEY_PASSWORD }}
-        run: |
-          set -euo pipefail
-          if [[ -n "$BUBBLI_SIGNING_KEYSTORE_BASE64$BUBBLI_SIGNING_STORE_PASSWORD$BUBBLI_SIGNING_KEY_ALIAS$BUBBLI_SIGNING_KEY_PASSWORD" ]]; then
-            : "${BUBBLI_SIGNING_KEYSTORE_BASE64:?Missing signing keystore}" "${BUBBLI_SIGNING_STORE_PASSWORD:?Missing store password}" "${BUBBLI_SIGNING_KEY_ALIAS:?Missing key alias}" "${BUBBLI_SIGNING_KEY_PASSWORD:?Missing key password}"
-            umask 077
-            export BUBBLI_SIGNING_PATH="$RUNNER_TEMP/bubbli-preview-signing.jks"
-            trap 'rm -f "$BUBBLI_SIGNING_PATH"' EXIT
-            printf "%s" "$BUBBLI_SIGNING_KEYSTORE_BASE64" | base64 --decode > "$BUBBLI_SIGNING_PATH"
-          fi
-          gradle --no-daemon :app:assembleDebug :app:lintDebug
+        run: gradle --no-daemon :app:assembleDebug :app:lintDebug :app:assembleRelease
+      - name: Release gate unit tests
+        run: python3 scripts/release_gate_test.py
       - name: Verify APK and generate version metadata
         run: |
           set -euo pipefail
@@ -87,32 +80,75 @@ jobs:
           retention-days: 7
 
   publish-preview:
-    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.publish_preview == true
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.publish_preview == true && inputs.physical_device_verified == true
     needs: apk
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     permissions:
       contents: write
+      actions: read
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v4
         with:
-          name: bubbli-android-debug
-          path: release
-      - name: Require permanent signing configuration
+          persist-credentials: false
+      - name: Verify successful push checks on exact main commit
         env:
-          HAS_KEY: ${{ secrets.BUBBLI_SIGNING_KEYSTORE_BASE64 != '' && secrets.BUBBLI_SIGNING_STORE_PASSWORD != '' && secrets.BUBBLI_SIGNING_KEY_ALIAS != '' && secrets.BUBBLI_SIGNING_KEY_PASSWORD != '' }}
-        run: test "$HAS_KEY" = true
-      - name: Publish versioned developer preview
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/$GITHUB_REPOSITORY/git/ref/heads/main --jq .object.sha)" = "$GITHUB_SHA"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$GITHUB_SHA&event=push&per_page=100" > "$RUNNER_TEMP/push-runs.json"
+          python3 scripts/release_gate.py checks "$RUNNER_TEMP/push-runs.json" "$GITHUB_SHA"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+      - name: Build non-debuggable permanently signed release
+        working-directory: android
+        env:
+          BUBBLI_SIGNING_KEYSTORE_BASE64: ${{ secrets.BUBBLI_SIGNING_KEYSTORE_BASE64 }}
+          BUBBLI_SIGNING_STORE_PASSWORD: ${{ secrets.BUBBLI_SIGNING_STORE_PASSWORD }}
+          BUBBLI_SIGNING_KEY_ALIAS: ${{ secrets.BUBBLI_SIGNING_KEY_ALIAS }}
+          BUBBLI_SIGNING_KEY_PASSWORD: ${{ secrets.BUBBLI_SIGNING_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          : "${BUBBLI_SIGNING_KEYSTORE_BASE64:?Missing signing keystore}" "${BUBBLI_SIGNING_STORE_PASSWORD:?Missing store password}" "${BUBBLI_SIGNING_KEY_ALIAS:?Missing key alias}" "${BUBBLI_SIGNING_KEY_PASSWORD:?Missing key password}"
+          umask 077
+          export BUBBLI_SIGNING_PATH="$RUNNER_TEMP/bubbli-release-signing.jks"
+          trap 'rm -f "$BUBBLI_SIGNING_PATH"' EXIT
+          printf "%s" "$BUBBLI_SIGNING_KEYSTORE_BASE64" | base64 --decode > "$BUBBLI_SIGNING_PATH"
+          gradle --no-daemon :app:assembleRelease :app:lintRelease
+      - name: Verify release signing, version and manifest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p release
+          apk=android/app/build/outputs/apk/release/app-release.apk
+          tools="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}/build-tools/35.0.0"
+          test -s "$apk"
+          badging="$("$tools/aapt" dump badging "$apk")"
+          if grep -q '^application-debuggable' <<< "$badging"; then echo 'Debuggable APK rejected'; exit 1; fi
+          package_line="$(grep -m1 '^package:' <<< "$badging")"
+          read -r code name <<< "$(python3 -c 'import re,sys; fields=dict(re.findall(r"(\w+)=\x27([^\x27]*)\x27",sys.argv[1])); assert fields.get("name")=="com.contextbridge.companion"; print(fields["versionCode"],fields["versionName"])' "$package_line")"
+          signature="$("$tools/apksigner" verify --verbose --print-certs "$apk")"
+          signer="$(python3 -c 'import re,sys; values=re.findall(r"(?im)^\s*Signer #\d+ certificate SHA-256 digest:\s*([0-9a-f]{64})\s*$",sys.argv[1]); assert len(values)==1; print(values[0].lower())' "$signature")"
+          digest="$(sha256sum "$apk" | cut -d ' ' -f 1)"
+          printf 'BUBBLI_ANDROID_UPDATE_V1 versionCode=%s versionName=%s signerSha256=%s apkSha256=%s\n' "$code" "$name" "$signer" "$digest" > release/update.txt
+          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=30" > "$RUNNER_TEMP/published-releases.json"
+          python3 scripts/release_gate.py upgrade "$RUNNER_TEMP/published-releases.json" release/update.txt
+          cp "$apk" release/Bubbli-Android-preview.apk
+          sha256sum release/Bubbli-Android-preview.apk | sed 's|release/||' > release/Bubbli-Android-preview.apk.sha256
+      - name: Publish compatible signed preview
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          mv release/app-debug.apk release/Bubbli-Android-preview.apk
-          sha256sum release/Bubbli-Android-preview.apk | sed 's|release/||' > release/Bubbli-Android-preview.apk.sha256
+          test "$(gh api repos/$GITHUB_REPOSITORY/git/ref/heads/main --jq .object.sha)" = "$GITHUB_SHA"
           tag="android-preview-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-          metadata="$(cat release/update.txt)"
-          [[ "$metadata" =~ ^BUBBLI_ANDROID_UPDATE_V1\ versionCode=[0-9]+\ versionName=[0-9.]+\ signerSha256=[a-f0-9]{64}\ apkSha256=[a-f0-9]{64}$ ]]
-          [[ "$metadata" == *"apkSha256=$(sha256sum release/Bubbli-Android-preview.apk | cut -d ' ' -f 1)" ]]
-          printf '%s\n\n%s\n' 'Development APK for fictional or consented redacted chat import only. Not a production release. In-place updates require matching signing certificates. Follow Android security checks.' "$metadata" > release/notes.txt
-          gh release create "$tag" --target "$GITHUB_SHA" --prerelease --title "Bubbli Android developer preview" --notes-file release/notes.txt release/Bubbli-Android-preview.apk release/Bubbli-Android-preview.apk.sha256
+          printf '%s\n\n%s\n' 'Signed, non-debuggable Bubbli backup preview. Physical-device verification attested; update compatibility checked.' "$(cat release/update.txt)" > release/notes.txt
+          gh release create "$tag" --target "$GITHUB_SHA" --prerelease --title "Bubbli Android signed preview" --notes-file release/notes.txt release/Bubbli-Android-preview.apk release/Bubbli-Android-preview.apk.sha256

@@ -40,6 +40,13 @@ public final class BackupDeviceTest extends Instrumentation {
             try(SQLiteDatabase db=SQLiteDatabase.openDatabase(fixture.getAbsolutePath(),null,SQLiteDatabase.OPEN_READWRITE)){db.execSQL("DROP TABLE jid");}
             boolean rejected=false;try(BackupReader ignored=new BackupReader(fixture)){}catch(RuntimeException e){rejected=true;}
             check(rejected,"Unsupported schema must reject");
+            File cache=new File(c.getCacheDir(),"backup-preview");
+            synchronized(BackupCache.LOCK){
+                BackupCache.clean(cache);
+                for(String name:new String[]{"snapshot-test.db","snapshot-test.db-wal","snapshot-test.db-shm","input-test.enc"})new File(cache,name).createNewFile();
+                BackupCache.clean(cache);
+                check(cache.listFiles()!=null&&cache.listFiles().length==0,"Crash residue cleanup");
+            }
             BackupWatch.disable(c);
             check(!BackupWatch.enable(c),"Scheduling without a grant must reject");
             check(!BackupWatch.enabled(c),"Watch must remain disabled");

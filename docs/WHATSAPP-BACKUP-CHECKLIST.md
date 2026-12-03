@@ -18,7 +18,7 @@ Active branch: main. Preserved fallback: whatsapp-export-version. Do not remove 
 - [x] Implement read-only schema-allowlisted adapter; static SQL executed against independent fixture (run 47207682883).
 - [x] Implement local-only chat list with opaque per-session preview IDs; persistent per-account source mapping pending.
 - [x] Implement selected text query, direction, timestamp and sender pseudonym; independent schema and fictional populated SQL fixture passed (run 47207682883); device verification pending.
-- [ ] Security review of temporary plaintext handling, crash cleanup, memory and lifecycle limits.
+- [x] Implement shared snapshot lock and process-start cleanup, reject failed sidecar cleanup, handle memory failure; final CI/emulator and physical device security verification pending.
 - [ ] Test empty chats, groups, unsupported schema, large files, corrupt data, cancellation. Add 25 MiB staging and cancellation test; full decryption and physical device tests remain.
 - [x] Implement older text-message history page selection with bounded review; SQL paging and Android build passed (47216806941, 47216806954); physical testing pending.
 - [x] Implement individual name lookup through explicitly selected Android phone contact and exact number match; group subject already supported. No broad contact permission; device picker testing pending.
@@ -29,7 +29,7 @@ Active branch: main. Preserved fallback: whatsapp-export-version. Do not remove 
 - [x] Implement pure workspace batch planning with stable source-scoped IDs and UTC timestamps; unit tests passed; native transfer wired; end-to-end device test pending.
 - [x] Implement deterministic source-scoped identity and within-preview deduplication; workspace repeat-import browser test passed (47208660132); updated storage-failure regression passed (47209244169).
 - [x] Implement bounded, all-or-nothing state planning without writes; unit and browser tests passed. Device-workspace commit wired; account-mode intentionally blocked until isolation verification. Browser repeat-import verification passed (47208660132); storage-failure regression passed (47209244169), device tests pending.
-- [ ] Verify assistant search, summaries, topics and removal using selected imports; no private data exposed to demo APIs. End-to-end browser test added; awaiting CI.
+- [x] Verified backup-derived local search, topics, assistant evidence, deletion and absence of demo API requests (47217635644).
 
 ## D. Periodic backup synchronization
 - [x] Implement opt-in remembered read-only SAF folder, manual rescans, explicit revocation; actual Android tests pending.
@@ -42,15 +42,16 @@ Active branch: main. Preserved fallback: whatsapp-export-version. Do not remove 
 - [ ] Verify metadata detection after restart and changes on physical Android; background detection does not prove content changes.
 - [x] Implement explicit reviewed refresh-only mode, rejects entire batch if any chat is not already imported or has been removed; unit and browser verification passed (47210344941).
 - [x] Implement native JobScheduler periodic metadata checks, approximately six-hour interval, battery constraint and cancellation; device scheduling tests pending. No background decryption or silent imports.
-- [x] Implement streamlined foreground refresh: read only currently saved opaque chat IDs from device workspace on explicit user gesture, select newest remembered backup, restrict review to approved chats; CI/device verification pending.
+- [x] Implement streamlined foreground refresh: read only currently saved opaque chat IDs from device workspace on explicit user gesture, select newest remembered backup, restrict review to approved chats; all four workflows passed at 213f064 (47217635644, 47217635660, 47217635686, 47217635819); physical device pending.
 - [ ] Implement approved-chat incremental unattended background import only after local storage/consent/revocation architecture is verified. Credential unlock and WebView storage cannot be bypassed.
 - [ ] Handle missing files, key rotation, cancellation, storage, reboots, duplicate and incremental backup formats separately. Manual folder loss, cancellation and conflicting duplicate handling patched; tests pending.
 
 ## E. Release and verification
 - [x] Baseline web lint, typecheck, unit tests, production build and full browser regression passed (47208660132); latest pre-key-vault full web suite also passed (47209244169); latest refresh-only web suite passed (47210344941); re-run on final release candidate.
-- [x] Add native Android emulator instrumentation for database schema, pagination and fail-closed missing grant; execution pending.
+- [x] Add native Android emulator instrumentation for database schema, pagination and fail-closed missing grant; native Android 35 emulator passed (47217635819).
 - [ ] Android lint, decryption and extraction fixtures, physical device install and upgrade, retention and permission tests.
-- [ ] Verify permanent signing configuration before publishing candidate 0.1.15 (code 16). Automatic publication paused; signed explicit workflow dispatch required.
+- [x] Implement non-debuggable signed release workflow with exact-commit CI checks, physical-device attestation, monotonic version and published-signer compatibility gates. Automated gate tests pending.
+- [ ] Privately provision matching permanent signing key and verify signed upgrade on actual Android; do not publish if previous certificate cannot be matched.
 - [x] Verify Vercel production deployment READY (f16b36d), update API HTTP 200 retaining 0.1.14, rollback candidates available, export fallback preserved, Supabase public table RLS enabled and zero current advisor warnings.
 - [ ] Verify account isolation end-to-end and exercise rollback in a safe test environment.
 - [ ] Update documentation and approve release only after evidence.

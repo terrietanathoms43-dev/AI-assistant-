@@ -10,7 +10,7 @@ android {
         versionName '0.1.15'
     }
     // Only a privately provisioned keystore can make updates reliably install in place.
-    // Preview builds remain debug-signed until all four CI secrets are configured.
+    // Debug CI artifacts never use release credentials. Only the release build may be permanently signed.
     def signingPath = System.getenv("BUBBLI_SIGNING_PATH")
     if (signingPath) {
         signingConfigs {
@@ -21,7 +21,7 @@ android {
                 keyPassword System.getenv("BUBBLI_SIGNING_KEY_PASSWORD")
             }
         }
-        buildTypes { debug { signingConfig signingConfigs.preview } }
+        buildTypes { release { signingConfig signingConfigs.preview } }
     }
     sourceSets.main.java.srcDir '../../backup-lab/src/main/java'
     compileOptions {

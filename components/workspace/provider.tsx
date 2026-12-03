@@ -25,6 +25,7 @@ export function WorkspaceProvider({children,storageScope="device"}:{children:Rea
   return ()=>{cancelled=true;};
  },[key]);
  function commit(next:SavedWorkspace){
+  if(readyKey!==key)return false;
   try{if(window.localStorage.getItem(key)!==lastRaw.current)throw Error("Workspace changed in another tab");writeWorkspace(window.localStorage,key,next);lastRaw.current=window.localStorage.getItem(key);current.current=next;setSaved(next);setStorageError("");return true;}
   catch{setStorageError("Unable to save on this device. Storage may be full, disabled, or changed in another tab. Reopen Bubbli and retry. Your previously saved conversations have not been overwritten.");return false;}
  }

@@ -6,7 +6,7 @@
     <queries><package android:name="com.whatsapp"/></queries>
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
-    <application android:label="Bubbli" android:allowBackup="false" android:usesCleartextTraffic="false" android:theme="@style/AppTheme" android:icon="@drawable/brand">
+    <application android:name="com.contextbridge.backupprobe.BackupApplication" android:label="Bubbli" android:allowBackup="false" android:usesCleartextTraffic="false" android:theme="@style/AppTheme" android:icon="@drawable/brand">
         <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>

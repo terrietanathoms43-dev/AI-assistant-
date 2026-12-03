@@ -4,6 +4,8 @@ on:
     branches: [main]
     paths:
       - 'backup-lab/**'
+      - '.github/workflows/android-companion.yml'
+      - 'scripts/release_gate*.py'
       - '.github/workflows/backup-emulator.yml'
   workflow_dispatch:
 permissions:

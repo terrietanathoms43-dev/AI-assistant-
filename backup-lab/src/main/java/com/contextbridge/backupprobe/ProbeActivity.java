@@ -31,7 +31,7 @@ public final class ProbeActivity extends Activity {
     private static final int PAGE_SIZE=20;
     private static final int MAX_PAGE=50000;
     private boolean authPending,authRead,authUseSaved,authRemember;
-    private static final Object SNAPSHOT_LOCK=new Object();
+
     private Thread worker;
     private CheckBox consent;
     private boolean busy;
@@ -235,7 +235,7 @@ public final class ProbeActivity extends Activity {
         startProbe(readMessages,false,false);
     }
     private void startProbe(boolean readMessages,boolean saved,boolean remember){
-        if(busy||chosen==null||!consent.isChecked()||(readMessages&&selectedChats.isEmpty()))return;
+        if(busy||(scopedRefresh&&approvedIds.isEmpty())||chosen==null||!consent.isChecked()||(readMessages&&selectedChats.isEmpty()))return;
         final byte[] root;
         try{root=saved?BackupKeyVault.load(this):Crypt15Probe.parseKey(key.getText());}
         catch(Exception e){status.setText(saved?"Saved key unavailable or locked. Forget it and enter the matching key manually.":"Enter the 64-character backup key.");return;}
@@ -247,10 +247,10 @@ public final class ProbeActivity extends Activity {
         busy=true;updateFolderButtons();updateKeyButtons();choose.setEnabled(false);folder.setEnabled(false);verify.setEnabled(false);preview.setEnabled(false);status.setText("Processing locally…");
         worker=new Thread(()->{
             String result="Backup processing failed.";byte[] file=null;File temp=null,encrypted=null;List<BackupReader.Chat> chats=null;List<List<BackupReader.Message>> messages=null;String digest="",source="";
-            synchronized(SNAPSHOT_LOCK){
+            synchronized(BackupCache.LOCK){
             try(InputStream in=getContentResolver().openInputStream(uri)){
                 if(in==null||Thread.currentThread().isInterrupted())throw new IOException("No file stream or cancelled");
-                File[] leftovers=privateDir.listFiles();if(leftovers==null)throw new IOException("Private cache unavailable");for(File leftover:leftovers)if(leftover.isFile()&&!leftover.delete())throw new IOException("Previous cache cleanup failed");
+                BackupCache.clean(privateDir);
                 source=sourceScope(root);
                 Runtime runtime=Runtime.getRuntime();long available=runtime.maxMemory()-(runtime.totalMemory()-runtime.freeMemory());
                 int limit=BackupInput.memoryLimit(available);
@@ -274,7 +274,8 @@ public final class ProbeActivity extends Activity {
                 }
             }catch(AEADBadTagException e){result="Authentication failed. Check the matching key and backup integrity.";messages=null;chats=null;}
             catch(Exception e){result="Could not read backup. It may have changed, exceeded limits, or use an unsupported schema. No messages imported.";messages=null;chats=null;}
-            finally{Arrays.fill(root,(byte)0);if(file!=null)Arrays.fill(file,(byte)0);if(encrypted!=null)encrypted.delete();if(temp!=null){new File(temp.getPath()+"-journal").delete();new File(temp.getPath()+"-wal").delete();new File(temp.getPath()+"-shm").delete();if(!temp.delete()){result="Temporary database cleanup failed. Close and reopen to retry cleanup.";chats=null;messages=null;}}}
+            catch(OutOfMemoryError e){result="Not enough memory for this backup. Try a smaller file. Nothing imported.";messages=null;chats=null;}
+            finally{Arrays.fill(root,(byte)0);if(file!=null)Arrays.fill(file,(byte)0);try{BackupCache.clean(privateDir);}catch(IOException e){result="Temporary backup cleanup failed. Close and reopen to retry cleanup.";chats=null;messages=null;}}
             }
             final String message=result,hash=digest,scope=source;final List<BackupReader.Chat> found=chats;final List<List<BackupReader.Message>> rows=messages;
             runOnUiThread(()->{if(isDestroyed()||isFinishing())return;busy=false;updateFolderButtons();updateKeyButtons();choose.setEnabled(true);folder.setEnabled(true);verify.setEnabled(true);preview.setEnabled(!selectedChats.isEmpty());status.setText(message);

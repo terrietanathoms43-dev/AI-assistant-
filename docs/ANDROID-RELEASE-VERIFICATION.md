@@ -15,3 +15,7 @@ The signed preview workflow is deliberately manual. Check the candidate APK sign
 ## Device test matrix
 
 Use a consenting test account and fictional conversations. Test file and folder picker on the actual Android version, including revocation and restart; incorrect and matching keys; key unlock/cancel, forget, device lock removal; individual/group names and older pages; bulk reviewed imports, repeat refresh, removed chats and storage exhaustion; background metadata checks and notification opt-in/off; app lifecycle and upgrade retention. Test both same-key and changed-key backups without weakening WhatsApp backup protection. Verify signed version metadata and download checksum, web account isolation, rollback route and unchanged export branch. Publish only after every required gate passes.
+
+## Hardened publication gate
+
+Push CI builds debug and unsigned release artifacts without signing credentials. Explicit signed preview dispatch requires physical_device_verified and publish_preview, current main SHA, successful push runs of all four verification workflows, and a non-debuggable release APK. Publication is rejected if the version is not higher or signer differs from the highest checksum-verified published release. No new key is generated automatically, and a mismatched key must not be used to force upgrade. If the original signing key is unavailable, plan and verify a separate recovery/migration route before replacing the existing package. The checklist remains until physical tests and required functionality are complete.
