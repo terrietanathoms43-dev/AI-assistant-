@@ -25,14 +25,17 @@ public final class ProbeActivity extends Activity {
     private Button choose,folder,verify;
     private CheckBox consent;
     private boolean busy;
-    private final String previewSource=UUID.randomUUID().toString();
+    private String previewSource="";
+    private boolean integrated=false;
+    private final List<BackupReader.Chat> selectedChats=new ArrayList<>();
     private List<BackupReader.Chat> discovered=new ArrayList<>();
     private String snapshotDigest="";
-    private BackupReader.Chat selectedChat;
+    
     private Button preview;
     private File privateDir;
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
+        integrated=getCallingActivity()!=null&&getPackageName().equals("com.contextbridge.companion")&&getCallingActivity().getPackageName().equals(getPackageName());
         privateDir=new File(getCacheDir(),"backup-preview");
         privateDir.mkdirs();
         File[] leftovers=privateDir.listFiles();if(leftovers!=null)for(File f:leftovers)if(f.isFile())f.delete();
@@ -40,8 +43,8 @@ public final class ProbeActivity extends Activity {
         ScrollView scroll=new ScrollView(this);LinearLayout body=new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);int p=(int)(20*getResources().getDisplayMetrics().density);body.setPadding(p,p*2,p,p);
         scroll.addView(body);setContentView(scroll);
-        TextView title=new TextView(this);title.setText("Bubbli Backup Lab");title.setTextSize(26);title.setTextColor(0xff7547a8);body.addView(title);
-        TextView desc=new TextView(this);desc.setText("Private experiment. Select your own small full .crypt15 backup and enter its matching 64-character key. No key or chat content is uploaded. A temporary private database is removed after each operation. Choose a conversation before reading messages. Use fictional or consented redacted test data.");desc.setTextSize(16);body.addView(desc);
+        TextView title=new TextView(this);title.setText(integrated?"Import WhatsApp backup":"Bubbli Backup Lab");title.setTextSize(26);title.setTextColor(0xff7547a8);body.addView(title);
+        TextView desc=new TextView(this);desc.setText("Private experiment. Select your own small full .crypt15 backup and enter its matching 64-character key. No key or chat content is uploaded. A temporary private database is removed after each operation. Choose up to five conversations before reading messages. The integrated test build transfers only a reviewed, approved batch to your device workspace. Use fictional or consented redacted test data.");desc.setTextSize(16);body.addView(desc);
         choose=new Button(this);choose.setText("Choose backup file");body.addView(choose);
         choose.setOnClickListener(v->{Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("*/*");try{startActivityForResult(i,PICK);}catch(Exception e){status.setText("File picker unavailable.");}});
         folder=new Button(this);folder.setText("Find backups in a folder");body.addView(folder);
@@ -49,7 +52,7 @@ public final class ProbeActivity extends Activity {
         key=new EditText(this);key.setHint("Backup encryption key");key.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PASSWORD|InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);key.setSingleLine(true);key.setSaveEnabled(false);key.setImportantForAutofill(android.view.View.IMPORTANT_FOR_AUTOFILL_NO);key.setImeOptions(android.view.inputmethod.EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);body.addView(key);
         consent=new CheckBox(this);consent.setText("This is my backup, and I authorize local verification.");consent.setSaveEnabled(false);body.addView(consent);
         verify=new Button(this);verify.setText("Find chats privately");body.addView(verify);
-        preview=new Button(this);preview.setText("Preview selected chat (re-enter key)");preview.setEnabled(false);body.addView(preview);
+        preview=new Button(this);preview.setText("Preview selected chats (re-enter key)");preview.setEnabled(false);body.addView(preview);
         preview.setOnClickListener(v->runProbe(true));
         status=new TextView(this);status.setTextSize(16);status.setText("No backup selected. Limit: 24 MB encrypted.");body.addView(status);
         verify.setOnClickListener(v->runProbe(false));
@@ -96,43 +99,85 @@ public final class ProbeActivity extends Activity {
             });
         },"backup-folder").start();
     }
-    private void resetPreview(){discovered.clear();snapshotDigest="";selectedChat=null;preview.setEnabled(false);}
+    private void resetPreview(){discovered.clear();snapshotDigest="";previewSource="";selectedChats.clear();preview.setEnabled(false);}
+    private String sourceScope(byte[] root)throws java.security.GeneralSecurityException {
+        // A random installation salt prevents sharing source identity across installations.
+        android.content.SharedPreferences prefs=getSharedPreferences("backup-source-v1",MODE_PRIVATE);
+        String salt=prefs.getString("salt",null);
+        if(salt==null){salt=UUID.randomUUID().toString();if(!prefs.edit().putString("salt",salt).commit())throw new java.security.GeneralSecurityException("Unable to save local source scope");}
+        javax.crypto.Mac mac=javax.crypto.Mac.getInstance("HmacSHA256");
+        mac.init(new javax.crypto.spec.SecretKeySpec(root,"HmacSHA256"));
+        return java.util.Base64.getEncoder().encodeToString(mac.doFinal(("bubbli-source-v1:"+salt).getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+    }
     private void pickChat(){
-        String[] labels=new String[discovered.size()];
+        String[] labels=new String[discovered.size()];boolean[] checks=new boolean[labels.length];
         for(int i=0;i<labels.length;i++){BackupReader.Chat c=discovered.get(i);labels[i]=c.label+" ("+c.count+" text rows)";}
-        new AlertDialog.Builder(this).setTitle("Choose one conversation to preview").setItems(labels,(dialog,i)->{selectedChat=discovered.get(i);preview.setEnabled(true);status.setText("Selected "+selectedChat.label+". Enter the key again to read up to 500 recent text messages.");}).setNegativeButton("Cancel",null).show();
+        new AlertDialog.Builder(this).setTitle("Choose up to five conversations").setMultiChoiceItems(labels,checks,(dialog,i,on)->checks[i]=on)
+            .setPositiveButton("Review selection",(dialog,which)->{
+                selectedChats.clear();for(int i=0;i<checks.length;i++)if(checks[i])selectedChats.add(discovered.get(i));
+                if(selectedChats.isEmpty()||selectedChats.size()>5){selectedChats.clear();preview.setEnabled(false);status.setText("Select one to five conversations.");pickChat();return;}
+                preview.setEnabled(true);status.setText("Selected "+selectedChats.size()+" chats. Enter the key again to review up to 100 recent text messages per chat.");
+            }).setNegativeButton("Cancel",null).show();
+    }
+    private void reviewBatch(List<BackupReader.Chat> targets,List<List<BackupReader.Message>> batches){
+        try{
+            org.json.JSONArray chats=new org.json.JSONArray();StringBuilder text=new StringBuilder();
+            for(int i=0;i<targets.size();i++){
+                BackupReader.Chat target=targets.get(i);org.json.JSONArray rows=new org.json.JSONArray();
+                StringBuilder section=new StringBuilder(target.label+"\n");
+                for(BackupReader.Message row:batches.get(i)){
+                    if(rows.length()>=100)break;
+                    if(row.text.trim().isEmpty())continue;
+                    org.json.JSONObject item=new org.json.JSONObject();item.put("id",row.id);item.put("sender",row.sender);item.put("timestamp",row.timestamp);item.put("body",row.text);
+                    String line=row.sender+" · "+java.time.Instant.ofEpochMilli(row.timestamp)+"\n"+row.text+"\n\n";
+                    if(text.length()+section.length()+line.length()>80000)break;
+                    rows.put(item);section.append(line);
+                }
+                if(rows.length()==0)continue;
+                org.json.JSONObject chat=new org.json.JSONObject();chat.put("id",target.id);chat.put("label",target.label);chat.put("kind",target.address.endsWith("@g.us")?"group":"individual");chat.put("rows",rows);chats.put(chat);text.append(section);
+            }
+            if(chats.length()==0){status.setText("No supported messages in selection.");return;}
+            org.json.JSONObject batch=new org.json.JSONObject();batch.put("version",1);batch.put("chats",chats);
+            org.json.JSONObject envelope=new org.json.JSONObject();envelope.put("type","bubbli-reviewed-backup");envelope.put("consent",true);envelope.put("batch",batch);
+            String payload=envelope.toString();
+            if(payload.getBytes(java.nio.charset.StandardCharsets.UTF_8).length>200000){status.setText("Selection exceeds safe transfer size. Select fewer conversations.");return;}
+            AlertDialog.Builder dialog=new AlertDialog.Builder(this).setTitle("Review exact messages ("+chats.length()+" chats)").setMessage("Only the text shown below will be transferred. Older, oversized and unsupported messages are excluded.\n\n"+text).setNegativeButton("Discard",null);
+            if(integrated)dialog.setPositiveButton("Approve and import",(d,w)->{if(!consent.isChecked()){status.setText("Confirm permission first.");return;}Intent result=new Intent();result.putExtra("bubbli_backup_batch",payload);setResult(RESULT_OK,result);finish();});
+            else dialog.setPositiveButton("Close",null);
+            dialog.show();
+        }catch(Exception e){status.setText("Unable to prepare reviewed selection. Nothing imported.");}
     }
     private void runProbe(boolean readMessages){
         if(busy)return;
-        if(chosen==null||!consent.isChecked()||(readMessages&&selectedChat==null)){status.setText("Select a backup and confirm authorization first.");return;}
+        if(chosen==null||!consent.isChecked()||(readMessages&&selectedChats.isEmpty())){status.setText("Select a backup and confirm authorization first.");return;}
         final byte[] root;
         try{root=Crypt15Probe.parseKey(key.getText());}catch(IOException e){status.setText(e.getMessage());return;}finally{key.getText().clear();}
-        final Uri uri=chosen;final BackupReader.Chat target=selectedChat;final String expected=snapshotDigest;
+        final Uri uri=chosen;final List<BackupReader.Chat> targets=new ArrayList<>(selectedChats);final String expected=snapshotDigest,expectedSource=previewSource;
         if(!readMessages)resetPreview();
         busy=true;choose.setEnabled(false);folder.setEnabled(false);verify.setEnabled(false);preview.setEnabled(false);status.setText("Processing locally…");
         new Thread(()->{
-            String result;byte[] file=null;File temp=null;List<BackupReader.Chat> chats=null;List<BackupReader.Message> messages=null;String digest="";
+            String result="Backup processing failed.";byte[] file=null;File temp=null;List<BackupReader.Chat> chats=null;List<List<BackupReader.Message>> messages=null;String digest="",source="";
             try(InputStream in=getContentResolver().openInputStream(uri)){
                 if(in==null)throw new IOException("No file stream");
+                source=sourceScope(root);
                 ByteArrayOutputStream out=new ByteArrayOutputStream();byte[] buf=new byte[8192];int n;
                 while((n=in.read(buf))!=-1){if(out.size()+n>Crypt15Probe.MAX_BYTES)throw new IOException("Too large");out.write(buf,0,n);}
                 file=out.toByteArray();
                 digest=java.util.Base64.getEncoder().encodeToString(java.security.MessageDigest.getInstance("SHA-256").digest(file));
-                if(readMessages&&!expected.equals(digest))throw new IOException("Backup changed");
+                if(readMessages&&(!expected.equals(digest)||!expectedSource.equals(source)))throw new IOException("Backup or key changed");
                 temp=File.createTempFile("snapshot-",".db",privateDir);
                 try(OutputStream dbout=new FileOutputStream(temp)){Crypt15Probe.verify(file,root,dbout);}
                 try(BackupReader reader=new BackupReader(temp)){
-                    if(readMessages){messages=reader.messages(target,previewSource);result="Selected conversation preview. No messages imported.";}
-                    else{chats=reader.chats(previewSource);result=chats.isEmpty()?"No supported text conversations found.":"Authenticated backup. Choose a conversation to preview.";}
+                    if(readMessages){messages=new ArrayList<>();for(BackupReader.Chat target:targets)messages.add(reader.messages(target,source));result="Review selected text messages. Nothing imported yet.";}
+                    else{chats=reader.chats(source);result=chats.isEmpty()?"No supported text conversations found.":"Authenticated backup. Choose conversations to review.";}
                 }
-            }catch(AEADBadTagException e){result="Authentication failed. Check the matching key and backup integrity.";}
-            catch(Exception e){result="Could not read backup. It may have changed, exceeded limits, or use an unsupported schema. No messages imported.";}
-            finally{Arrays.fill(root,(byte)0);if(file!=null)Arrays.fill(file,(byte)0);if(temp!=null){new File(temp.getPath()+"-journal").delete();new File(temp.getPath()+"-wal").delete();new File(temp.getPath()+"-shm").delete();if(!temp.delete()){result="Temporary database cleanup failed. Close the lab and reopen to retry cleanup.";chats=null;messages=null;}}}
-            final String message=result,hash=digest;final List<BackupReader.Chat> found=chats;final List<BackupReader.Message> rows=messages;
-            runOnUiThread(()->{if(isDestroyed())return;busy=false;choose.setEnabled(true);folder.setEnabled(true);verify.setEnabled(true);preview.setEnabled(selectedChat!=null);status.setText(message);
-                if(found!=null&&!found.isEmpty()){discovered=new ArrayList<>(found);snapshotDigest=hash;pickChat();}
-                if(rows!=null){StringBuilder text=new StringBuilder();for(BackupReader.Message row:rows){text.append(row.sender).append(" · ").append(java.time.Instant.ofEpochMilli(row.timestamp)).append("\n").append(row.text).append("\n\n");if(text.length()>100000){text.append("Preview display limit reached.");break;}}
-                    new AlertDialog.Builder(this).setTitle("Local text preview").setMessage(text.length()==0?"No supported text messages.":text.toString()).setPositiveButton("Close",null).show();}
+            }catch(AEADBadTagException e){result="Authentication failed. Check the matching key and backup integrity.";messages=null;chats=null;}
+            catch(Exception e){result="Could not read backup. It may have changed, exceeded limits, or use an unsupported schema. No messages imported.";messages=null;chats=null;}
+            finally{Arrays.fill(root,(byte)0);if(file!=null)Arrays.fill(file,(byte)0);if(temp!=null){new File(temp.getPath()+"-journal").delete();new File(temp.getPath()+"-wal").delete();new File(temp.getPath()+"-shm").delete();if(!temp.delete()){result="Temporary database cleanup failed. Close and reopen to retry cleanup.";chats=null;messages=null;}}}
+            final String message=result,hash=digest,scope=source;final List<BackupReader.Chat> found=chats;final List<List<BackupReader.Message>> rows=messages;
+            runOnUiThread(()->{if(isDestroyed()||isFinishing())return;busy=false;choose.setEnabled(true);folder.setEnabled(true);verify.setEnabled(true);preview.setEnabled(!selectedChats.isEmpty());status.setText(message);
+                if(found!=null&&!found.isEmpty()){discovered=new ArrayList<>(found);snapshotDigest=hash;previewSource=scope;pickChat();}
+                if(rows!=null)reviewBatch(targets,rows);
             });
         },"backup-probe").start();
     }

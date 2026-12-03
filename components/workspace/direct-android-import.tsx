@@ -8,12 +8,22 @@ type Receiver=(raw:string)=>"pending"|"imported"|"rejected";
 declare global {interface Window{__bubbliDirectImport?:Receiver}}
 /** Idempotent receiver for locally persisted chats for the Android companion's already-reviewed import. */
 export function DirectAndroidImport(){
- const {importChat,selectedChats,messages}=useWorkspace();
+ const {importChat,importBackup,selectedChats,messages}=useWorkspace();
  const receipts=useRef(new Map<string,Receipt>());
  const router=useRouter(),pathname=usePathname();
  useEffect(()=>{
   if(!navigator.userAgent.includes("BubbliCompanion/"))return;
   const receive:Receiver=raw=>{
+   if(typeof raw!=="string"||raw.length>1_300_000)return "rejected";
+   try{
+    const envelope:unknown=JSON.parse(raw);
+    if(envelope&&typeof envelope==="object"&&"type" in envelope&&envelope.type==="bubbli-reviewed-backup"){
+     if(!("consent" in envelope)||envelope.consent!==true||!("batch" in envelope))return "rejected";
+     if(pathname!=="/conversations"){router.push("/conversations");return "pending";}
+     // commit() writes and validates local storage synchronously before acknowledging.
+     return importBackup(envelope.batch,true)?"imported":"rejected";
+    }
+   }catch{return "rejected";}
    const chat=parseDirectAndroidImport(raw);
    if(!chat)return "rejected";
    const prior=receipts.current.get(chat.transferId);
@@ -34,6 +44,6 @@ export function DirectAndroidImport(){
   };
   window.__bubbliDirectImport=receive;
   return ()=>{if(window.__bubbliDirectImport===receive)delete window.__bubbliDirectImport;};
- },[importChat,selectedChats,messages,pathname,router]);
+ },[importChat,importBackup,selectedChats,messages,pathname,router]);
  return null;
 }

@@ -60,7 +60,9 @@ public final class MainActivity extends Activity {
     private boolean awaitingShare=false;
     private boolean receivingReview=false;
     private static final String IMPORT_PREFS="bubbli_pending_import";
-    private static final int PICK_EXPORT=1401;
+    private static final int PICK_EXPORT=1401,PICK_BACKUP=1402;
+    private TextView backupStatus;
+    private String reviewedBackupBatch;
     private TextView importStatus;
     private final DateTimeFormatter dateFormat=DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
     private String rendered="";
@@ -133,6 +135,14 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);
+        if(request==PICK_BACKUP){
+            if(result==RESULT_OK&&data!=null&&backupStatus!=null){
+                String batch=data.getStringExtra("bubbli_backup_batch");
+                if(batch!=null&&batch.length()<=200000){reviewedBackupBatch=batch;openBackupInWeb();}
+                else backupStatus.setText("No valid reviewed backup batch received.");
+            }
+            return;
+        }
         if(request!=PICK_EXPORT)return;
         if(result!=RESULT_OK){if(importStatus!=null)importStatus.setText("No file selected. You can return to WhatsApp to share the export.");return;}
         Uri uri=data==null?null:data.getData();
@@ -167,6 +177,10 @@ public final class MainActivity extends Activity {
         heading(words,"Bubbli",24);text(words,"Your little conversation companion",14,MUTED);root.addView(brand);
         welcomeHero();
         button(root,"Open Bubbli workspace",this::openSavedWorkspace);
+        button(root,"Import from encrypted backup (test)",()->startActivityForResult(new Intent(this,com.contextbridge.backupprobe.ProbeActivity.class),PICK_BACKUP));
+        backupStatus=text(root,"Backup import is experimental. Only approved text is transferred.",14,MUTED);
+        button(root,"Retry reviewed backup transfer",this::openBackupInWeb);
+        button(root,"Discard reviewed backup",()->{reviewedBackupBatch=null;if(webWorkspace!=null)webWorkspace.cancelTransfer();backupStatus.setText("Reviewed backup cleared.");});
         if(state!=null){
             try{plannedStart=LocalDateTime.parse(state.getString("start"));plannedEnd=LocalDateTime.parse(state.getString("end"));plannedOrder=state.getString("order","DMY");awaitingShare=state.getBoolean("awaiting");}catch(RuntimeException ignored){awaitingShare=false;}
         }
@@ -264,7 +278,7 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onResume(){super.onResume();if(updateGate!=null)updateGate.resume();if(awaitingShare&&!receivingReview&&importStatus!=null&&!restorePlan()){showImportStart();importStatus.setText("Import request expired. Choose your dates and start again.");}refresh();handler.removeCallbacks(ticker);handler.post(ticker);}
     @Override protected void onPause(){if(updateGate!=null)updateGate.pause();handler.removeCallbacks(ticker);super.onPause();}
-    @Override protected void onDestroy(){deferredIntent=null;if(updateGate!=null){updateGate.destroy();updateGate=null;}if(webWorkspace!=null){webWorkspace.destroy();webWorkspace=null;}handler.removeCallbacks(ticker);pending="";historyGeneration++;reviewQueue.cancelPending();currentReviewStatus=null;historyUri=null;sharedText=null;importedRows.clear();importedMessages.clear();importedLabel="";if(reviewWorker!=null)reviewWorker.interrupt();super.onDestroy();}
+    @Override protected void onDestroy(){deferredIntent=null;reviewedBackupBatch=null;if(updateGate!=null){updateGate.destroy();updateGate=null;}if(webWorkspace!=null){webWorkspace.destroy();webWorkspace=null;}handler.removeCallbacks(ticker);pending="";historyGeneration++;reviewQueue.cancelPending();currentReviewStatus=null;historyUri=null;sharedText=null;importedRows.clear();importedMessages.clear();importedLabel="";if(reviewWorker!=null)reviewWorker.interrupt();super.onDestroy();}
     @Override protected void onSaveInstanceState(Bundle state){
         super.onSaveInstanceState(state);
         // Only the requested range, never conversation content or identifiers.
@@ -275,6 +289,7 @@ public final class MainActivity extends Activity {
         historyGeneration++;reviewQueue.cancelPending();currentReviewStatus=null;historyUri=null;sharedText=null;receivingReview=false;history.removeAllViews();
         stage(history,"1 of 3","Choose your dates",false);
         heading(history,"Import from WhatsApp",20);
+        button(history,"Import from encrypted backup (test)",()->startActivityForResult(new Intent(this,com.contextbridge.backupprobe.ProbeActivity.class),PICK_BACKUP));
         text(history,"Choose the dates first. WhatsApp must explicitly share the intended conversation before Bubbli can read it. No file saving or browsing is required.",14,MUTED);
         note(history,"1. Select the chat in WhatsApp.\n2. Tap More options, More, Export chat.\n3. Choose Without media.\n4. In the Android share menu choose Bubbli (look under More apps if necessary).",false);
         if(awaitingShare&&restorePlan()){
@@ -463,6 +478,12 @@ public final class MainActivity extends Activity {
     private WebWorkspace workspace(){
         if(webWorkspace==null)webWorkspace=new WebWorkspace(this,host,scroll,()->{if(!receivingReview){clearPlan();showImportStart();}scroll.post(()->scroll.smoothScrollTo(0,history.getTop()));});
         return webWorkspace;
+    }
+    private void openBackupInWeb(){
+        if(backupStatus==null)return;
+        if(reviewedBackupBatch==null){backupStatus.setText("No reviewed backup to transfer.");return;}
+        try{workspace().open(reviewedBackupBatch,backupStatus,()->reviewedBackupBatch=null);}
+        catch(Exception e){backupStatus.setText("Unable to open Bubbli. Retry the reviewed backup transfer.");}
     }
     private void openSavedWorkspace(){
         try{workspace().openSaved();}

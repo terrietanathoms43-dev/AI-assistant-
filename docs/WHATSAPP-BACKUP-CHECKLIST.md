@@ -23,10 +23,10 @@ Active branch: main. Preserved fallback: whatsapp-export-version. Do not remove 
 - [x] Implement explicit per-chat selection and bounded preview; integration and device verification pending.
 
 ## C. Bubbli integration
-- [ ] Add Backup import alongside existing export in Chats; reuse local workspace flow.
+- [x] Implement native backup entry point and approved multi-chat direct handoff alongside export; candidate build/device test pending.
 - [x] Implement pure workspace batch planning with stable source-scoped IDs and UTC timestamps; tests pending, native transfer not connected.
 - [x] Implement deterministic source-scoped identity and within-preview deduplication; persistent workspace idempotence remains pending.
-- [x] Implement bounded, all-or-nothing state planning without writes; tests pending. Actual storage commit, account binding and rollback verification pending.
+- [x] Implement bounded, all-or-nothing state planning without writes; tests pending. Device-workspace commit wired; account-mode intentionally blocked until isolation verification. Browser and device tests pending.
 - [ ] Verify assistant search, summaries, topics and removal using selected imports; no private data exposed to demo APIs.
 
 ## D. Periodic backup synchronization
@@ -41,7 +41,7 @@ Active branch: main. Preserved fallback: whatsapp-export-version. Do not remove 
 ## E. Release and verification
 - [ ] Web lint, typecheck, unit tests, production build, browser regression.
 - [ ] Android lint, decryption and extraction fixtures, device install and upgrade, retention and permission tests.
-- [ ] Verify permanent signing configuration and version increment before publishing a new companion.
+- [ ] Verify permanent signing configuration before publishing candidate 0.1.15 (code 16). Automatic publication paused; signed explicit workflow dispatch required.
 - [ ] Verify Vercel update API, Supabase account isolation, rollback and export fallback.
 - [ ] Update documentation and approve release only after evidence.
 

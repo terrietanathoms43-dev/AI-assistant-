@@ -28,6 +28,7 @@ final class WebWorkspace {
  private TextView status;
  private TextView feedback;
  private String payload;
+ private Runnable onImported;
  private boolean loaded=false,showing=false,delivering=false,openingSaved=false;
  private int generation=0;
  private long deadline;
@@ -54,7 +55,7 @@ final class WebWorkspace {
   s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
   s.setJavaScriptCanOpenWindowsAutomatically(false);s.setSupportMultipleWindows(false);
   s.setSafeBrowsingEnabled(true);
-  s.setUserAgentString(s.getUserAgentString()+" BubbliCompanion/0.1.14");
+  s.setUserAgentString(s.getUserAgentString()+" BubbliCompanion/0.1.15");
   CookieManager.getInstance().setAcceptThirdPartyCookies(web,false);
   web.setWebChromeClient(new WebChromeClient(){
    @Override public void onPermissionRequest(PermissionRequest request){request.deny();}
@@ -102,9 +103,10 @@ final class WebWorkspace {
   progress.setVisibility(loaded?View.GONE:View.VISIBLE);status.setText("Opening your saved Bubbli workspace…");
   if(!loaded){if(web.getProgress()==100)web.loadUrl(START);schedule(400);}
  }
- void open(String raw,TextView feedback){
+ void open(String raw,TextView feedback){open(raw,feedback,null);}
+ void open(String raw,TextView feedback,Runnable onImported){
   if(raw==null||raw.length()>1_300_000){feedback.setText("Local import successful, but the reviewed copy exceeds the web transfer limit.");return;}
-  this.feedback=feedback;
+  this.feedback=feedback;this.onImported=onImported;
   if(web==null){if(screen!=null)host.removeView(screen);initialize();}
   generation++;openingSaved=false;payload=raw;showing=true;delivering=false;deadline=android.os.SystemClock.elapsedRealtime()+45000;
   nativeView.setVisibility(View.GONE);screen.setVisibility(View.VISIBLE);screen.requestApplyInsets();
@@ -129,7 +131,8 @@ final class WebWorkspace {
    delivering=false;
    if("\"imported\"".equals(value)){
     payload=null;handler.removeCallbacks(poll);progress.setVisibility(View.GONE);
-    if(feedback!=null)feedback.setText("Conversation saved directly into Bubbli Chats.");
+    if(feedback!=null)feedback.setText("Reviewed conversation data saved directly into Bubbli Chats.");
+    Runnable done=onImported;onImported=null;if(done!=null)done.run();
    }else if("\"rejected\"".equals(value)){
     fail("Bubbli web rejected the reviewed copy. Return and retry after checking the chat name and review.");
    }else schedule(400);
@@ -141,7 +144,7 @@ final class WebWorkspace {
   if(feedback!=null)feedback.setText(message);
   if(showing&&progress!=null){status.setText(message);progress.setVisibility(View.VISIBLE);}
  }
- void cancelTransfer(){generation++;openingSaved=false;payload=null;delivering=false;handler.removeCallbacks(poll);}
+ void cancelTransfer(){onImported=null;generation++;openingSaved=false;payload=null;delivering=false;handler.removeCallbacks(poll);}
  void hide(){cancelTransfer();showing=false;if(screen!=null)screen.setVisibility(View.GONE);nativeView.setVisibility(View.VISIBLE);}
  void destroy(){cancelTransfer();showing=false;if(web!=null){screen.removeView(web);web.stopLoading();web.destroy();web=null;}if(screen!=null){host.removeView(screen);screen=null;}feedback=null;}
 }

@@ -335,3 +335,26 @@ test("empty workspace, isolated tutorial and immediate persistent greeting conte
  await expect(page.getByText("Greetings",{exact:true})).toBeVisible();
  await expect(page.getByRole("button",{name:"Open conversation Volunteer planning"})).toHaveCount(0);
 });
+
+test("approved backup batches persist once, reject missing consent and preserve other chats",async({page})=>{
+ await seedEvidence(page);
+ await page.addInitScript(()=>Object.defineProperty(navigator,"userAgent",{configurable:true,get:()=> "BubbliCompanion/0.1.15"}));
+ await page.goto("/conversations");
+ await page.waitForFunction(()=>typeof (window as unknown as {__bubbliDirectImport?:unknown}).__bubbliDirectImport==="function");
+ const batch={version:1,chats:[{id:"a".repeat(64),kind:"group",label:"Backup study group",rows:[{id:"b".repeat(64),sender:"You",timestamp:1700000000000,body:"Fictional backup message"}]},{id:"c".repeat(64),kind:"individual",label:"Backup friend",rows:[{id:"d".repeat(64),sender:"Sender",timestamp:1700000001000,body:"Fictional second chat"}]}]};
+ const deliver=(consent:boolean)=>page.evaluate(raw=>(window as unknown as {__bubbliDirectImport:(raw:string)=>string}).__bubbliDirectImport(raw),JSON.stringify({type:"bubbli-reviewed-backup",consent,batch}));
+ expect(await deliver(false)).toBe("rejected");
+ await expect(page.getByRole("button",{name:"Open conversation Backup study group"})).toHaveCount(0);
+ expect(await deliver(true)).toBe("imported");
+ await expect(page.getByRole("button",{name:"Open conversation Backup study group"})).toBeVisible();
+ await expect(page.getByRole("button",{name:"Open conversation Backup friend"})).toBeVisible();
+ await expect(page.getByRole("button",{name:"Open conversation Product workshop"})).toBeVisible();
+ expect(await deliver(true)).toBe("imported");
+ await page.reload();
+ await expect(page.getByRole("button",{name:"Open conversation Backup study group"})).toHaveCount(1);
+ await page.waitForFunction(()=>typeof (window as unknown as {__bubbliDirectImport?:unknown}).__bubbliDirectImport==="function");
+ expect(await deliver(true)).toBe("imported");
+ await page.getByRole("button",{name:"Open conversation Backup study group"}).click();
+ await expect(page.getByText("1 matching messages",{exact:true})).toBeVisible();
+ await expect(page.getByText("Fictional backup message",{exact:true}).first()).toBeVisible();
+});

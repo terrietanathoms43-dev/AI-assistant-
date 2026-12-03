@@ -4,8 +4,14 @@ on:
     branches: [main]
     paths:
       - 'android/**'
+      - 'backup-lab/src/main/java/**'
       - '.github/workflows/android-companion.yml'
   workflow_dispatch:
+    inputs:
+      publish_preview:
+        description: 'Publish a permanently signed, reviewed companion preview'
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -81,7 +87,7 @@ jobs:
           retention-days: 7
 
   publish-preview:
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.publish_preview == true
     needs: apk
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -92,6 +98,10 @@ jobs:
         with:
           name: bubbli-android-debug
           path: release
+      - name: Require permanent signing configuration
+        env:
+          HAS_KEY: ${{ secrets.BUBBLI_SIGNING_KEYSTORE_BASE64 != '' && secrets.BUBBLI_SIGNING_STORE_PASSWORD != '' && secrets.BUBBLI_SIGNING_KEY_ALIAS != '' && secrets.BUBBLI_SIGNING_KEY_PASSWORD != '' }}
+        run: test "$HAS_KEY" = true
       - name: Publish versioned developer preview
         env:
           GH_TOKEN: ${{ github.token }}
