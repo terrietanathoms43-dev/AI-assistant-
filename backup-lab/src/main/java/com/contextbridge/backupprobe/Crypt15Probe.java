@@ -75,6 +75,10 @@ public final class Crypt15Probe {
         return iv;
     }
     public static void verify(byte[] file,byte[] root) throws IOException,GeneralSecurityException {
+        verify(file,root,null);
+    }
+    // Output is used only by the sanitized CI fixture test, never by the Android UI.
+    static void verify(byte[] file,byte[] root,OutputStream fixtureOutput) throws IOException,GeneralSecurityException {
         if(file.length>MAX_BYTES||file.length<64)throw new IOException("Backup size unsupported");
         Reader prefix=new Reader(file,0,file.length);int len=prefix.size();
         if(len>65536||len<18)throw new IOException("Unsupported header length");
@@ -96,6 +100,7 @@ public final class Crypt15Probe {
                     while((n=in.read(chunk))!=-1){
                         if(total+n>96*1024*1024)throw new IOException("Expanded backup exceeds lab limit");
                         for(int j=0;j<n&&used<SQLITE.length;j++,used++)if(chunk[j]!=SQLITE[used])throw new IOException("Authenticated backup is not a SQLite chat database");
+                        if(fixtureOutput!=null)fixtureOutput.write(chunk,0,n);
                         total+=n;
                     }
                     if(used!=SQLITE.length||total<100)throw new IOException("Incomplete SQLite payload");

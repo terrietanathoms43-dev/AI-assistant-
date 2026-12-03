@@ -1,0 +1,47 @@
+# WhatsApp backup integration — development checklist
+
+Active branch: main. Preserved fallback: whatsapp-export-version. Do not remove the working export path until an owner-authorized phone test and a signed upgrade pass. Use a consenting test account and fictional content, never real keys or private backups in GitHub/ChatGPT/Vercel/Supabase.
+
+## A. Compatibility and discovery
+- [x] Preserve export branch; move backup development onto main.
+- [x] Offline lab with no internet permission, masked input, explicit consent, document picker.
+- [x] Authenticated full CRYPT15 decryption with raw 64-hex key, bounded payload and wrong-key/tamper rejection.
+- [x] Initial synthetic tests, Android build and lint passed (run 47205893883).
+- [x] Implement explicit folder scan and candidate filtering, no persistent permission or background monitoring.
+- [ ] Verify new folder filter tests and Android build in CI.
+- [ ] Verify independently sourced sanitized modern full backup, SQLite integrity and schema in CI.
+- [ ] Real Android device: confirm readable local file, actual matching key, compatibility and limits. Do not change backup protection or delete WhatsApp data merely to test.
+- [ ] Plan bounded larger backups, unsupported formats and clear failure messages.
+
+## B. Extract and preview
+- [ ] Validate modern schema with independent fixture, define read-only adapter with schema allowlist.
+- [ ] Build local-only chat list with stable opaque source IDs; no contact names from unrelated apps.
+- [ ] Read selected text messages, sender identity, direction, UTC timestamp and message key; exclude media and unsupported rows explicitly.
+- [ ] Security review of temporary plaintext handling, crash cleanup, memory and lifecycle limits.
+- [ ] Test empty chats, groups, unsupported schema, large files, corrupt data, cancellation.
+- [ ] Explicit preview and per-chat selection before import; no silent whole-backup ingestion.
+
+## C. Bubbli integration
+- [ ] Add Backup import alongside existing export in Chats; reuse local workspace flow.
+- [ ] Map selected records to Bubbli chat/message IDs, preserve provenance and source timestamps.
+- [ ] Deduplicate by stable source message identifiers, not names or text; repeat import is idempotent.
+- [ ] Atomic bounded batch import and storage-failure rollback; prevent cross-account mixing.
+- [ ] Verify assistant search, summaries, topics and removal using selected imports; no private data exposed to demo APIs.
+
+## D. Periodic backup synchronization
+- [ ] Test directory grant persistence and revocation on actual Android; use SAF only.
+- [ ] User-controlled local key handling; prefer prompt on each manual run until keystore design is reviewed.
+- [ ] Design opt-in Android Keystore wrapping, clear/forget key, notification and disable controls.
+- [ ] Detect new full backup by stable file metadata and digest; re-authenticate before processing.
+- [ ] Only refresh previously approved chats; review newly discovered chats before import.
+- [ ] WorkManager periodic checks, respect Android limits; not real-time WhatsApp access.
+- [ ] Handle missing files, key rotation, cancellation, storage, reboots, duplicate and incremental backup formats separately.
+
+## E. Release and verification
+- [ ] Web lint, typecheck, unit tests, production build, browser regression.
+- [ ] Android lint, decryption and extraction fixtures, device install and upgrade, retention and permission tests.
+- [ ] Verify permanent signing configuration and version increment before publishing a new companion.
+- [ ] Verify Vercel update API, Supabase account isolation, rollback and export fallback.
+- [ ] Update documentation and approve release only after evidence.
+
+Do not mark a test complete merely because code has been committed.

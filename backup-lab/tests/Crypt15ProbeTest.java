@@ -25,5 +25,13 @@ public class Crypt15ProbeTest {
         reject(Arrays.copyOf(f,30),key);
         try{Crypt15Probe.parseKey("wrong");throw new AssertionError();}catch(IOException expected){}
         System.out.println("Synthetic full-backup compatibility and rejection tests passed.");
+        if(args.length==2){
+            // Published test-only root key from the pinned upstream fixture, not a user credential.
+            byte[] fixtureKey=Crypt15Probe.parseKey("6730a595a1484d0c39c101dc0ac82ec5e401bb6f0e1b8ee2dc104a6b3687f017");
+            byte[] upstream=java.nio.file.Files.readAllBytes(java.nio.file.Path.of(args[0]));
+            try(OutputStream out=java.nio.file.Files.newOutputStream(java.nio.file.Path.of(args[1]))){Crypt15Probe.verify(upstream,fixtureKey,out);}
+            reject(upstream,new byte[32]);
+            System.out.println("Independent sanitized CRYPT15 fixture authenticated and decompressed.");
+        }
     }
 }
