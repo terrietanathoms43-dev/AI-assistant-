@@ -42,7 +42,8 @@ Active branch: main. Preserved fallback: whatsapp-export-version. Do not remove 
 - [ ] Verify metadata detection after restart and changes on physical Android; background detection does not prove content changes.
 - [x] Implement explicit reviewed refresh-only mode, rejects entire batch if any chat is not already imported or has been removed; unit and browser verification passed (47210344941).
 - [x] Implement native JobScheduler periodic metadata checks, approximately six-hour interval, battery constraint and cancellation; device scheduling tests pending. No background decryption or silent imports.
-- [ ] Implement approved-chat incremental background import only after local storage/consent/revocation architecture is verified.
+- [x] Implement streamlined foreground refresh: read only currently saved opaque chat IDs from device workspace on explicit user gesture, select newest remembered backup, restrict review to approved chats; CI/device verification pending.
+- [ ] Implement approved-chat incremental unattended background import only after local storage/consent/revocation architecture is verified. Credential unlock and WebView storage cannot be bypassed.
 - [ ] Handle missing files, key rotation, cancellation, storage, reboots, duplicate and incremental backup formats separately. Manual folder loss, cancellation and conflicting duplicate handling patched; tests pending.
 
 ## E. Release and verification
@@ -50,7 +51,8 @@ Active branch: main. Preserved fallback: whatsapp-export-version. Do not remove 
 - [x] Add native Android emulator instrumentation for database schema, pagination and fail-closed missing grant; execution pending.
 - [ ] Android lint, decryption and extraction fixtures, physical device install and upgrade, retention and permission tests.
 - [ ] Verify permanent signing configuration before publishing candidate 0.1.15 (code 16). Automatic publication paused; signed explicit workflow dispatch required.
-- [ ] Verify Vercel update API, Supabase account isolation, rollback and export fallback.
+- [x] Verify Vercel production deployment READY (f16b36d), update API HTTP 200 retaining 0.1.14, rollback candidates available, export fallback preserved, Supabase public table RLS enabled and zero current advisor warnings.
+- [ ] Verify account isolation end-to-end and exercise rollback in a safe test environment.
 - [ ] Update documentation and approve release only after evidence.
 
 Do not mark a test complete merely because code has been committed.

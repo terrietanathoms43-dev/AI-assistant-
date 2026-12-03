@@ -476,7 +476,10 @@ public final class MainActivity extends Activity {
         button(history,"Discard shared chat",()->{snapshot[0]=null;clearPlan();showImportStart();});
     }
     private WebWorkspace workspace(){
-        if(webWorkspace==null)webWorkspace=new WebWorkspace(this,host,scroll,()->{if(!receivingReview){clearPlan();showImportStart();}scroll.post(()->scroll.smoothScrollTo(0,history.getTop()));});
+        if(webWorkspace==null)webWorkspace=new WebWorkspace(this,host,scroll,()->{if(!receivingReview){clearPlan();showImportStart();}scroll.post(()->scroll.smoothScrollTo(0,history.getTop()));},ids->{
+            if(updateGate!=null&&updateGate.blocked())return;
+            Intent refresh=new Intent(this,com.contextbridge.backupprobe.ProbeActivity.class);refresh.putExtra("approved_backup_ids",ids);startActivityForResult(refresh,PICK_BACKUP);
+        });
         return webWorkspace;
     }
     private void openBackupInWeb(){

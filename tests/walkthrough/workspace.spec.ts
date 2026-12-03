@@ -395,3 +395,20 @@ test("backup refresh rejects unapproved chats and is idempotent",async({page})=>
  await expect(page.getByText("2 matching messages",{exact:true})).toBeVisible();
  await expect(page.getByText("New fictional message",{exact:true}).first()).toBeVisible();
 });
+
+
+test("native refresh scope exposes only currently imported opaque backup IDs",async({page})=>{
+ await seedEvidence(page);
+ await page.addInitScript(()=>Object.defineProperty(navigator,"userAgent",{configurable:true,get:()=> "BubbliCompanion/0.1.15"}));
+ await page.goto("/conversations");
+ await page.waitForFunction(()=>typeof (window as unknown as {__bubbliBackupRefreshScope?:unknown}).__bubbliBackupRefreshScope==="function");
+ const scope=()=>page.evaluate(()=>(window as unknown as {__bubbliBackupRefreshScope:()=>string[]}).__bubbliBackupRefreshScope());
+ expect(await scope()).toEqual([]);
+ const id="a".repeat(64),batch={version:1,chats:[{id,kind:"group",label:"Scoped refresh test",rows:[{id:"b".repeat(64),sender:"You",timestamp:1700000000000,body:"Fictional scope test"}]}]};
+ const status=await page.evaluate(raw=>(window as unknown as {__bubbliDirectImport:(raw:string)=>string}).__bubbliDirectImport(raw),JSON.stringify({type:"bubbli-reviewed-backup",consent:true,batch}));
+ expect(status).toBe("imported");
+ await expect.poll(scope).toEqual([id]);
+ await page.reload();
+ await page.waitForFunction(()=>typeof (window as unknown as {__bubbliBackupRefreshScope?:unknown}).__bubbliBackupRefreshScope==="function");
+ expect(await scope()).toEqual([id]);
+});

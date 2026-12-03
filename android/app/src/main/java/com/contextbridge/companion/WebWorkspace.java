@@ -21,6 +21,7 @@ final class WebWorkspace {
  private final FrameLayout host;
  private final View nativeView;
  private final Runnable openImport;
+ private final java.util.function.Consumer<String[]> openBackupRefresh;
  private final Handler handler=new Handler(Looper.getMainLooper());
  private FrameLayout screen;
  private WebView web;
@@ -33,8 +34,8 @@ final class WebWorkspace {
  private int generation=0;
  private long deadline;
  private final Runnable poll=this::deliver;
- WebWorkspace(Activity activity,FrameLayout host,View nativeView,Runnable openImport){
-  this.activity=activity;this.host=host;this.nativeView=nativeView;this.openImport=openImport;
+ WebWorkspace(Activity activity,FrameLayout host,View nativeView,Runnable openImport,java.util.function.Consumer<String[]> openBackupRefresh){
+  this.activity=activity;this.host=host;this.nativeView=nativeView;this.openImport=openImport;this.openBackupRefresh=openBackupRefresh;
  }
  boolean visible(){return showing;}
  private static boolean trusted(Uri uri){
@@ -67,6 +68,9 @@ final class WebWorkspace {
     if(request.isForMainFrame()&&request.hasGesture()&&"intent".equals(uri.getScheme())&&"import".equals(uri.getHost())&&"/".equals(uri.getPath())){
      hide();openImport.run();return true;
     }
+    if(request.isForMainFrame()&&request.hasGesture()&&"intent".equals(uri.getScheme())&&"backup-refresh".equals(uri.getHost())&&"/".equals(uri.getPath())){
+     refreshApproved();return true;
+    }
     // Do not load other origins into the message-bearing WebView.
     return true;
    }
@@ -94,6 +98,20 @@ final class WebWorkspace {
   Button back=new Button(activity);back.setText("Back to reviewed chat");back.setAllCaps(false);back.setOnClickListener(v->hide());progress.addView(back,new LinearLayout.LayoutParams(-1,-2));
   screen.addView(progress,new FrameLayout.LayoutParams(-1,-1));screen.setVisibility(View.GONE);host.addView(screen,new FrameLayout.LayoutParams(-1,-1));
   web.loadUrl(START);
+ }
+ private void refreshApproved(){
+  if(!showing||!loaded||web==null||payload!=null||!trusted(Uri.parse(web.getUrl()==null?"":web.getUrl())))return;
+  int attempt=generation;
+  web.evaluateJavascript("(function(){if(location.origin!=='"+ORIGIN+"'||location.pathname!=='/conversations'||window!==window.top||typeof window.__bubbliBackupRefreshScope!=='function')return [];return window.__bubbliBackupRefreshScope();})()",value->{
+   if(attempt!=generation||!showing||web==null||!loaded||!trusted(Uri.parse(web.getUrl()==null?"":web.getUrl())))return;
+   try{
+    org.json.JSONArray arr=new org.json.JSONArray(value);
+    if(arr.length()<1||arr.length()>200)throw new IllegalArgumentException();
+    java.util.LinkedHashSet<String> ids=new java.util.LinkedHashSet<>();
+    for(int i=0;i<arr.length();i++){String id=arr.getString(i);if(!id.matches("[a-f0-9]{64}"))throw new IllegalArgumentException();ids.add(id);}
+    hide();openBackupRefresh.accept(ids.toArray(new String[0]));
+   }catch(Exception e){Toast.makeText(activity,"No approved backup conversations available in this device workspace. Import a reviewed backup first.",Toast.LENGTH_LONG).show();}
+  });
  }
  void openSaved(){
   cancelTransfer();feedback=null;

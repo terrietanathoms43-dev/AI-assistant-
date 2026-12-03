@@ -5,10 +5,10 @@ import {parseDirectAndroidImport} from "@/lib/android-handoff";
 import {useWorkspace} from "./provider";
 type Receipt={chatId:string;count:number};
 type Receiver=(raw:string)=>"pending"|"imported"|"rejected";
-declare global {interface Window{__bubbliDirectImport?:Receiver}}
+declare global {interface Window{__bubbliDirectImport?:Receiver;__bubbliBackupRefreshScope?:()=>string[]}}
 /** Idempotent receiver for locally persisted chats for the Android companion's already-reviewed import. */
 export function DirectAndroidImport(){
- const {importChat,importBackup,selectedChats,messages}=useWorkspace();
+ const {importChat,importBackup,backupRefreshScope,selectedChats,messages}=useWorkspace();
  const receipts=useRef(new Map<string,Receipt>());
  const router=useRouter(),pathname=usePathname();
  useEffect(()=>{
@@ -44,7 +44,8 @@ export function DirectAndroidImport(){
    }catch{return "rejected";}
   };
   window.__bubbliDirectImport=receive;
-  return ()=>{if(window.__bubbliDirectImport===receive)delete window.__bubbliDirectImport;};
- },[importChat,importBackup,selectedChats,messages,pathname,router]);
+  window.__bubbliBackupRefreshScope=backupRefreshScope;
+  return ()=>{if(window.__bubbliDirectImport===receive)delete window.__bubbliDirectImport;if(window.__bubbliBackupRefreshScope===backupRefreshScope)delete window.__bubbliBackupRefreshScope;};
+ },[importChat,importBackup,backupRefreshScope,selectedChats,messages,pathname,router]);
  return null;
 }

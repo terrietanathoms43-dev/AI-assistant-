@@ -45,3 +45,7 @@ An individual chat can be named from an explicitly selected Android phone contac
 ## Change notifications and native verification
 
 Periodic checks can optionally post a generic change notification, with Android runtime permission when required. It contains no private content, file name or path. Notification only triggers for a new metadata fingerprint; dismissal does not imply import. Turning off notices or folder checks cancels the visible notification. The Android emulator workflow exercises the actual native SQLite adapter with fictional data, tests missing-grant scheduling rejection and key deletion in a fresh test app. This does not replace physical-device SAF, credential or install/upgrade verification.
+
+## Scoped foreground refresh
+
+From the companion Chats view, an explicit refresh link reads the current device workspace's opaque backup chat IDs only. The non-exported native reader receives that bounded list, opens the newest supported remembered backup, and filters chat discovery and preview to matching IDs. The user must still confirm permission and authenticate; refresh-only commit rejects removed or unknown chats atomically. No names, message bodies, folder paths or keys are returned from the scope function. Account-mode returns an empty scope. This is a streamlined foreground refresh, not an unattended message import. The periodic job stays metadata-only.
