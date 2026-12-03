@@ -1,0 +1,29 @@
+package com.contextbridge.backupprobe;
+import java.io.*;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.util.Arrays;
+import java.util.zip.DeflaterOutputStream;
+import javax.crypto.Cipher;
+import javax.crypto.spec.*;
+
+public class Crypt15ProbeTest {
+    static byte[] fixture(byte[] root) throws Exception {
+        byte[] nonce=new byte[16];Arrays.fill(nonce,(byte)7);
+        byte[] fake=new byte[4096];System.arraycopy("SQLite format 3\0".getBytes(StandardCharsets.US_ASCII),0,fake,0,16);
+        ByteArrayOutputStream z=new ByteArrayOutputStream();try(DeflaterOutputStream d=new DeflaterOutputStream(z)){d.write(fake);}
+        Cipher c=Cipher.getInstance("AES/GCM/NoPadding");c.init(Cipher.ENCRYPT_MODE,new SecretKeySpec(Crypt15Probe.derive(root),"AES"),new GCMParameterSpec(128,nonce));
+        ByteArrayOutputStream f=new ByteArrayOutputStream();f.write(new byte[]{20,26,18,10,16});f.write(nonce);f.write(c.doFinal(z.toByteArray()));f.write(MessageDigest.getInstance("MD5").digest(f.toByteArray()));return f.toByteArray();
+    }
+    static void reject(byte[] f,byte[] k) throws Exception {try{Crypt15Probe.verify(f,k);throw new AssertionError("Unexpected success");}catch(IOException|java.security.GeneralSecurityException expected){}}
+    public static void main(String[] args)throws Exception{
+        byte[] key=Crypt15Probe.parseKey("12".repeat(32));
+        byte[] f=fixture(key);Crypt15Probe.verify(f,key);
+        reject(f,new byte[32]);
+        byte[] tampered=f.clone();tampered[30]^=1;reject(tampered,key);
+        byte[] forged=tampered.clone();byte[] hash=MessageDigest.getInstance("MD5").digest(Arrays.copyOf(forged,forged.length-16));System.arraycopy(hash,0,forged,forged.length-16,16);reject(forged,key);
+        reject(Arrays.copyOf(f,30),key);
+        try{Crypt15Probe.parseKey("wrong");throw new AssertionError();}catch(IOException expected){}
+        System.out.println("Synthetic full-backup compatibility and rejection tests passed.");
+    }
+}

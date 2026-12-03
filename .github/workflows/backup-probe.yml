@@ -1,0 +1,40 @@
+name: Bubbli Backup Lab
+on:
+  push:
+    branches: ['prototype/whatsapp-backup-sync']
+    paths:
+      - 'android/backup-probe/**'
+      - 'android/settings.gradle'
+      - '.github/workflows/backup-probe.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    if: github.ref == 'refs/heads/prototype/whatsapp-backup-sync'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Synthetic decryption and rejection tests
+        run: |
+          mkdir -p /tmp/backup-probe
+          javac -d /tmp/backup-probe android/backup-probe/src/main/java/com/contextbridge/backupprobe/Crypt15Probe.java android/backup-probe/tests/Crypt15ProbeTest.java
+          java -cp /tmp/backup-probe com.contextbridge.backupprobe.Crypt15ProbeTest
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+      - name: Build standalone offline APK
+        working-directory: android
+        run: gradle --no-daemon :backup-probe:assembleDebug :backup-probe:lintDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Bubbli-Backup-Lab
+          path: android/backup-probe/build/outputs/apk/debug/backup-probe-debug.apk
+          if-no-files-found: error
+          retention-days: 14

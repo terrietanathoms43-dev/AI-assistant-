@@ -6,4 +6,4 @@ dependencyResolutionManagement {
     repositories { google(); mavenCentral() }
 }
 rootProject.name = 'ContextBridgeCompanion'
-include ':app'
+include ':app', ':backup-probe'
