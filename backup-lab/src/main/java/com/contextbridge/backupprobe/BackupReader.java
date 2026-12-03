@@ -36,10 +36,22 @@ public final class BackupReader implements AutoCloseable {
         if(!names.containsAll(Arrays.asList(columns)))throw new IllegalArgumentException("Unsupported schema");
     }
     private boolean hasSubject(){try(Cursor c=db.rawQuery("PRAGMA table_info(chat)",null)){while(c.moveToNext())if("subject".equals(c.getString(1)))return true;return false;}}
-    public List<Chat> chats(String source){
+    public List<Chat> chats(String source){return chats(source,null);}
+    public List<Chat> chats(String source,Set<String> approved){
         List<Chat> result=new ArrayList<>();
-        try(Cursor c=db.rawQuery(hasSubject()?BackupSchema.CHATS_WITH_SUBJECT:BackupSchema.CHATS,null)){
-            while(c.moveToNext()){if(result.size()==MAX_CHATS)break;result.add(new Chat(c.getLong(0),c.getString(1),c.getLong(2),source,c.getColumnCount()>3?c.getString(3):null));}
+        if(approved!=null&&approved.isEmpty())return result;
+        String query=hasSubject()?BackupSchema.CHATS_WITH_SUBJECT:BackupSchema.CHATS;
+        if(approved!=null)query=query.replace("LIMIT 201","LIMIT 10001");
+        try(Cursor c=db.rawQuery(query,null)){
+            int inspected=0;
+            while(c.moveToNext()){
+                if(Thread.currentThread().isInterrupted())throw new IllegalStateException("Cancelled");
+                if(++inspected>10000)throw new IllegalArgumentException("Too many chat candidates; use individual import");
+                if(result.size()==MAX_CHATS)break;
+                Chat chat=new Chat(c.getLong(0),c.getString(1),c.getLong(2),source,c.getColumnCount()>3?c.getString(3):null);
+                if(approved==null||approved.contains(chat.id))result.add(chat);
+                if(approved!=null&&result.size()==approved.size())break;
+            }
         }
         return result;
     }

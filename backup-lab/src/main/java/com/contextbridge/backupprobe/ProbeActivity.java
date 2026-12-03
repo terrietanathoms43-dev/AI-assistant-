@@ -266,7 +266,7 @@ public final class ProbeActivity extends Activity {
                 try(OutputStream dbout=new FileOutputStream(temp)){Crypt15Probe.verify(file,root,dbout);}
                 try(BackupReader reader=new BackupReader(temp)){
                     if(readMessages){messages=new ArrayList<>();for(BackupReader.Chat target:targets){if(scopedRefresh&&!approvedIds.contains(target.id))throw new IOException("Unapproved chat");messages.add(reader.messages(target,source,offset,PAGE_SIZE));}result="Review selected text messages. Nothing imported yet.";}
-                    else{chats=reader.chats(source);if(scopedRefresh)chats.removeIf(c->!approvedIds.contains(c.id));result=chats.isEmpty()?"No supported approved text conversations found.":"Authenticated backup. Choose conversations to review.";}
+                    else{chats=reader.chats(source,scopedRefresh?approvedIds:null);result=chats.isEmpty()?"No supported approved text conversations found.":"Authenticated backup. Choose conversations to review.";}
                 }
                 if(remember&&!Thread.currentThread().isInterrupted()){
                     try{BackupKeyVault.save(this,root);result+=" Key saved with device credential protection.";}

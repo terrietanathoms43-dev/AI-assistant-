@@ -27,6 +27,8 @@ public final class BackupDeviceTest extends Instrumentation {
             try(BackupReader r=new BackupReader(fixture)){
                 List<BackupReader.Chat> chats=r.chats("fictional-source");
                 check(chats.size()==2,"Expected two chats");
+                check(r.chats("fictional-source",java.util.Collections.singleton(chats.get(1).id)).size()==1,"Scoped chat filtering");
+                check(r.chats("different-source",java.util.Collections.singleton(chats.get(1).id)).isEmpty(),"Source isolation");
                 check("Fictional group".equals(chats.get(0).label),"Group subject");
                 check(r.messages(chats.get(0),"fictional-source",0,20).size()==1,"Media exclusion");
                 BackupReader.Message first=r.messages(chats.get(1),"fictional-source",0,1).get(0);

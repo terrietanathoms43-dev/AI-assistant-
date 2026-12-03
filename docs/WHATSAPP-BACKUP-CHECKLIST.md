@@ -12,7 +12,7 @@ Active branch: main. Preserved fallback: whatsapp-export-version. Do not remove 
 - [x] Verify updated Android build and lint (run 47207064150).
 - [x] Verify independently sourced sanitized modern full backup, SQLite integrity and core schema in CI (run 47207064150).
 - [ ] Real Android device: confirm readable local file, actual matching key, compatibility and limits. Do not change backup protection or delete WhatsApp data merely to test.
-- [x] Implement encrypted-only staging, dynamic memory cap up to 64 MiB, expanded database cap 256 MiB, cancellation and disk checks; CI and device tests pending.
+- [x] Implement encrypted-only staging, dynamic memory cap up to 64 MiB, expanded database cap 256 MiB, cancellation and disk checks; 25 MiB staging and Android/web workflows passed (47216806941, 47216806954, 47216807042); device tests pending.
 
 ## B. Extract and preview
 - [x] Implement read-only schema-allowlisted adapter; static SQL executed against independent fixture (run 47207682883).
@@ -20,7 +20,7 @@ Active branch: main. Preserved fallback: whatsapp-export-version. Do not remove 
 - [x] Implement selected text query, direction, timestamp and sender pseudonym; independent schema and fictional populated SQL fixture passed (run 47207682883); device verification pending.
 - [ ] Security review of temporary plaintext handling, crash cleanup, memory and lifecycle limits.
 - [ ] Test empty chats, groups, unsupported schema, large files, corrupt data, cancellation. Add 25 MiB staging and cancellation test; full decryption and physical device tests remain.
-- [x] Implement older text-message history page selection with bounded review; tests pending.
+- [x] Implement older text-message history page selection with bounded review; SQL paging and Android build passed (47216806941, 47216806954); physical testing pending.
 - [x] Implement individual name lookup through explicitly selected Android phone contact and exact number match; group subject already supported. No broad contact permission; device picker testing pending.
 - [x] Implement explicit per-chat selection and bounded preview; integration and device verification pending.
 
@@ -29,7 +29,7 @@ Active branch: main. Preserved fallback: whatsapp-export-version. Do not remove 
 - [x] Implement pure workspace batch planning with stable source-scoped IDs and UTC timestamps; unit tests passed; native transfer wired; end-to-end device test pending.
 - [x] Implement deterministic source-scoped identity and within-preview deduplication; workspace repeat-import browser test passed (47208660132); updated storage-failure regression passed (47209244169).
 - [x] Implement bounded, all-or-nothing state planning without writes; unit and browser tests passed. Device-workspace commit wired; account-mode intentionally blocked until isolation verification. Browser repeat-import verification passed (47208660132); storage-failure regression passed (47209244169), device tests pending.
-- [ ] Verify assistant search, summaries, topics and removal using selected imports; no private data exposed to demo APIs.
+- [ ] Verify assistant search, summaries, topics and removal using selected imports; no private data exposed to demo APIs. End-to-end browser test added; awaiting CI.
 
 ## D. Periodic backup synchronization
 - [x] Implement opt-in remembered read-only SAF folder, manual rescans, explicit revocation; actual Android tests pending.
@@ -38,7 +38,7 @@ Active branch: main. Preserved fallback: whatsapp-export-version. Do not remove 
 - [x] Implement optional credential-gated Android Keystore wrapping after successful verification, and forget key control; physical verification pending.
 - [ ] Verify key persistence, cancellation, lock removal, rotation and revocation on device.
 - [x] Implement opt-in periodic metadata-only candidate detection and status; manual re-authentication and digest validation before preview already implemented.
-- [x] Implement optional generic change notifications, explicit permission, dismissal and cancellation; CI/device tests pending.
+- [x] Implement optional generic change notifications, explicit permission, dismissal and cancellation; Android build passed (47217115997), physical verification pending.
 - [ ] Verify metadata detection after restart and changes on physical Android; background detection does not prove content changes.
 - [x] Implement explicit reviewed refresh-only mode, rejects entire batch if any chat is not already imported or has been removed; unit and browser verification passed (47210344941).
 - [x] Implement native JobScheduler periodic metadata checks, approximately six-hour interval, battery constraint and cancellation; device scheduling tests pending. No background decryption or silent imports.

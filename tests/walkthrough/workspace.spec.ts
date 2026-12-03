@@ -412,3 +412,36 @@ test("native refresh scope exposes only currently imported opaque backup IDs",as
  await page.waitForFunction(()=>typeof (window as unknown as {__bubbliBackupRefreshScope?:unknown}).__bubbliBackupRefreshScope==="function");
  expect(await scope()).toEqual([id]);
 });
+
+test("approved backup text powers local search, topics and assistant; deletion removes scope",async({page})=>{
+ const requests:string[]=[];
+ page.on("request",r=>{if(/\/api\/(agent-demo|mcp-demo)/.test(r.url()))requests.push(r.url());});
+ await page.addInitScript(()=>Object.defineProperty(navigator,"userAgent",{configurable:true,get:()=> "BubbliCompanion/0.1.15"}));
+ await page.goto("/conversations");
+ await page.waitForFunction(()=>typeof (window as unknown as {__bubbliDirectImport?:unknown}).__bubbliDirectImport==="function");
+ const id="a".repeat(64),body="We agreed on a fictional lavender venue.";
+ const batch={version:1,chats:[{id,kind:"group",label:"Backup planning",rows:[{id:"b".repeat(64),sender:"You",timestamp:1700000000000,body}]}]};
+ const status=await page.evaluate(raw=>(window as unknown as {__bubbliDirectImport:(raw:string)=>string}).__bubbliDirectImport(raw),JSON.stringify({type:"bubbli-reviewed-backup",consent:true,batch}));
+ expect(status).toBe("imported");
+ await page.getByRole("button",{name:"Open conversation Backup planning"}).click();
+ await page.getByPlaceholder("Search a topic or word").fill("lavender");
+ await expect(page.getByText("1 matching messages",{exact:true})).toBeVisible();
+ await page.goto("/topics");
+ await page.getByRole("button",{name:"Add topic"}).click();
+ await page.getByPlaceholder("Workshop planning").fill("Lavender plans");
+ await page.getByPlaceholder("venue").fill("lavender");
+ await page.getByRole("button",{name:"Create topic"}).click();
+ await expect(page.getByText(body,{exact:true})).toBeVisible();
+ await page.goto("/assistant");
+ await page.getByRole("textbox",{name:"Message assistant"}).fill("Show conversation Backup planning");
+ await page.getByRole("button",{name:"Send message",exact:true}).click();
+ await page.getByText("Conversation evidence (1)",{exact:true}).click();
+ await expect(page.getByText(body,{exact:true}).first()).toBeVisible();
+ await page.goto("/conversations");
+ await page.getByRole("button",{name:"Remove",exact:true}).click();
+ await expect(page.getByRole("button",{name:"Open conversation Backup planning"})).toHaveCount(0);
+ await expect.poll(()=>page.evaluate(()=>(window as unknown as {__bubbliBackupRefreshScope:()=>string[]}).__bubbliBackupRefreshScope())).toEqual([]);
+ await page.goto("/topics");
+ await expect(page.getByText("No matching messages yet.",{exact:true})).toBeVisible();
+ expect(requests).toEqual([]);
+});
