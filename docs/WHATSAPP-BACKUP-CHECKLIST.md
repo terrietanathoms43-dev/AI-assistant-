@@ -15,18 +15,18 @@ Active branch: main. Preserved fallback: whatsapp-export-version. Do not remove 
 - [ ] Plan bounded larger backups, unsupported formats and clear failure messages.
 
 ## B. Extract and preview
-- [x] Implement read-only schema-allowlisted adapter; independent SQL test pending.
+- [x] Implement read-only schema-allowlisted adapter; static SQL executed against independent fixture (run 47207682883).
 - [x] Implement local-only chat list with opaque per-session preview IDs; persistent per-account source mapping pending.
-- [x] Implement selected text query, direction, timestamp and sender pseudonym; device and fixture verification pending.
+- [x] Implement selected text query, direction, timestamp and sender pseudonym; independent schema and fictional populated SQL fixture passed (run 47207682883); device verification pending.
 - [ ] Security review of temporary plaintext handling, crash cleanup, memory and lifecycle limits.
 - [ ] Test empty chats, groups, unsupported schema, large files, corrupt data, cancellation.
 - [x] Implement explicit per-chat selection and bounded preview; integration and device verification pending.
 
 ## C. Bubbli integration
 - [ ] Add Backup import alongside existing export in Chats; reuse local workspace flow.
-- [ ] Map selected records to Bubbli chat/message IDs, preserve provenance and source timestamps.
+- [x] Implement pure workspace batch planning with stable source-scoped IDs and UTC timestamps; tests pending, native transfer not connected.
 - [x] Implement deterministic source-scoped identity and within-preview deduplication; persistent workspace idempotence remains pending.
-- [ ] Atomic bounded batch import and storage-failure rollback; prevent cross-account mixing.
+- [x] Implement bounded, all-or-nothing state planning without writes; tests pending. Actual storage commit, account binding and rollback verification pending.
 - [ ] Verify assistant search, summaries, topics and removal using selected imports; no private data exposed to demo APIs.
 
 ## D. Periodic backup synchronization
