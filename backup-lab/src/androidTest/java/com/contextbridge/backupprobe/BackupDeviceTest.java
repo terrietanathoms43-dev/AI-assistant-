@@ -1,0 +1,50 @@
+package com.contextbridge.backupprobe;
+import android.app.Instrumentation;
+import android.app.Activity;
+import android.os.Bundle;
+import android.content.Context;
+import android.database.sqlite.SQLiteDatabase;
+import java.io.File;
+import java.util.List;
+
+/** Executed in a fresh CI emulator, with only fictional data. */
+public final class BackupDeviceTest extends Instrumentation {
+    @Override public void onCreate(Bundle args){super.onCreate(args);start();}
+    private void check(boolean condition,String msg){if(!condition)throw new AssertionError(msg);}
+    @Override public void onStart(){
+        Bundle result=new Bundle();File fixture=null;
+        try{
+            Context c=getTargetContext();
+            fixture=File.createTempFile("fictional-device-",".db",c.getCacheDir());
+            try(SQLiteDatabase db=SQLiteDatabase.openOrCreateDatabase(fixture,null)){
+                db.execSQL("CREATE TABLE jid(_id INTEGER PRIMARY KEY,raw_string TEXT)");
+                db.execSQL("CREATE TABLE chat(_id INTEGER PRIMARY KEY,jid_row_id INTEGER,subject TEXT)");
+                db.execSQL("CREATE TABLE message(_id INTEGER PRIMARY KEY,chat_row_id INTEGER,key_id TEXT,from_me INTEGER,timestamp INTEGER,text_data TEXT,message_type INTEGER,sender_jid_row_id INTEGER)");
+                db.execSQL("INSERT INTO jid VALUES(1,'10000000000@s.whatsapp.net'),(2,'fictional@g.us')");
+                db.execSQL("INSERT INTO chat VALUES(1,1,NULL),(2,2,'Fictional group')");
+                db.execSQL("INSERT INTO message VALUES(1,1,'m1',0,1700000000000,'Earlier',0,1),(2,1,'m2',1,1700000000000,'Later tie',0,NULL),(3,2,'m3',0,1700000001000,'Group row',0,1),(4,2,'m4',0,1700000002000,'Excluded media',1,1)");
+            }
+            try(BackupReader r=new BackupReader(fixture)){
+                List<BackupReader.Chat> chats=r.chats("fictional-source");
+                check(chats.size()==2,"Expected two chats");
+                check("Fictional group".equals(chats.get(0).label),"Group subject");
+                check(r.messages(chats.get(0),"fictional-source",0,20).size()==1,"Media exclusion");
+                BackupReader.Message first=r.messages(chats.get(1),"fictional-source",0,1).get(0);
+                BackupReader.Message second=r.messages(chats.get(1),"fictional-source",1,1).get(0);
+                check(first.outgoing&&"Later tie".equals(first.text),"Stable timestamp tie paging");
+                check(!second.outgoing&&"Earlier".equals(second.text)&&!first.id.equals(second.id),"Older row identity");
+                check(r.messages(chats.get(1),"fictional-source",2,1).isEmpty(),"Empty history page");
+            }
+            try(SQLiteDatabase db=SQLiteDatabase.openDatabase(fixture.getAbsolutePath(),null,SQLiteDatabase.OPEN_READWRITE)){db.execSQL("DROP TABLE jid");}
+            boolean rejected=false;try(BackupReader ignored=new BackupReader(fixture)){}catch(RuntimeException e){rejected=true;}
+            check(rejected,"Unsupported schema must reject");
+            BackupWatch.disable(c);
+            check(!BackupWatch.enable(c),"Scheduling without a grant must reject");
+            check(!BackupWatch.enabled(c),"Watch must remain disabled");
+            check(BackupKeyVault.forget(c),"Forget key in clean test app");
+            check(!BackupKeyVault.has(c),"No saved key");
+            result.putString("stream","\nBUBBLI_NATIVE_TESTS_PASSED\n");finish(Activity.RESULT_OK,result);
+        }catch(Throwable t){result.putString("stream","\nBUBBLI_NATIVE_TESTS_FAILED: "+t+"\n");finish(Activity.RESULT_CANCELED,result);}
+        finally{if(fixture!=null)fixture.delete();}
+    }
+}

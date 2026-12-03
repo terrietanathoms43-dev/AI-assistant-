@@ -1,0 +1,46 @@
+name: Bubbli native emulator checks
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'backup-lab/**'
+      - '.github/workflows/backup-emulator.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+      - name: Build offline app and instrumentation
+        working-directory: backup-lab
+        run: gradle --no-daemon assembleDebug assembleDebugAndroidTest
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Run native reader tests on Android 35
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          script: |
+            adb install -r $(find backup-lab/build/outputs/apk/debug -name '*.apk' -print -quit)
+            adb install -r $(find backup-lab/build/outputs/apk/androidTest/debug -name '*.apk' -print -quit)
+            adb shell am instrument -w com.contextbridge.backupprobe.test/com.contextbridge.backupprobe.BackupDeviceTest | tee /tmp/bubbli-native-tests.log
+            grep -q BUBBLI_NATIVE_TESTS_PASSED /tmp/bubbli-native-tests.log
+            ! grep -q BUBBLI_NATIVE_TESTS_FAILED /tmp/bubbli-native-tests.log

@@ -6,6 +6,7 @@ android {
         applicationId 'com.contextbridge.backupprobe'
         minSdk 28
         targetSdk 35
+        testInstrumentationRunner 'com.contextbridge.backupprobe.BackupDeviceTest'
         versionCode 1
         versionName '0.1.0'
     }

@@ -24,7 +24,8 @@ public final class ProbeActivity extends Activity {
     private EditText key;
     private Button choose,folder,verify,savedFolder,forgetFolder;
     private CheckBox rememberFolder,rememberKey,useSavedKey,refreshOnly;
-    private Button forgetKey,watchToggle,contactName;
+    private Button forgetKey,watchToggle,contactName,noticeToggle,dismissNotice;
+    private static final int NOTICE_PERMISSION=905;
     private EditText historyPage;
     private final java.util.Map<String,String> aliases=new java.util.HashMap<>();
     private static final int PAGE_SIZE=20;
@@ -66,6 +67,14 @@ public final class ProbeActivity extends Activity {
             if(BackupWatch.enabled(this)){BackupWatch.disable(this);status.setText("Periodic checks disabled.");updateFolderButtons();return;}
             new AlertDialog.Builder(this).setTitle("Check remembered folder periodically?").setMessage("Android may check approximately every six hours, including after restart. Only backup file metadata is inspected. No key is unlocked and no messages are imported automatically. You can disable checks or forget the folder at any time.").setNegativeButton("Cancel",null).setPositiveButton("Enable",(d,w)->{status.setText(BackupWatch.enable(this)?"Periodic detection enabled.":"Remember a readable folder first.");updateFolderButtons();}).show();
         });
+        noticeToggle=new Button(this);body.addView(noticeToggle);
+        noticeToggle.setOnClickListener(v->{if(!BackupWatch.enabled(this)||busy||authPending)return;
+            if(BackupWatch.notices(this)){BackupWatch.setNotices(this,false);updateFolderButtons();return;}
+            if(android.os.Build.VERSION.SDK_INT>=33&&!BackupNotice.allowed(this))requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},NOTICE_PERMISSION);
+            else{BackupWatch.setNotices(this,true);updateFolderButtons();}
+        });
+        dismissNotice=new Button(this);dismissNotice.setText("Dismiss backup change notice");body.addView(dismissNotice);
+        dismissNotice.setOnClickListener(v->{BackupWatch.acknowledge(this);status.setText(BackupWatch.status(this));});
         key=new EditText(this);key.setHint("Backup encryption key");key.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PASSWORD|InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);key.setSingleLine(true);key.setSaveEnabled(false);key.setImportantForAutofill(android.view.View.IMPORTANT_FOR_AUTOFILL_NO);key.setImeOptions(android.view.inputmethod.EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);body.addView(key);
         useSavedKey=new CheckBox(this);useSavedKey.setText("Use saved key with device unlock");useSavedKey.setSaveEnabled(false);body.addView(useSavedKey);
         useSavedKey.setOnCheckedChangeListener((v,on)->{if(on){key.getText().clear();rememberKey.setChecked(false);}key.setEnabled(!on&&!busy&&!authPending);rememberKey.setEnabled(!on&&!busy&&!authPending);});
@@ -112,7 +121,11 @@ public final class ProbeActivity extends Activity {
             String label=name.trim().substring(0,Math.min(80,name.trim().length()));aliases.put(chat.id,label);status.setText("Selected chat named "+label+". The number will not be transferred.");
         }catch(Exception e){status.setText("Contact name unavailable. Rename the chat after import.");}
     }
-    private void updateFolderButtons(){boolean saved=BackupFolderGrant.saved(this)!=null;savedFolder.setEnabled(saved&&!busy&&!authPending);forgetFolder.setEnabled(saved&&!busy&&!authPending);watchToggle.setEnabled(saved&&!busy&&!authPending);watchToggle.setText(BackupWatch.enabled(this)?"Disable periodic backup checks":"Enable periodic backup checks");}
+    @Override public void onRequestPermissionsResult(int request,String[] permissions,int[] grants){
+        super.onRequestPermissionsResult(request,permissions,grants);
+        if(request==NOTICE_PERMISSION){BackupWatch.setNotices(this,BackupNotice.allowed(this));updateFolderButtons();}
+    }
+    private void updateFolderButtons(){boolean saved=BackupFolderGrant.saved(this)!=null;savedFolder.setEnabled(saved&&!busy&&!authPending);forgetFolder.setEnabled(saved&&!busy&&!authPending);watchToggle.setEnabled(saved&&!busy&&!authPending);watchToggle.setText(BackupWatch.enabled(this)?"Disable periodic backup checks":"Enable periodic backup checks");noticeToggle.setEnabled(BackupWatch.enabled(this)&&!busy&&!authPending);noticeToggle.setText(BackupWatch.notices(this)?"Disable backup notifications":"Enable backup notifications");dismissNotice.setEnabled(BackupWatch.enabled(this)&&!busy&&!authPending);}
     private void updateKeyButtons(){historyPage.setEnabled(!busy&&!authPending);contactName.setEnabled(!busy&&!authPending&&selectedChats.size()==1);refreshOnly.setEnabled(!busy&&!authPending);boolean has=BackupKeyVault.has(this);useSavedKey.setEnabled(has&&!busy&&!authPending);if(!has)useSavedKey.setChecked(false);forgetKey.setEnabled(has&&!busy&&!authPending);key.setEnabled(!useSavedKey.isChecked()&&!busy&&!authPending);rememberKey.setEnabled(!useSavedKey.isChecked()&&!busy&&!authPending);}
     private void scanFolder(Uri tree){
         if(busy||authPending)return;

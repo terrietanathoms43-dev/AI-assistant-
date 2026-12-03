@@ -38,6 +38,7 @@ Active branch: main. Preserved fallback: whatsapp-export-version. Do not remove 
 - [x] Implement optional credential-gated Android Keystore wrapping after successful verification, and forget key control; physical verification pending.
 - [ ] Verify key persistence, cancellation, lock removal, rotation and revocation on device.
 - [x] Implement opt-in periodic metadata-only candidate detection and status; manual re-authentication and digest validation before preview already implemented.
+- [x] Implement optional generic change notifications, explicit permission, dismissal and cancellation; CI/device tests pending.
 - [ ] Verify metadata detection after restart and changes on physical Android; background detection does not prove content changes.
 - [x] Implement explicit reviewed refresh-only mode, rejects entire batch if any chat is not already imported or has been removed; unit and browser verification passed (47210344941).
 - [x] Implement native JobScheduler periodic metadata checks, approximately six-hour interval, battery constraint and cancellation; device scheduling tests pending. No background decryption or silent imports.
@@ -46,7 +47,8 @@ Active branch: main. Preserved fallback: whatsapp-export-version. Do not remove 
 
 ## E. Release and verification
 - [x] Baseline web lint, typecheck, unit tests, production build and full browser regression passed (47208660132); latest pre-key-vault full web suite also passed (47209244169); latest refresh-only web suite passed (47210344941); re-run on final release candidate.
-- [ ] Android lint, decryption and extraction fixtures, device install and upgrade, retention and permission tests.
+- [x] Add native Android emulator instrumentation for database schema, pagination and fail-closed missing grant; execution pending.
+- [ ] Android lint, decryption and extraction fixtures, physical device install and upgrade, retention and permission tests.
 - [ ] Verify permanent signing configuration before publishing candidate 0.1.15 (code 16). Automatic publication paused; signed explicit workflow dispatch required.
 - [ ] Verify Vercel update API, Supabase account isolation, rollback and export fallback.
 - [ ] Update documentation and approve release only after evidence.

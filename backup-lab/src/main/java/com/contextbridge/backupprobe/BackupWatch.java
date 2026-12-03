@@ -27,7 +27,13 @@ final class BackupWatch {
             return true;
         }catch(RuntimeException e){return false;}
     }
-    static synchronized void disable(Context c){prefs(c).edit().clear().commit();JobScheduler scheduler=c.getSystemService(JobScheduler.class);if(scheduler!=null)scheduler.cancel(JOB_ID);}
+    static synchronized void disable(Context c){prefs(c).edit().clear().commit();BackupNotice.clear(c);JobScheduler scheduler=c.getSystemService(JobScheduler.class);if(scheduler!=null)scheduler.cancel(JOB_ID);}
+    static synchronized void setNotices(Context c,boolean on){
+        if(on&&enabled(c)&&BackupNotice.allowed(c))prefs(c).edit().putBoolean("notices",true).commit();
+        else{prefs(c).edit().remove("notices").commit();BackupNotice.clear(c);}
+    }
+    static boolean notices(Context c){return enabled(c)&&prefs(c).getBoolean("notices",false);}
+    static synchronized void acknowledge(Context c){if(!enabled(c))return;prefs(c).edit().putBoolean("reviewPending",false).putString("status","Backup change notice dismissed. Import status is unchanged.").commit();BackupNotice.clear(c);}
     static String status(Context c){return prefs(c).getString("status","No periodic check yet.");}
     static List<BackupCandidates.Entry> list(Context c,Uri tree)throws IOException{
         List<BackupCandidates.Entry> entries=new ArrayList<>();
@@ -62,8 +68,9 @@ final class BackupWatch {
         synchronized(BackupWatch.class){
         if(cancelled.getAsBoolean()||!enabled(c)||!tree.equals(BackupFolderGrant.saved(c)))return;
         android.content.SharedPreferences.Editor edit=prefs(c).edit().putString("status",summary).putLong("checked",System.currentTimeMillis());
-        if(fingerprint!=null){boolean pending=!fingerprint.equals(prefs(c).getString("fingerprint",""))||prefs(c).getBoolean("reviewPending",false);edit.putString("fingerprint",fingerprint).putBoolean("reviewPending",pending);}
-        edit.commit();
+        boolean newlyChanged=fingerprint!=null&&!fingerprint.equals(prefs(c).getString("fingerprint",""));
+        if(fingerprint!=null){boolean pending=newlyChanged||prefs(c).getBoolean("reviewPending",false);edit.putString("fingerprint",fingerprint).putBoolean("reviewPending",pending);}
+        if(edit.commit()&&newlyChanged&&notices(c))BackupNotice.show(c);
         }
     }
 }
