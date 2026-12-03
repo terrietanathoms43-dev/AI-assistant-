@@ -69,7 +69,7 @@ public final class ProbeActivity extends Activity {
         if(result!=RESULT_OK||data==null)return;
         Uri uri=data.getData();if(uri==null||!"content".equals(uri.getScheme()))return;
         if(req==PICK){resetPreview();chosen=uri;status.setText("File selected. Enter the matching key.");}
-        if(req==PICK_FOLDER){if(rememberFolder.isChecked()&&!BackupFolderGrant.remember(this,uri,data.getFlags())){status.setText("Could not remember this folder. You can still use the current selection.");}updateFolderButtons();scanFolder(uri);}
+        if(req==PICK_FOLDER){if(rememberFolder.isChecked()&&!BackupFolderGrant.remember(this,uri,data.getFlags())){status.setText("Could not remember this folder. Forget the old saved folder first or continue with this selection.");}updateFolderButtons();scanFolder(uri);}
     }
     private void updateFolderButtons(){boolean saved=BackupFolderGrant.saved(this)!=null;savedFolder.setEnabled(saved&&!busy);forgetFolder.setEnabled(saved&&!busy);}
     private void scanFolder(Uri tree){
@@ -95,7 +95,7 @@ public final class ProbeActivity extends Activity {
             final boolean error=failed;
             final List<BackupCandidates.Entry> found=BackupCandidates.sorted(entries);
             runOnUiThread(()->{
-                if(isDestroyed())return;
+                if(isDestroyed()||isFinishing())return;
                 busy=false;updateFolderButtons();choose.setEnabled(true);folder.setEnabled(true);verify.setEnabled(true);
                 if(error){status.setText("Folder unavailable. Select a backup file individually.");return;}
                 if(found.isEmpty()){status.setText("No supported full .crypt15 files found here. Choose WhatsApp's Databases folder.");return;}
@@ -120,7 +120,7 @@ public final class ProbeActivity extends Activity {
     private void pickChat(){
         String[] labels=new String[discovered.size()];boolean[] checks=new boolean[labels.length];
         for(int i=0;i<labels.length;i++){BackupReader.Chat c=discovered.get(i);labels[i]=c.label+" · "+c.address+" ("+c.count+" text rows)";}
-        new AlertDialog.Builder(this).setTitle("Choose up to five conversations").setMultiChoiceItems(labels,checks,(dialog,i,on)->checks[i]=on)
+        new AlertDialog.Builder(this).setTitle("Choose up to five conversations (latest 200 shown)").setMultiChoiceItems(labels,checks,(dialog,i,on)->checks[i]=on)
             .setPositiveButton("Review selection",(dialog,which)->{
                 selectedChats.clear();for(int i=0;i<checks.length;i++)if(checks[i])selectedChats.add(discovered.get(i));
                 if(selectedChats.isEmpty()||selectedChats.size()>5){selectedChats.clear();preview.setEnabled(false);status.setText("Select one to five conversations.");pickChat();return;}
@@ -187,7 +187,7 @@ public final class ProbeActivity extends Activity {
             finally{Arrays.fill(root,(byte)0);if(file!=null)Arrays.fill(file,(byte)0);if(temp!=null){new File(temp.getPath()+"-journal").delete();new File(temp.getPath()+"-wal").delete();new File(temp.getPath()+"-shm").delete();if(!temp.delete()){result="Temporary database cleanup failed. Close and reopen to retry cleanup.";chats=null;messages=null;}}}
             }
             final String message=result,hash=digest,scope=source;final List<BackupReader.Chat> found=chats;final List<List<BackupReader.Message>> rows=messages;
-            runOnUiThread(()->{if(isDestroyed()||isFinishing())return;busy=false;choose.setEnabled(true);folder.setEnabled(true);verify.setEnabled(true);preview.setEnabled(!selectedChats.isEmpty());status.setText(message);
+            runOnUiThread(()->{if(isDestroyed()||isFinishing())return;busy=false;updateFolderButtons();choose.setEnabled(true);folder.setEnabled(true);verify.setEnabled(true);preview.setEnabled(!selectedChats.isEmpty());status.setText(message);
                 if(found!=null&&!found.isEmpty()){discovered=new ArrayList<>(found);snapshotDigest=hash;previewSource=scope;pickChat();}
                 if(rows!=null)reviewBatch(targets,rows);
             });

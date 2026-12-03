@@ -21,13 +21,14 @@ final class BackupFolderGrant {
     static boolean remember(Context context,Uri uri,int flags){
         if(uri==null||!"content".equals(uri.getScheme())||!DocumentsContract.isTreeUri(uri)||(flags&Intent.FLAG_GRANT_READ_URI_PERMISSION)==0)return false;
         Uri prior=saved(context);
+        // Explicitly revoke the existing grant before remembering a different tree.
+        if(prior!=null&&!prior.equals(uri))return false;
         try{
             context.getContentResolver().takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION);
             if(!context.getSharedPreferences(PREFS,Context.MODE_PRIVATE).edit().putString(KEY,uri.toString()).commit()){
                 if(!uri.equals(prior))context.getContentResolver().releasePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION);
                 return false;
             }
-            if(prior!=null&&!prior.equals(uri))release(context,prior);
             return true;
         }catch(RuntimeException e){return false;}
     }

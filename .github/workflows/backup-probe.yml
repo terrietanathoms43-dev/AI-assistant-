@@ -46,14 +46,16 @@ jobs:
           with sqlite3.connect(':memory:') as db:
               db.executescript("""
               CREATE TABLE jid(_id INTEGER PRIMARY KEY,raw_string TEXT);
-              CREATE TABLE chat(_id INTEGER PRIMARY KEY,jid_row_id INTEGER);
+              CREATE TABLE chat(_id INTEGER PRIMARY KEY,jid_row_id INTEGER,subject TEXT);
               CREATE TABLE message(_id INTEGER PRIMARY KEY,chat_row_id INTEGER,key_id TEXT,from_me INTEGER,timestamp INTEGER,text_data TEXT,message_type INTEGER,sender_jid_row_id INTEGER);
               INSERT INTO jid VALUES(1,'fictional-a@s.whatsapp.net'),(2,'fictional-group@g.us'),(3,'fictional-b@lid'),(4,'status@broadcast');
-              INSERT INTO chat VALUES(10,1),(20,2),(30,4);
+              INSERT INTO chat VALUES(10,1,NULL),(20,2,'Fictional study group'),(30,4,NULL);
               INSERT INTO message VALUES(1,10,'a',0,1700000000000,'hello',0,1),(2,10,'b',1,1700000001000,'reply',0,NULL),(3,20,'c',0,1700000002000,'group text',0,3),(4,20,'d',0,1700000003000,'media',1,3),(5,30,'e',0,1700000004000,'status',0,4),(6,10,'f',0,1700000005000,NULL,0,1);
               """)
               chats = db.execute(queries['CHATS']).fetchall()
               assert [row[0] for row in chats] == [20,10]
+              named = db.execute(queries['CHATS'].replace('COUNT(m._id)','COUNT(m._id),substr(c.subject,1,80)')).fetchall()
+              assert named[0][3]=='Fictional study group' and named[1][3] is None
               group = db.execute(queries['MESSAGES'],(20,)).fetchall()
               direct = db.execute(queries['MESSAGES'],(10,)).fetchall()
               assert len(group)==1 and group[0][0]=='c' and group[0][4]=='fictional-b@lid'
