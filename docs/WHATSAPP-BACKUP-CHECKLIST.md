@@ -8,8 +8,9 @@ Active branch: main. Preserved fallback: whatsapp-export-version. Do not remove 
 - [x] Authenticated full CRYPT15 decryption with raw 64-hex key, bounded payload and wrong-key/tamper rejection.
 - [x] Initial synthetic tests, Android build and lint passed (run 47205893883).
 - [x] Implement explicit folder scan and candidate filtering, no persistent permission or background monitoring.
-- [ ] Verify new folder filter tests and Android build in CI.
-- [ ] Verify independently sourced sanitized modern full backup, SQLite integrity and schema in CI.
+- [x] Verify new folder filter tests in CI (run 47207064150).
+- [ ] Verify updated Android build and lint.
+- [x] Verify independently sourced sanitized modern full backup, SQLite integrity and core schema in CI (run 47207064150).
 - [ ] Real Android device: confirm readable local file, actual matching key, compatibility and limits. Do not change backup protection or delete WhatsApp data merely to test.
 - [ ] Plan bounded larger backups, unsupported formats and clear failure messages.
 
