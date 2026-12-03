@@ -32,11 +32,14 @@ Active branch: main. Preserved fallback: whatsapp-export-version. Do not remove 
 ## D. Periodic backup synchronization
 - [x] Implement opt-in remembered read-only SAF folder, manual rescans, explicit revocation; actual Android tests pending.
 - [ ] Verify folder authorization survives restart and revocation blocks further access on physical device.
-- [ ] User-controlled local key handling; prefer prompt on each manual run until keystore design is reviewed.
-- [ ] Design opt-in Android Keystore wrapping, clear/forget key, notification and disable controls.
-- [ ] Detect new full backup by stable file metadata and digest; re-authenticate before processing.
+- [x] Implement manual entry or explicit device-unlock retrieval of saved key; physical Android verification pending.
+- [x] Implement optional credential-gated Android Keystore wrapping after successful verification, and forget key control; physical verification pending.
+- [ ] Verify key persistence, cancellation, lock removal, rotation and revocation on device.
+- [x] Implement opt-in periodic metadata-only candidate detection and status; manual re-authentication and digest validation before preview already implemented.
+- [ ] Verify metadata detection after restart and changes on physical Android; background detection does not prove content changes.
 - [ ] Only refresh previously approved chats; review newly discovered chats before import.
-- [ ] WorkManager periodic checks, respect Android limits; not real-time WhatsApp access.
+- [x] Implement native JobScheduler periodic metadata checks, approximately six-hour interval, battery constraint and cancellation; device scheduling tests pending. No background decryption or silent imports.
+- [ ] Implement approved-chat incremental background import only after local storage/consent/revocation architecture is verified.
 - [ ] Handle missing files, key rotation, cancellation, storage, reboots, duplicate and incremental backup formats separately. Manual folder loss, cancellation and conflicting duplicate handling patched; tests pending.
 
 ## E. Release and verification

@@ -16,6 +16,7 @@ final class BackupFolderGrant {
         Uri uri=Uri.parse(raw);
         for(UriPermission p:context.getContentResolver().getPersistedUriPermissions())if(p.isReadPermission()&&p.getUri().equals(uri))return uri;
         context.getSharedPreferences(PREFS,Context.MODE_PRIVATE).edit().remove(KEY).commit();
+        BackupWatch.disable(context);
         return null;
     }
     static boolean remember(Context context,Uri uri,int flags){
@@ -33,6 +34,7 @@ final class BackupFolderGrant {
         }catch(RuntimeException e){return false;}
     }
     static boolean forget(Context context){
+        BackupWatch.disable(context);
         Uri prior=saved(context);
         if(prior!=null&&!release(context,prior))return false;
         return context.getSharedPreferences(PREFS,Context.MODE_PRIVATE).edit().remove(KEY).commit();
