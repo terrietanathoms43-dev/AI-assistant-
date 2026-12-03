@@ -32,18 +32,28 @@ jobs:
           test "$(git hash-object /tmp/backup-probe/reference.crypt15)" = b827f24206b339d5023ed41d0ffbd5aeae45668f
           java -cp /tmp/backup-probe com.contextbridge.backupprobe.Crypt15ProbeTest /tmp/backup-probe/reference.crypt15 /tmp/backup-probe/reference.db
           python3 - <<'PY'
-          import sqlite3
+          import sqlite3, re
           with sqlite3.connect('file:/tmp/backup-probe/reference.db?mode=ro', uri=True) as db:
               assert db.execute('PRAGMA quick_check').fetchone()[0] == 'ok'
               names = {row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
               assert {'chat','message','jid'} <= names, 'Expected chat schema missing'
-              print('Independent database integrity and core chat tables verified.')
+              java = open('backup-lab/src/main/java/com/contextbridge/backupprobe/BackupSchema.java').read()
+              queries = dict(re.findall(r'public static final String (\w+)="([^"]+)";', java))
+              chats = db.execute(queries['CHATS']).fetchall()
+              assert chats, 'No supported text chats in fixture'
+              rows = db.execute(queries['MESSAGES'], (chats[0][0],)).fetchall()
+              assert rows, 'No supported text messages in first chat'
+              print('Independent database integrity, chat and text-message query verified.')
           PY
           rm -f /tmp/backup-probe/reference.db
       - name: Folder candidate tests
         run: |
           javac -cp /tmp/backup-probe -d /tmp/backup-probe backup-lab/src/main/java/com/contextbridge/backupprobe/BackupCandidates.java backup-lab/tests/BackupCandidatesTest.java
           java -cp /tmp/backup-probe com.contextbridge.backupprobe.BackupCandidatesTest
+      - name: Stable source identity tests
+        run: |
+          javac -d /tmp/backup-probe backup-lab/src/main/java/com/contextbridge/backupprobe/BackupIdentity.java backup-lab/tests/BackupIdentityTest.java
+          java -cp /tmp/backup-probe com.contextbridge.backupprobe.BackupIdentityTest
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.11.1'

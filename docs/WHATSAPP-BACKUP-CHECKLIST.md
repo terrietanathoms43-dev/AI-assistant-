@@ -9,23 +9,23 @@ Active branch: main. Preserved fallback: whatsapp-export-version. Do not remove 
 - [x] Initial synthetic tests, Android build and lint passed (run 47205893883).
 - [x] Implement explicit folder scan and candidate filtering, no persistent permission or background monitoring.
 - [x] Verify new folder filter tests in CI (run 47207064150).
-- [ ] Verify updated Android build and lint.
+- [x] Verify updated Android build and lint (run 47207064150).
 - [x] Verify independently sourced sanitized modern full backup, SQLite integrity and core schema in CI (run 47207064150).
 - [ ] Real Android device: confirm readable local file, actual matching key, compatibility and limits. Do not change backup protection or delete WhatsApp data merely to test.
 - [ ] Plan bounded larger backups, unsupported formats and clear failure messages.
 
 ## B. Extract and preview
-- [ ] Validate modern schema with independent fixture, define read-only adapter with schema allowlist.
-- [ ] Build local-only chat list with stable opaque source IDs; no contact names from unrelated apps.
-- [ ] Read selected text messages, sender identity, direction, UTC timestamp and message key; exclude media and unsupported rows explicitly.
+- [x] Implement read-only schema-allowlisted adapter; independent SQL test pending.
+- [x] Implement local-only chat list with opaque per-session preview IDs; persistent per-account source mapping pending.
+- [x] Implement selected text query, direction, timestamp and sender pseudonym; device and fixture verification pending.
 - [ ] Security review of temporary plaintext handling, crash cleanup, memory and lifecycle limits.
 - [ ] Test empty chats, groups, unsupported schema, large files, corrupt data, cancellation.
-- [ ] Explicit preview and per-chat selection before import; no silent whole-backup ingestion.
+- [x] Implement explicit per-chat selection and bounded preview; integration and device verification pending.
 
 ## C. Bubbli integration
 - [ ] Add Backup import alongside existing export in Chats; reuse local workspace flow.
 - [ ] Map selected records to Bubbli chat/message IDs, preserve provenance and source timestamps.
-- [ ] Deduplicate by stable source message identifiers, not names or text; repeat import is idempotent.
+- [x] Implement deterministic source-scoped identity and within-preview deduplication; persistent workspace idempotence remains pending.
 - [ ] Atomic bounded batch import and storage-failure rollback; prevent cross-account mixing.
 - [ ] Verify assistant search, summaries, topics and removal using selected imports; no private data exposed to demo APIs.
 

@@ -77,7 +77,7 @@ public final class Crypt15Probe {
     public static void verify(byte[] file,byte[] root) throws IOException,GeneralSecurityException {
         verify(file,root,null);
     }
-    // Output is used only by the sanitized CI fixture test, never by the Android UI.
+    // Output is permitted only to a private short-lived file after GCM authentication, or a sanitized CI fixture.
     static void verify(byte[] file,byte[] root,OutputStream fixtureOutput) throws IOException,GeneralSecurityException {
         if(file.length>MAX_BYTES||file.length<64)throw new IOException("Backup size unsupported");
         Reader prefix=new Reader(file,0,file.length);int len=prefix.size();
