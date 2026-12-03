@@ -376,3 +376,22 @@ test("failed backup workspace write leaves prior saved conversations intact",asy
  await expect(page.getByRole("button",{name:"Open conversation Product workshop"})).toBeVisible();
  await expect(page.getByRole("button",{name:"Open conversation Rejected batch"})).toHaveCount(0);
 });
+
+
+test("backup refresh rejects unapproved chats and is idempotent",async({page})=>{
+ await page.addInitScript(()=>Object.defineProperty(navigator,"userAgent",{configurable:true,get:()=> "BubbliCompanion/0.1.15"}));
+ await page.goto("/conversations");
+ await page.waitForFunction(()=>typeof (window as unknown as {__bubbliDirectImport?:unknown}).__bubbliDirectImport==="function");
+ const chat={id:"a".repeat(64),kind:"group",label:"Refresh study group",rows:[{id:"b".repeat(64),sender:"You",timestamp:1700000000000,body:"Initial fictional message"}]};
+ const send=(chats:unknown[],refreshOnly:boolean)=>page.evaluate(raw=>(window as unknown as {__bubbliDirectImport:(raw:string)=>string}).__bubbliDirectImport(raw),JSON.stringify({type:"bubbli-reviewed-backup",consent:true,refreshOnly,batch:{version:1,chats}}));
+ expect(await send([chat],true)).toBe("rejected");
+ expect(await send([chat],false)).toBe("imported");
+ const updated={...chat,rows:[...chat.rows,{...chat.rows[0],id:"c".repeat(64),timestamp:1700000001000,body:"New fictional message"}]};
+ expect(await send([updated],true)).toBe("imported");
+ expect(await send([updated],true)).toBe("imported");
+ expect(await send([updated,{...chat,id:"d".repeat(64),label:"Not approved"}],true)).toBe("rejected");
+ await expect(page.getByRole("button",{name:"Open conversation Not approved"})).toHaveCount(0);
+ await page.getByRole("button",{name:"Open conversation Refresh study group"}).click();
+ await expect(page.getByText("2 matching messages",{exact:true})).toBeVisible();
+ await expect(page.getByText("New fictional message",{exact:true}).first()).toBeVisible();
+});

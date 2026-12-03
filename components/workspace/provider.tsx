@@ -5,7 +5,7 @@ import {MAX_EXPORT_MESSAGES,type ExportMessage} from "@/lib/whatsapp-export";
 import {emptyWorkspace,readWorkspace,writeWorkspace,type SavedWorkspace} from "@/lib/workspace-storage";
 import {planBackupImport} from "@/lib/backup-import";
 import type {SelectedChat,AssistantThread,ChatCategory} from "@/lib/types";
-type Workspace=SavedWorkspace&{storageError:string;importBackup:(batch:unknown,consent:boolean)=>{added:number;skipped:number}|null;setAssistantName:(name:string)=>boolean;setActiveThread:(id:string)=>void;newThread:()=>void;deleteThread:(id:string)=>void;updateThread:(thread:AssistantThread)=>void;importChat:(label:string,kind:SelectedChat["kind"],rows:ExportMessage[],consent:boolean,targetId?:string,transferId?:string)=>{id:string;added:number;skipped:number}|null;addChat:(label:string,kind:SelectedChat["kind"],consent:boolean)=>string|null;renameChat:(id:string,label:string)=>boolean;setChatCategory:(id:string,category:ChatCategory)=>void;removeChat:(id:string)=>boolean;addExcerpt:(text:string,consent:boolean,chatId?:string)=>boolean;clearExcerpts:()=>boolean;toggleTopic:(id:string)=>void;addTopic:(name:string,query:string)=>boolean;removeTopic:(id:string)=>void};
+type Workspace=SavedWorkspace&{storageError:string;importBackup:(batch:unknown,consent:boolean,refreshOnly?:boolean)=>{added:number;skipped:number}|null;setAssistantName:(name:string)=>boolean;setActiveThread:(id:string)=>void;newThread:()=>void;deleteThread:(id:string)=>void;updateThread:(thread:AssistantThread)=>void;importChat:(label:string,kind:SelectedChat["kind"],rows:ExportMessage[],consent:boolean,targetId?:string,transferId?:string)=>{id:string;added:number;skipped:number}|null;addChat:(label:string,kind:SelectedChat["kind"],consent:boolean)=>string|null;renameChat:(id:string,label:string)=>boolean;setChatCategory:(id:string,category:ChatCategory)=>void;removeChat:(id:string)=>boolean;addExcerpt:(text:string,consent:boolean,chatId?:string)=>boolean;clearExcerpts:()=>boolean;toggleTopic:(id:string)=>void;addTopic:(name:string,query:string)=>boolean;removeTopic:(id:string)=>void};
 const Context=createContext<Workspace|null>(null);
 export function WorkspaceProvider({children,storageScope="device"}:{children:ReactNode;storageScope?:string}){
  const [saved,setSaved]=useState<SavedWorkspace>(emptyWorkspace);
@@ -45,10 +45,10 @@ export function WorkspaceProvider({children,storageScope="device"}:{children:Rea
   if(!change({selectedChats,messages:[...state.messages,...additions],lastImportedId:id}))return null;
   return {id,added:additions.length,skipped:rows.length-additions.length};
  }
- function importBackup(batch:unknown,consent:boolean){
+ function importBackup(batch:unknown,consent:boolean,refreshOnly=false){
   // Until native account binding is reviewed, the experimental handoff is device-workspace only.
   if(storageScope!=="device"||readyKey!==key)return null;
-  const outcome=planBackupImport(current.current,batch,consent);
+  const outcome=planBackupImport(current.current,batch,consent,refreshOnly);
   if(!outcome||!commit(outcome.state))return null;
   return {added:outcome.added,skipped:outcome.skipped};
  }

@@ -25,8 +25,8 @@ Active branch: main. Preserved fallback: whatsapp-export-version. Do not remove 
 ## C. Bubbli integration
 - [x] Implement native backup entry point and approved multi-chat direct handoff alongside export; integrated Android build and metadata verification passed (47208523725); device test pending.
 - [x] Implement pure workspace batch planning with stable source-scoped IDs and UTC timestamps; unit tests passed; native transfer wired; end-to-end device test pending.
-- [x] Implement deterministic source-scoped identity and within-preview deduplication; workspace repeat-import browser test passed (47208660132).
-- [x] Implement bounded, all-or-nothing state planning without writes; tests pending. Device-workspace commit wired; account-mode intentionally blocked until isolation verification. Browser repeat-import verification passed (47208660132); storage-failure regression added, device tests pending.
+- [x] Implement deterministic source-scoped identity and within-preview deduplication; workspace repeat-import browser test passed (47208660132); updated storage-failure regression passed (47209244169).
+- [x] Implement bounded, all-or-nothing state planning without writes; unit and browser tests passed. Device-workspace commit wired; account-mode intentionally blocked until isolation verification. Browser repeat-import verification passed (47208660132); storage-failure regression passed (47209244169), device tests pending.
 - [ ] Verify assistant search, summaries, topics and removal using selected imports; no private data exposed to demo APIs.
 
 ## D. Periodic backup synchronization
@@ -37,13 +37,13 @@ Active branch: main. Preserved fallback: whatsapp-export-version. Do not remove 
 - [ ] Verify key persistence, cancellation, lock removal, rotation and revocation on device.
 - [x] Implement opt-in periodic metadata-only candidate detection and status; manual re-authentication and digest validation before preview already implemented.
 - [ ] Verify metadata detection after restart and changes on physical Android; background detection does not prove content changes.
-- [ ] Only refresh previously approved chats; review newly discovered chats before import.
+- [x] Implement explicit reviewed refresh-only mode, rejects entire batch if any chat is not already imported or has been removed; tests pending.
 - [x] Implement native JobScheduler periodic metadata checks, approximately six-hour interval, battery constraint and cancellation; device scheduling tests pending. No background decryption or silent imports.
 - [ ] Implement approved-chat incremental background import only after local storage/consent/revocation architecture is verified.
 - [ ] Handle missing files, key rotation, cancellation, storage, reboots, duplicate and incremental backup formats separately. Manual folder loss, cancellation and conflicting duplicate handling patched; tests pending.
 
 ## E. Release and verification
-- [x] Baseline web lint, typecheck, unit tests, production build and full browser regression passed (47208660132); re-run on final release candidate.
+- [x] Baseline web lint, typecheck, unit tests, production build and full browser regression passed (47208660132); latest pre-key-vault full web suite also passed (47209244169); re-run on final release candidate.
 - [ ] Android lint, decryption and extraction fixtures, device install and upgrade, retention and permission tests.
 - [ ] Verify permanent signing configuration before publishing candidate 0.1.15 (code 16). Automatic publication paused; signed explicit workflow dispatch required.
 - [ ] Verify Vercel update API, Supabase account isolation, rollback and export fallback.

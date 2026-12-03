@@ -31,3 +31,14 @@ test("same identifier with different content is rejected rather than silently ov
  assert.equal(planBackupImport(first.state,conflicting,true),null);
  assert.equal(first.state.messages[0].body,"Hello");
 });
+
+test("refresh adds only new messages to previously imported chats, and never recreates deleted chats",()=>{
+ const old=planBackupImport(emptyWorkspace(),batch,true)!;
+ const refresh:BackupBatch={version:1,chats:[{...batch.chats[0],rows:[...batch.chats[0].rows,{...batch.chats[0].rows[0],id:hash("e"),timestamp:1700000002000,body:"New fictional message"}]}]};
+ assert.equal(planBackupImport(emptyWorkspace(),refresh,true,true),null);
+ const next=planBackupImport(old.state,refresh,true,true)!;
+ assert.equal(next.added,1);assert.equal(next.skipped,1);assert.equal(next.state.selectedChats.length,2);
+ const removed={...next.state,selectedChats:next.state.selectedChats.filter(c=>c.id!=="backup:"+hash("a")),messages:next.state.messages.filter(m=>m.chatId!=="backup:"+hash("a"))};
+ assert.equal(planBackupImport(removed,refresh,true,true),null);
+ assert.equal(planBackupImport(old.state,{version:1,chats:[...refresh.chats,{...batch.chats[1],id:hash("f")}]},true,true),null);
+});

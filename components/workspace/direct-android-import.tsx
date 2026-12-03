@@ -19,9 +19,10 @@ export function DirectAndroidImport(){
     const envelope:unknown=JSON.parse(raw);
     if(envelope&&typeof envelope==="object"&&"type" in envelope&&envelope.type==="bubbli-reviewed-backup"){
      if(!("consent" in envelope)||envelope.consent!==true||!("batch" in envelope))return "rejected";
+     if("refreshOnly" in envelope&&typeof envelope.refreshOnly!=="boolean")return "rejected";
      if(pathname!=="/conversations"){router.push("/conversations");return "pending";}
      // commit() writes and validates local storage synchronously before acknowledging.
-     return importBackup(envelope.batch,true)?"imported":"rejected";
+     return importBackup(envelope.batch,true,"refreshOnly" in envelope&&envelope.refreshOnly===true)?"imported":"rejected";
     }
    }catch{return "rejected";}
    const chat=parseDirectAndroidImport(raw);

@@ -13,7 +13,7 @@ const isRecord=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==="object"
 const validTime=(v:unknown):v is number=>typeof v==="number"&&Number.isSafeInteger(v)&&v>0&&v<=8640000000000000;
 
 /** No write, no transfer, no implicit approval. A caller commits the entire returned state once. */
-export function planBackupImport(current:SavedWorkspace,batch:unknown,consent:boolean):{state:SavedWorkspace;added:number;skipped:number}|null{
+export function planBackupImport(current:SavedWorkspace,batch:unknown,consent:boolean,refreshOnly=false):{state:SavedWorkspace;added:number;skipped:number}|null{
  if(!consent||!isRecord(batch)||batch.version!==1||!Array.isArray(batch.chats)||!batch.chats.length||batch.chats.length>50)return null;
  const selectedChats=[...current.selectedChats],messages=[...current.messages];
  const existingChats=new Map(selectedChats.map(c=>[c.id,c]));
@@ -25,6 +25,7 @@ export function planBackupImport(current:SavedWorkspace,batch:unknown,consent:bo
   seenChats.add(c.id);total+=c.rows.length;if(total>3000)return null;
   const id=PREFIX+c.id;
   const previous=existingChats.get(id);
+  if(refreshOnly&&!previous)return null; // Removed or unapproved chats must never be recreated by refresh.
   if(previous&&previous.kind!==c.kind)return null;
   const chat:SelectedChat=previous??{id,label:c.label.trim(),kind:c.kind};
   if(!previous){selectedChats.push(chat);existingChats.set(id,chat);}

@@ -1,7 +1,6 @@
 package com.contextbridge.backupprobe;
 
 import android.content.Context;
-import android.content.Intent;
 import android.app.job.JobInfo;
 import android.app.job.JobScheduler;
 import android.content.ComponentName;
@@ -9,7 +8,6 @@ import android.database.Cursor;
 import android.net.Uri;
 import android.provider.DocumentsContract;
 import java.io.*;
-import java.security.MessageDigest;
 import java.util.*;
 import java.util.function.BooleanSupplier;
 
@@ -20,7 +18,7 @@ final class BackupWatch {
     private BackupWatch(){}
     static android.content.SharedPreferences prefs(Context c){return c.getSharedPreferences(PREFS,Context.MODE_PRIVATE);}
     static boolean enabled(Context c){return prefs(c).getBoolean("enabled",false)&&BackupFolderGrant.saved(c)!=null;}
-    static boolean enable(Context c){
+    static synchronized boolean enable(Context c){
         if(BackupFolderGrant.saved(c)==null)return false;
         JobScheduler scheduler=c.getSystemService(JobScheduler.class);if(scheduler==null)return false;
         try{
@@ -29,7 +27,7 @@ final class BackupWatch {
             return true;
         }catch(RuntimeException e){return false;}
     }
-    static void disable(Context c){prefs(c).edit().clear().commit();JobScheduler scheduler=c.getSystemService(JobScheduler.class);if(scheduler!=null)scheduler.cancel(JOB_ID);}
+    static synchronized void disable(Context c){prefs(c).edit().clear().commit();JobScheduler scheduler=c.getSystemService(JobScheduler.class);if(scheduler!=null)scheduler.cancel(JOB_ID);}
     static String status(Context c){return prefs(c).getString("status","No periodic check yet.");}
     static List<BackupCandidates.Entry> list(Context c,Uri tree)throws IOException{
         List<BackupCandidates.Entry> entries=new ArrayList<>();
@@ -61,9 +59,11 @@ final class BackupWatch {
                 summary=changed?"A backup is available or may have changed. Open Bubbli to verify and review.":"No metadata change detected. No messages imported.";
             }
         }catch(Exception e){summary="Backup folder unavailable. Open Bubbli to check access.";}
+        synchronized(BackupWatch.class){
         if(cancelled.getAsBoolean()||!enabled(c)||!tree.equals(BackupFolderGrant.saved(c)))return;
         android.content.SharedPreferences.Editor edit=prefs(c).edit().putString("status",summary).putLong("checked",System.currentTimeMillis());
         if(fingerprint!=null){boolean pending=!fingerprint.equals(prefs(c).getString("fingerprint",""))||prefs(c).getBoolean("reviewPending",false);edit.putString("fingerprint",fingerprint).putBoolean("reviewPending",pending);}
         edit.commit();
+        }
     }
 }
