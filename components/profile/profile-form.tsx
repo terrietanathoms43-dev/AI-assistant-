@@ -2,7 +2,8 @@
 import {useState} from "react";
 import {useFormStatus} from "react-dom";
 import {ProfileAvatar} from "./avatar";
-import {avatarOptions,type ProfileAppearance} from "@/lib/profile";
+import type {ProfileAppearance} from "@/lib/profile";
+import {AvatarPicker} from "./avatar-picker";
 import {saveProfile} from "@/actions/profile";
 import {Button} from "@/components/ui/button";
 function Save(){const {pending}=useFormStatus();return <Button type="submit" variant="primary" disabled={pending}>{pending?"Saving…":"Save profile"}</Button>;}
@@ -11,5 +12,5 @@ export function ProfileForm({initial}:{initial:ProfileAppearance}){
  return <form action={saveProfile} className="grid gap-4"><div className="flex flex-col items-center gap-2 rounded-2xl border border-neutral-200 bg-neutral-50 p-5 dark:border-neutral-700 dark:bg-neutral-900"><ProfileAvatar profile={p}/><p className="max-w-full break-all text-base font-semibold text-foreground">{p.display_name||"Your name"}</p><p className="text-xs text-muted-foreground">@{p.username||"username"}</p></div>
  <label className="grid gap-1 text-sm font-medium">Unique username<input name="username" required minLength={3} maxLength={24} pattern="[A-Za-z0-9_]{3,24}" autoComplete="off" className="min-h-11 rounded-xl border bg-background px-3" value={p.username} onChange={e=>setP({...p,username:e.target.value})}/><span className="text-xs font-normal text-muted-foreground">3–24 letters, numbers or underscores. Only one person can claim each username.</span></label>
  <label className="grid gap-1 text-sm font-medium">Display name<input name="display_name" required maxLength={60} className="min-h-11 rounded-xl border bg-background px-3" value={p.display_name} onChange={e=>setP({...p,display_name:e.target.value})}/></label>
- <fieldset className="grid gap-3"><legend className="mb-2 text-sm font-medium">Choose your avatar</legend><p className="text-xs text-muted-foreground">Pick an illustrated person or use your initials.</p><div className="grid grid-cols-3 gap-2 sm:grid-cols-4">{avatarOptions.map(({id,label})=><button key={id} type="button" aria-label={label+" avatar"} aria-pressed={id===p.avatar_style} className={"relative grid min-h-24 min-w-0 place-items-center gap-1 rounded-xl border px-1 py-2 text-center text-xs "+(id===p.avatar_style?"border-neutral-800 bg-neutral-100 ring-1 ring-neutral-800 dark:border-neutral-200 dark:bg-neutral-800 dark:ring-neutral-200":"border-neutral-200 bg-white hover:bg-neutral-50 dark:border-neutral-700 dark:bg-neutral-900 dark:hover:bg-neutral-800")} onClick={()=>setP({...p,avatar_style:id})}><span className="[&>svg]:size-12 [&>span]:size-12"><ProfileAvatar profile={{...p,avatar_style:id}} small/></span><span>{label}</span>{id===p.avatar_style&&<span aria-hidden="true" className="absolute right-1 top-1 grid size-4 place-items-center rounded-full bg-neutral-800 text-[10px] text-white dark:bg-neutral-200 dark:text-neutral-900">✓</span>}</button>)}</div><input type="hidden" name="avatar_style" value={p.avatar_style}/><input type="hidden" name="avatar_color" value={p.avatar_color}/></fieldset><Save/></form>;
+ <AvatarPicker profile={p} onChange={setP}/><Save/></form>;
 }

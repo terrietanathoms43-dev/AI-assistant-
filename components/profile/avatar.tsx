@@ -1,41 +1,37 @@
-import {avatarOptions,type ProfileAppearance} from "@/lib/profile";
-type Portrait={skin:string;shadow:string;hair:string;shirt:string;bg:string;cut:"curls"|"braids"|"bob"|"fade"|"waves"|"bun"|"short";glasses?:boolean};
-const portraits:Record<string,Portrait>={
- sparkle:{skin:"#925534",shadow:"#734026",hair:"#251C20",shirt:"#E5A568",bg:"#F4E4D4",cut:"curls"},
- cat:{skin:"#C58A60",shadow:"#A76742",hair:"#2C2123",shirt:"#628D86",bg:"#DCEBE6",cut:"braids"},
- bear:{skin:"#714331",shadow:"#533022",hair:"#211B1D",shirt:"#456D91",bg:"#E0E8F2",cut:"fade"},
- rabbit:{skin:"#F0BC94",shadow:"#D59773",hair:"#734436",shirt:"#B46170",bg:"#F2E0E3",cut:"bob"},
- flower:{skin:"#B9774C",shadow:"#925635",hair:"#2B211F",shirt:"#718B55",bg:"#E8EBD9",cut:"bun"},
- planet:{skin:"#E1AA79",shadow:"#C18458",hair:"#3B2925",shirt:"#5C7E9E",bg:"#DFE8EE",cut:"waves",glasses:true},
- heart:{skin:"#E8C2A3",shadow:"#BF8E70",hair:"#9B633B",shirt:"#A36D52",bg:"#EFE5D7",cut:"short"}
-};
-function Hair({p}:{p:Portrait}){
- if(p.cut==="curls")return <g fill={p.hair}>{[[31,35,11],[38,24,12],[51,19,12],[65,22,11],[77,32,10],[80,43,8],[26,47,8],[45,33,11],[64,34,13]].map(([cx,cy,r],i)=><circle key={i} cx={cx} cy={cy} r={r}/>)}</g>;
- if(p.cut==="braids")return <g fill={p.hair}><path d="M29 53Q17 9 54 14Q92 11 81 55L72 42Q53 34 49 22Q42 37 31 45Z"/>{[26,32,74,80].map((x,i)=><path key={x} d={`M${x} 37 Q${x-6} 59 ${x} 79 T${x-2} 98`} fill="none" stroke={p.hair} strokeWidth={i===0||i===3?7:6} strokeLinecap="round"/>)}</g>;
- if(p.cut==="bob")return <path fill={p.hair} d="M26 61Q17 30 34 19Q49 8 67 16Q86 21 85 45L89 77Q79 87 72 77L75 43Q54 40 45 26Q43 43 29 49L33 77Q21 83 18 73Z"/>;
- if(p.cut==="bun")return <g fill={p.hair}><circle cx="58" cy="12" r="12"/><path d="M28 46Q22 20 44 17Q78 9 82 36L77 49L73 38Q49 36 43 25Q38 39 28 46Z"/></g>;
- if(p.cut==="fade")return <path fill={p.hair} d="M28 44Q24 19 48 16Q78 12 80 35L76 44L72 32Q50 25 34 35L31 46Z"/>;
- if(p.cut==="waves")return <path fill={p.hair} d="M28 48Q18 30 32 20Q39 10 53 17Q65 6 78 21Q90 26 81 47L75 48L70 33Q55 39 46 26Q38 39 31 42Z"/>;
- return <path fill={p.hair} d="M28 48Q18 20 43 15Q68 8 78 25Q84 31 78 47L74 37Q56 38 43 25Q39 38 31 43Z"/>;
+import Image from "next/image";
+import {portraitVariant,skinTones,validPhoto,type ProfileAppearance} from "@/lib/profile";
+const palettes=[["#FBE1D8","#F397A8"],["#DFEDE7","#70B6A4"],["#F3E4F8","#B796D8"],["#FDEBBF","#E8A65F"],["#E0ECFC","#83A6D9"],["#FBE3E8","#DA849A"],["#E6EBD5","#93A86F"],["#F2E5D9","#CBA184"]];
+const styles=["puff","pigtails","braids","locs","bob","long","bun","curly","fade","waves","afro","twists","cornrows","sidepart"];
+function Fluff({x,y,r,hair}:{x:number;y:number;r:number;hair:string}){return <g fill={hair} stroke="#392B35" strokeWidth=".6">{Array.from({length:9},(_,i)=>{const a=i*Math.PI*2/9;return <circle key={i} cx={x+Math.cos(a)*r*.57} cy={y+Math.sin(a)*r*.57} r={r*.47}/>;})}<circle cx={x} cy={y} r={r*.65}/></g>;}
+function Hair({style,hair,female}:{style:string;hair:string;female:boolean}){
+ const base=<path d="M25 49Q16 19 39 15Q60 2 80 19Q96 28 87 50L80 46Q76 30 59 27Q46 40 30 43Z" fill={hair}/>;
+ if(style==="puff"||style==="pigtails"||style==="afro")return <g>{style==="puff"?<Fluff x={58} y={20} r={23} hair={hair}/>:style==="pigtails"?<><Fluff x={21} y={28} r={17} hair={hair}/><Fluff x={91} y={28} r={17} hair={hair}/><circle cx="30" cy="35" r="4" fill="#F49CB5"/><circle cx="82" cy="35" r="4" fill="#F49CB5"/></>:<><Fluff x={38} y={30} r={23} hair={hair}/><Fluff x={73} y={30} r={23} hair={hair}/><Fluff x={56} y={19} r={23} hair={hair}/></>}{base}</g>;
+ if(["braids","locs","twists","cornrows"].includes(style))return <g>{base}{[30,40,50,60,70,80].map((x,i)=><path key={x} d={female?`M${x} 27 Q${x+(i<3?-12:12)} 52 ${x+(i<3?-12:12)} 82`:`M${x} 24Q${x-6} 31 ${x+2} 43`} fill="none" stroke={hair} strokeWidth={style==="locs"?8:6} strokeLinecap="round" strokeDasharray={style==="braids"?"3 1":undefined}/>)}{female&&[19,28,85,94].map((x,i)=><circle key={x} cx={x} cy={76+i%2*7} r="3" fill={i%2?"#F5CC78":"#E8A5C0"}/>)}</g>;
+ if(style==="bun")return <g><circle cx="58" cy="12" r="14" fill={hair}/><path d="M46 19Q57 25 70 19" stroke="#F7C7AC" strokeWidth="3" fill="none"/>{base}</g>;
+ if(["bob","long","sidepart"].includes(style))return <g>{base}<path d={style==="sidepart"?"M26 42Q20 18 46 13Q73 6 88 30Q65 20 50 35Q40 44 26 42Z":"M26 47Q22 15 54 15Q84 14 90 42Q70 38 55 26Q47 43 26 47Z"} fill={hair}/>{style!=="sidepart"&&<path d="M73 33l9 5" stroke="#FFD580" strokeWidth="3" strokeLinecap="round"/>}</g>;
+ if(style==="fade"||style==="waves")return <g><path d="M26 42Q21 15 55 13Q86 13 86 42L77 34Q55 26 34 35Z" fill={hair}/>{style==="waves"&&[18,24,30].map(y=><path key={y} d={`M36 ${y+6}Q54 ${y-4} 75 ${y+5}`} stroke="#8A726E" strokeWidth="1.4" fill="none" strokeLinecap="round"/>)}</g>;
+ return <g>{base}{[30,42,54,66,78].map((x,i)=><circle key={x} cx={x} cy={29+(i%2)*4} r={11+(i%2)*2} fill={hair} stroke="#42323C" strokeWidth=".7"/>)}</g>;
 }
 export function ProfileAvatar({profile,small=false}:{profile:ProfileAppearance;small?:boolean}){
- const p=portraits[profile.avatar_style]??portraits.sparkle;
+ const size=small?"size-8":"size-24",cls=size+" shrink-0 overflow-hidden rounded-full";
+ if(profile.avatar_photo&&validPhoto(profile.avatar_photo))return <Image unoptimized src={profile.avatar_photo} alt="" width={256} height={256} className={cls+" object-cover"}/>;
  const initials=profile.display_name.trim().split(/\s+/).slice(0,2).map(x=>x.slice(0,1).toUpperCase()).join("")||"B";
- const size=small?"size-8":"size-20";
- if(profile.avatar_style==="initials")return <span aria-hidden="true" className={`grid ${size} shrink-0 place-items-center rounded-full bg-neutral-200 font-semibold text-neutral-700 dark:bg-neutral-700 dark:text-neutral-100 ${small?"text-xs":"text-2xl"}`}>{initials}</span>;
- return <svg aria-hidden="true" focusable="false" viewBox="0 0 108 108" className={`${size} shrink-0 overflow-hidden rounded-full`} data-avatar={avatarOptions.find(a=>a.id===profile.avatar_style)?.label??"Curly hair"}>
-  <rect width="108" height="108" fill={p.bg}/>
-  {(p.cut==="braids"||p.cut==="bob")&&<path d="M27 34Q28 12 54 13Q81 13 82 36L88 86H20Z" fill={p.hair}/>}
-  <path d="M9 108Q11 87 39 81L69 81Q97 87 99 108Z" fill={p.shirt}/>
-  <path d="M44 70H64V84Q54 93 44 84Z" fill={p.shadow}/>
-  <ellipse cx="29" cy="55" rx="5.5" ry="7" fill={p.skin}/><ellipse cx="79" cy="55" rx="5.5" ry="7" fill={p.skin}/>
-  <path d="M30 41Q30 23 54 23Q78 23 78 43V57Q76 76 54 80Q32 76 30 57Z" fill={p.skin}/>
-  <Hair p={p}/>
-  <path d="M37 47Q42 44 47 47M61 47Q66 44 71 47" stroke={p.hair} strokeWidth="1.6" fill="none" strokeLinecap="round"/>
-  <ellipse cx="43" cy="53" rx="2" ry="2.6" fill="#292321"/><ellipse cx="65" cy="53" rx="2" ry="2.6" fill="#292321"/>
-  <path d="M54 55L52 61Q54 62 56 61" stroke={p.shadow} strokeWidth="1.4" fill="none" strokeLinecap="round"/>
-  <path d="M47 66Q54 71 61 66" stroke="#713F36" strokeWidth="1.8" fill="none" strokeLinecap="round"/>
-  {p.glasses&&<g stroke="#3C3634" strokeWidth="2" fill="none"><rect x="34" y="47" width="18" height="13" rx="5"/><rect x="56" y="47" width="18" height="13" rx="5"/><path d="M52 51H56M30 50L34 51M74 51L78 50"/></g>}
-  <path d="M39 82Q54 97 69 82" fill="none" stroke="#FFFFFF" strokeOpacity=".42" strokeWidth="2"/>
- </svg>;
+ if(profile.avatar_style==="initials"&&!profile.avatar_variant)return <span aria-hidden="true" className={"grid "+cls+" place-items-center bg-neutral-200 font-semibold text-neutral-700 dark:bg-neutral-700 dark:text-neutral-100"}>{initials}</span>;
+ const [gender,style,tone]=portraitVariant(profile).split(":"),female=gender==="female",skin=skinTones.find(t=>t.id===tone)??skinTones[2],idx=Math.max(0,styles.indexOf(style)),[bg,shirt]=palettes[idx%palettes.length];
+ const hair=tone==="fair"&&["bob","long","sidepart"].includes(style)?"#A56943":tone==="light"?"#604034":"#362731";
+ return <svg aria-hidden="true" focusable="false" viewBox="0 0 112 112" className={cls}><rect width="112" height="112" fill={bg}/><circle cx="56" cy="56" r="45" fill="#FFFFFF" opacity=".34"/>
+ <g fill="#FFFFFF" opacity=".9"><path d="M13 16l2 5 5 2-5 2-2 5-2-5-5-2 5-2Z"/><path d="M99 33l1 4 4 1-4 1-1 4-1-4-4-1 4-1Z"/><circle cx="96" cy="12" r="2.5"/><circle cx="15" cy="75" r="2.5"/></g>
+ {female&&["long","bob","braids","locs"].includes(style)&&<path d={style==="bob"?"M24 42Q19 14 56 13Q94 12 90 44L93 78Q56 87 19 78Z":"M24 42Q19 14 56 13Q94 12 90 44L98 94H14Z"} fill={hair}/>}
+ <path d="M14 112Q15 91 40 86H72Q97 91 98 112Z" fill={shirt}/><path d="M46 78H66V90Q56 99 46 90Z" fill={skin.shade}/>
+ <ellipse cx="27" cy="62" rx="7" ry="9" fill={skin.skin}/><ellipse cx="85" cy="62" rx="7" ry="9" fill={skin.skin}/>
+ <path d="M28 42Q28 20 56 20Q84 20 84 43V63Q82 83 56 86Q30 83 28 63Z" fill={skin.skin} stroke={skin.shade} strokeWidth=".8"/><Hair style={style} hair={hair} female={female}/>
+ <path d="M35 49Q42 45 48 49M64 49Q70 45 77 49" stroke={hair} strokeWidth="2" fill="none" strokeLinecap="round"/>
+ {[42,70].map(x=><g key={x}><ellipse cx={x} cy="57" rx="6.1" ry="7.7" fill="#372C38"/><circle cx={x-1.9} cy="54.5" r="2.4" fill="white"/><circle cx={x+2.1} cy="60" r="1.2" fill="#FFFFFF" opacity=".9"/></g>)}
+ {female&&<path d="M36 51l-3-3M76 51l3-3" stroke={hair} strokeWidth="1.7" strokeLinecap="round"/>}
+ <ellipse cx="34" cy="67" rx="6" ry="3.5" fill="#E98891" opacity=".59"/><ellipse cx="78" cy="67" rx="6" ry="3.5" fill="#E98891" opacity=".59"/>
+ <path d="M53 63Q56 65 59 63" stroke={skin.shade} strokeWidth="1.5" fill="none" strokeLinecap="round"/>
+ <path d="M48 71Q56 75 64 71Q62 80 56 80Q50 80 48 71Z" fill="#8D444E"/><path d="M51 72Q56 74 61 72" stroke="#FFF5E8" strokeWidth="2.5" strokeLinecap="round"/>
+ {female&&<g fill="#F9D47F"><circle cx="26" cy="69" r="2.5"/><circle cx="86" cy="69" r="2.5"/></g>}
+ {!female&&style==="sidepart"&&<g stroke="#66506A" strokeWidth="2" fill="none"><rect x="33" y="49" width="19" height="17" rx="6"/><rect x="60" y="49" width="19" height="17" rx="6"/><path d="M52 56H60"/></g>}
+ <path d="M40 89Q56 101 72 89" stroke="#FFFFFF" strokeOpacity=".65" strokeWidth="2.3" fill="none"/><path d="M56 104c-6-6-12 1 0 7 12-6 6-13 0-7" fill="#FFF" opacity=".8"/></svg>;
 }

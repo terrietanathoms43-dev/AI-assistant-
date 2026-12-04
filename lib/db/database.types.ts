@@ -23,6 +23,8 @@ export type Database = {
       user_profiles: {
         Row: {
           avatar_color: string
+          avatar_variant: string | null
+          avatar_photo: string | null
           avatar_style: string
           display_name: string
           owner_id: string
@@ -31,6 +33,8 @@ export type Database = {
         ComputedFields: never
         Insert: {
           avatar_color?: string
+          avatar_variant?: string | null
+          avatar_photo?: string | null
           avatar_style?: string
           display_name: string
           owner_id: string
@@ -38,6 +42,8 @@ export type Database = {
         }
         Update: {
           avatar_color?: string
+          avatar_variant?: string | null
+          avatar_photo?: string | null
           avatar_style?: string
           display_name?: string
           owner_id?: string

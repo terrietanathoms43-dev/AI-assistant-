@@ -23,7 +23,7 @@ export function AutoBackupProvider({children}:{children:ReactNode}){
  useEffect(()=>{
   if(!owner)return;
   let live=true;
-  void readBackupKey(owner).then(record=>{if(!live)return;device.current=record;setLastSaved(record?.updatedAt??"");setPhase(record?"enabled":"disabled");setPulse(p=>p+1);}).catch(()=>{if(live){setPhase("error");setMessage("This device cannot access its backup key. Local data is unchanged.");}});
+  void readBackupKey(owner).then(record=>{if(!live)return;if(record&&localStorage.getItem("bubbli.workspace.v1."+owner)===null){blocked.current=true;setPhase("conflict");setMessage("Local workspace is missing. Unlock your cloud backup to restore it before saving.");setLastSaved(record.updatedAt);return;}device.current=record;setLastSaved(record?.updatedAt??"");setPhase(record?"enabled":"disabled");setPulse(p=>p+1);}).catch(()=>{if(live){setPhase("error");setMessage("This device cannot access its backup key. Local data is unchanged.");}});
   const refresh=()=>setPulse(p=>p+1);
   const interval=window.setInterval(refresh,15000);window.addEventListener("online",refresh);window.addEventListener("focus",refresh);
   return ()=>{live=false;window.clearInterval(interval);window.removeEventListener("online",refresh);window.removeEventListener("focus",refresh);};
@@ -37,7 +37,7 @@ export function AutoBackupProvider({children}:{children:ReactNode}){
    void (async()=>{
     try{
      const digest=await backupDigest(raw);
-     if(digest===record.digest)return;
+     if(digest===record.digest){setPhase("enabled");return;}
      setPhase("saving");
      const envelope=await encryptWithBackupKey(readWorkspace(raw),record.key,record.salt,owner);
      const remote=await request(owner,"POST",{envelope,expectedRevision:record.revision});

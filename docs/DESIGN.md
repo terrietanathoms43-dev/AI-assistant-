@@ -96,3 +96,6 @@ Use a clean neutral profile page and preview in both themes. Use illustrated hum
 
 ## Account settings and automatic backup correction
 Settings uses the authenticated session, not the deployment mode, for signed-in status. Use the existing profile portrait and name. Automatic backups run from the workspace on changes after one-time recovery passphrase setup per device. Preserve local data on failure, retry when online, never overwrite a conflicting remote revision silently. No WhatsApp key upload. Preserve previous navigation and profile design.
+
+## Profile avatar collection correction
+Keep neutral profile surfaces; provide female and male character collections, six skin tone choices and eight hairstyles per collection. Use cute sticker portraits with expressive eyes and soft accents, not generic symbols. Allow a private cropped JPEG photo, saved to the account, and initials. Preserve legacy profile identifiers.
