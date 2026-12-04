@@ -13,7 +13,7 @@ import {WhatsAppImport} from "./whatsapp-import";
 import type {SelectedChat,ChatCategory} from "@/lib/types";
 import {ChatInbox,categories} from "./chat-inbox";
 const inputClass="w-full min-w-0 min-h-11 rounded-md border bg-background px-3 py-2 text-sm sm:min-h-9";
-export function Conversations({androidHandoff=false}:{androidHandoff?:boolean}){
+export function Conversations(){
  const {messages,selectedChats,lastImportedId,addChat,renameChat,setChatCategory,removeChat,addExcerpt,clearExcerpts}=useWorkspace();
  const [query,setQuery]=useState("");
  const [source,setSource]=useState(lastImportedId?"selected:"+lastImportedId:"all");
@@ -38,7 +38,7 @@ export function Conversations({androidHandoff=false}:{androidHandoff?:boolean}){
  const found=searchMessages(scoped,query);
  const contexts=[...new Set(scoped.map(conversationKey))].map(key=>deriveContext(scoped.filter(m=>conversationKey(m)===key)));
  return <div className="grid gap-4">
- <WhatsAppImport androidHandoff={androidHandoff} onImported={id=>{setSource("selected:"+id);setChatId(id);setQuery("");setFeedback("Conversation imported successfully. Messages saved on this device.");requestAnimationFrame(()=>document.getElementById("conversation-evidence")?.scrollIntoView({block:"start"}));}}>
+ <WhatsAppImport>
  <ChatInbox messages={messages} selectedChats={selectedChats} source={safeSource} onSelect={key=>{setSource(key);setQuery("");requestAnimationFrame(()=>document.getElementById("conversation-evidence")?.scrollIntoView({block:"start"}));}}/>
  </WhatsAppImport>
  {contexts.length>0&&<Panel title="Conversation context"><div className="divide-y">{contexts.map((context,i)=><article key={i} className="grid gap-2 p-4"><h3 className="font-semibold">{context.label}</h3><p className="text-sm leading-relaxed">{context.summary}</p><div className="flex flex-wrap gap-2">{context.tags.map(tag=><span key={tag} className="rounded-full bg-violet-soft px-2 py-1 text-xs text-violet-ink">{tag}</span>)}</div><p className="text-xs text-muted-foreground">Based on {context.count} saved {context.count===1?"message":"messages"} · Local context extraction</p><Link href={"/assistant?chat="+encodeURIComponent(context.key)} className="text-sm font-medium text-link">Ask Bubbli about this chat</Link></article>)}</div></Panel>}

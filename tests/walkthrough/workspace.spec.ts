@@ -97,12 +97,17 @@ test("assistant chat threads, names and local evidence",async({page})=>{
  await expect(page.getByText("What would you like to know?",{exact:true})).toBeVisible();
 });
 
-test("WhatsApp import is app-first and file picker is secondary",async({page})=>{
+test("backup is the only WhatsApp import method",async({page})=>{
  await page.goto("/conversations");
- await expect(page.getByRole("link",{name:"Import from WhatsApp",exact:true})).toHaveAttribute("href",/^intent:\/\/import\//);
+ await expect(page.getByRole("link",{name:"Import from WhatsApp backup",exact:true})).toHaveAttribute("href",/^intent:\/\/backup-import\//);
  await expect(page.locator('input[type="file"]')).toHaveCount(0);
- await page.getByRole("button",{name:"Other import options"}).click();
- await expect(page.locator('input[type="file"]')).toHaveCount(1);
+ await expect(page.getByRole("button",{name:"Other import options"})).toHaveCount(0);
+ await expect(page.getByRole("button",{name:"Import reviewed Android chat"})).toHaveCount(0);
+});
+test("legacy companion is directed to update rather than export",async({page})=>{
+ await page.addInitScript(()=>Object.defineProperty(navigator,"userAgent",{configurable:true,get:()=> "BubbliCompanion/0.1.14"}));
+ await page.goto("/conversations");
+ await expect(page.getByRole("link",{name:"Import from WhatsApp backup",exact:true})).toHaveAttribute("href","/download");
 });
 
 test("assistant history opens and closes without losing the conversation",async({page},info)=>{
@@ -256,55 +261,13 @@ test("mobile Assistant occupies the viewport and has a clear exit",async({page},
  await expect(page.getByRole("navigation",{name:"Mobile navigation"})).toBeVisible();
 });
 
-test("Reviewed Android handoff stays local and requires explicit confirmation",async({page})=>{
- await page.goto("/conversations?from=android");
- const box=page.getByRole("region",{name:"Reviewed Android chat transfer"});
- await expect(box).toBeVisible();
- await box.getByLabel("Paste copied chat manually").fill(JSON.stringify({type:"bubbli-reviewed-chat",version:1,label:"Handoff test",messages:[{sender:"Test sender",time:"2026-12-01T09:05:59",body:"Local handoff sample"}]}));
- await box.getByRole("button",{name:"Review pasted chat"}).click();
- await expect(box.getByRole("button",{name:"Import into Chats"})).toBeDisabled();
- await box.getByRole("checkbox").check();
- await box.getByRole("button",{name:"Import into Chats"}).click();
- await expect(page.getByText("Local handoff sample",{exact:true}).first()).toBeVisible();
- await expect(page.getByText("Handoff test",{exact:true}).first()).toBeVisible();
-});
-
-test("Reviewed Android import requires a chat name and preserves the preview on validation failure",async({page})=>{
- await page.goto("/conversations?from=android");
- const box=page.getByRole("region",{name:"Reviewed Android chat transfer"});
- await box.getByLabel("Paste copied chat manually").fill(JSON.stringify({type:"bubbli-reviewed-chat",version:1,label:"Sample chat",messages:[{sender:"Sample",time:"2026-12-01T09:05:59",body:"Final import regression sample"}]}));
- await box.getByRole("button",{name:"Review pasted chat"}).click();
- await box.getByLabel("Chat name",{exact:true}).fill("");
- await box.getByRole("checkbox").check();
- await box.getByRole("button",{name:"Import into Chats"}).click();
- await expect(box.getByText("Chat name is required.",{exact:true})).toBeVisible();
- await expect(box.getByLabel("Chat name",{exact:true})).toHaveAttribute("aria-invalid","true");
- await expect(box.getByText("Final import regression sample",{exact:true})).toBeVisible();
- await box.getByLabel("Chat name",{exact:true}).fill("Named regression chat");
- await box.getByRole("button",{name:"Import into Chats"}).click();
- await expect(page.getByText("Final import regression sample",{exact:true}).first()).toBeVisible();
- await expect(page.getByText("Conversation imported successfully. Messages saved on this device.",{exact:true})).toBeVisible();
-});
-
-test("approved direct Android import arrives without clipboard or repeated confirmation",async({page})=>{
- await page.addInitScript(()=>Object.defineProperty(navigator,"userAgent",{configurable:true,get:()=> "BubbliCompanion/0.1.12"}));
+test("legacy export payload is rejected",async({page})=>{
+ await page.addInitScript(()=>Object.defineProperty(navigator,"userAgent",{configurable:true,get:()=> "BubbliCompanion/0.1.16"}));
  await page.goto("/conversations");
  await page.waitForFunction(()=>typeof (window as unknown as {__bubbliDirectImport?:unknown}).__bubbliDirectImport==="function");
- const payload=JSON.stringify({type:"bubbli-reviewed-chat",version:2,consent:true,transferId:"12345678-1234-4123-8123-123456789abc",kind:"group",label:"Direct import test",messages:[{sender:"Test",time:"2026-12-02T09:00:00",body:"Direct local import sample"}]});
- const deliver=()=>page.evaluate(raw=>(window as unknown as {__bubbliDirectImport:(raw:string)=>string}).__bubbliDirectImport(raw),payload);
- expect(await deliver()).toBe("pending");
- await expect(page.getByRole("button",{name:"Open conversation Direct import test"})).toBeVisible();
- await expect.poll(deliver).toBe("imported");
- expect(await deliver()).toBe("imported");
- await expect(page.getByRole("button",{name:"Open conversation Direct import test"})).toHaveCount(1);
- await page.getByRole("button",{name:"Open conversation Direct import test"}).click();
- await expect(page.getByText("Direct local import sample",{exact:true}).first()).toBeVisible();
- await expect(page.getByRole("region",{name:"Reviewed Android chat transfer"})).toHaveCount(0);
- await page.reload();
- await expect(page.getByRole("button",{name:"Open conversation Direct import test"})).toBeVisible();
- await page.waitForFunction(()=>typeof (window as unknown as {__bubbliDirectImport?:unknown}).__bubbliDirectImport==="function");
- await expect.poll(deliver).toBe("imported");
- await expect(page.getByRole("button",{name:"Open conversation Direct import test"})).toHaveCount(1);
+ const result=await page.evaluate(()=>(window as unknown as {__bubbliDirectImport:(raw:string)=>string}).__bubbliDirectImport(JSON.stringify({type:"bubbli-reviewed-chat",version:2,consent:true,transferId:"12345678-1234-4123-8123-123456789abc",kind:"group",label:"Legacy rejected",messages:[{sender:"Test",time:"2026-12-02T09:00:00",body:"Old export"}]})));
+ expect(result).toBe("rejected");
+ await expect(page.getByRole("button",{name:"Open conversation Legacy rejected"})).toHaveCount(0);
 });
 test("ordinary browser does not expose native import receiver",async({page})=>{
  await page.goto("/conversations");
@@ -322,12 +285,10 @@ test("empty workspace, isolated tutorial and immediate persistent greeting conte
  await expect(page.getByText("Saturday morning works for the cleanup. We still need to agree on the meeting place.",{exact:true})).toBeVisible();
  await page.getByRole("link",{name:"Back to your chats"}).click();
  await expect(page.getByRole("region",{name:"Chat inbox"}).getByText("No conversations yet",{exact:true})).toBeVisible();
- await page.goto("/conversations?from=android");
- const box=page.getByRole("region",{name:"Reviewed Android chat transfer"});
- await box.getByLabel("Paste copied chat manually").fill(JSON.stringify({type:"bubbli-reviewed-chat",version:1,label:"Test friend",messages:[{sender:"Friend",time:"2026-12-02T09:00:00",body:"Hey"}]}));
- await box.getByRole("button",{name:"Review pasted chat"}).click();
- await box.getByRole("checkbox").check();
- await box.getByRole("button",{name:"Import into Chats"}).click();
+ await page.addInitScript(()=>Object.defineProperty(navigator,"userAgent",{configurable:true,get:()=> "BubbliCompanion/0.1.16"}));
+ await page.goto("/conversations");
+ await page.waitForFunction(()=>typeof (window as unknown as {__bubbliDirectImport?:unknown}).__bubbliDirectImport==="function");
+ expect(await page.evaluate(()=>(window as unknown as {__bubbliDirectImport:(raw:string)=>string}).__bubbliDirectImport(JSON.stringify({type:"bubbli-reviewed-backup",consent:true,batch:{version:1,chats:[{id:"a".repeat(64),label:"Test friend",kind:"individual",rows:[{id:"b".repeat(64),sender:"Friend",timestamp:1700000000000,body:"Hey"}]}]}})))).toBe("imported");
  await expect(page.getByRole("heading",{name:"Conversation context"})).toBeVisible();
  await expect(page.getByText("Greetings",{exact:true})).toBeVisible();
  await page.reload();
@@ -338,7 +299,7 @@ test("empty workspace, isolated tutorial and immediate persistent greeting conte
 
 test("approved backup batches persist once, reject missing consent and preserve other chats",async({page})=>{
  await seedEvidence(page);
- await page.addInitScript(()=>Object.defineProperty(navigator,"userAgent",{configurable:true,get:()=> "BubbliCompanion/0.1.15"}));
+ await page.addInitScript(()=>Object.defineProperty(navigator,"userAgent",{configurable:true,get:()=> "BubbliCompanion/0.1.16"}));
  await page.goto("/conversations");
  await page.waitForFunction(()=>typeof (window as unknown as {__bubbliDirectImport?:unknown}).__bubbliDirectImport==="function");
  const batch={version:1,chats:[{id:"a".repeat(64),kind:"group",label:"Backup study group",rows:[{id:"b".repeat(64),sender:"You",timestamp:1700000000000,body:"Fictional backup message"}]},{id:"c".repeat(64),kind:"individual",label:"Backup friend",rows:[{id:"d".repeat(64),sender:"Sender",timestamp:1700000001000,body:"Fictional second chat"}]}]};
@@ -361,7 +322,7 @@ test("approved backup batches persist once, reject missing consent and preserve 
 
 test("failed backup workspace write leaves prior saved conversations intact",async({page})=>{
  await seedEvidence(page);
- await page.addInitScript(()=>Object.defineProperty(navigator,"userAgent",{configurable:true,get:()=> "BubbliCompanion/0.1.15"}));
+ await page.addInitScript(()=>Object.defineProperty(navigator,"userAgent",{configurable:true,get:()=> "BubbliCompanion/0.1.16"}));
  await page.goto("/conversations");
  await page.waitForFunction(()=>typeof (window as unknown as {__bubbliDirectImport?:unknown}).__bubbliDirectImport==="function");
  const result=await page.evaluate(()=>{
@@ -379,7 +340,7 @@ test("failed backup workspace write leaves prior saved conversations intact",asy
 
 
 test("backup refresh rejects unapproved chats and is idempotent",async({page})=>{
- await page.addInitScript(()=>Object.defineProperty(navigator,"userAgent",{configurable:true,get:()=> "BubbliCompanion/0.1.15"}));
+ await page.addInitScript(()=>Object.defineProperty(navigator,"userAgent",{configurable:true,get:()=> "BubbliCompanion/0.1.16"}));
  await page.goto("/conversations");
  await page.waitForFunction(()=>typeof (window as unknown as {__bubbliDirectImport?:unknown}).__bubbliDirectImport==="function");
  const chat={id:"a".repeat(64),kind:"group",label:"Refresh study group",rows:[{id:"b".repeat(64),sender:"You",timestamp:1700000000000,body:"Initial fictional message"}]};
@@ -399,7 +360,7 @@ test("backup refresh rejects unapproved chats and is idempotent",async({page})=>
 
 test("native refresh scope exposes only currently imported opaque backup IDs",async({page})=>{
  await seedEvidence(page);
- await page.addInitScript(()=>Object.defineProperty(navigator,"userAgent",{configurable:true,get:()=> "BubbliCompanion/0.1.15"}));
+ await page.addInitScript(()=>Object.defineProperty(navigator,"userAgent",{configurable:true,get:()=> "BubbliCompanion/0.1.16"}));
  await page.goto("/conversations");
  await page.waitForFunction(()=>typeof (window as unknown as {__bubbliBackupRefreshScope?:unknown}).__bubbliBackupRefreshScope==="function");
  const scope=()=>page.evaluate(()=>(window as unknown as {__bubbliBackupRefreshScope:()=>string[]}).__bubbliBackupRefreshScope());
@@ -416,7 +377,7 @@ test("native refresh scope exposes only currently imported opaque backup IDs",as
 test("approved backup text powers local search, topics and assistant; deletion removes scope",async({page})=>{
  const requests:string[]=[];
  page.on("request",r=>{if(/\/api\/(agent-demo|mcp-demo)/.test(r.url()))requests.push(r.url());});
- await page.addInitScript(()=>Object.defineProperty(navigator,"userAgent",{configurable:true,get:()=> "BubbliCompanion/0.1.15"}));
+ await page.addInitScript(()=>Object.defineProperty(navigator,"userAgent",{configurable:true,get:()=> "BubbliCompanion/0.1.16"}));
  await page.goto("/conversations");
  await page.waitForFunction(()=>typeof (window as unknown as {__bubbliDirectImport?:unknown}).__bubbliDirectImport==="function");
  const id="a".repeat(64),body="We agreed on a fictional lavender venue.";

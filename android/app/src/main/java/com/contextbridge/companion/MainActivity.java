@@ -121,11 +121,11 @@ public final class MainActivity extends Activity {
     private void heading(LinearLayout parent,String value,int size){TextView h=text(parent,value,size,PURPLE);h.setTypeface(Typeface.DEFAULT,Typeface.BOLD);h.setAccessibilityHeading(true);}
     private Button button(LinearLayout parent,String label,Runnable action){
         Button b=new Button(this);b.setText(label);b.setTextSize(14);b.setAllCaps(false);b.setMinHeight(dp(48));b.setMinimumHeight(dp(48));b.setPadding(dp(14),dp(10),dp(14),dp(10));b.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
-        boolean green=label.equals("Continue to WhatsApp"),primary=label.equals("Review selected period")||label.equals("Import conversation")||label.equals("Find context");
-        int fill=green?(darkMode?0xffa8e6c0:0xff117b47):primary?PURPLE:SOFT;
-        b.setTextColor(green?(darkMode?0xff143524:0xffffffff):primary?PRIMARY_TEXT:PURPLE);
+        boolean primary=label.equals("Import from WhatsApp backup");
+        int fill=primary?PURPLE:SOFT;
+        b.setTextColor(primary?PRIMARY_TEXT:PURPLE);
         b.setBackgroundTintList(null);
-        GradientDrawable base=rounded(fill,24,green||primary?0:BORDER);
+        GradientDrawable base=rounded(fill,24,primary?0:BORDER);
         b.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x22888888),base,null));
         b.setOnClickListener(v->action.run());LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=dp(6);parent.addView(b,lp);return b;
     }

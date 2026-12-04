@@ -25,7 +25,7 @@ export function Today(){
  </div>
  <nav aria-label="Quick actions" className="relative z-10 -mt-5 grid min-w-0 grid-cols-3 gap-2 px-1 sm:-mt-7 sm:gap-4 sm:px-4">
  {[
- {href:"/conversations",label:"Import WhatsApp",icon:Phone,tone:"bubbli-quick-whatsapp"},
+ {href:"/conversations",label:"Import backup",icon:Phone,tone:"bubbli-quick-whatsapp"},
  {href:"/assistant",label:"Chat with assistant",icon:Sparkles,tone:"bubbli-quick-assistant"},
  {href:"/assistant?recap=1",label:"Get summaries",icon:Zap,tone:"bubbli-quick-summary"}
  ].map(({href,label,icon:Icon,tone})=><Link href={href} key={href} className="bubbli-quick-action flex min-h-[108px] min-w-0 flex-col items-center justify-center gap-2 rounded-[26px] px-2 py-3 text-center text-sm font-semibold leading-snug sm:min-h-[124px] sm:p-5"><span className={"grid size-10 shrink-0 place-items-center rounded-full sm:size-12 "+tone}><Icon className="size-6" aria-hidden/></span><span>{label}</span></Link>)}

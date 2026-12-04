@@ -27,5 +27,5 @@ async function previews():Promise<Preview[]>{
  }catch{return [];}
 }
 function highestVersion(items:Preview[]){return items.filter(p=>p.update!==null&&p.bytes<=100*1024*1024).sort((a,b)=>b.update!.versionCode-a.update!.versionCode)[0]??null;}
-export async function getAndroidPreview(){const items=await previews();return highestVersion(items)??items[0]??null;}
+export async function getAndroidPreview(){const items=await previews();return highestVersion(items.filter(p=>p.update!==null&&p.update.versionCode>=17));}
 export async function getAndroidUpdate(){return highestVersion(await previews());}
