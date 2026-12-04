@@ -3,7 +3,6 @@
     <!-- Network access loads the first-party workspace and verified APK updates. No contacts, accessibility or storage permission. -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
-    <queries><package android:name="com.whatsapp"/></queries>
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <application android:name="com.contextbridge.backupprobe.BackupApplication" android:label="Bubbli" android:allowBackup="false" android:usesCleartextTraffic="false" android:theme="@style/AppTheme" android:icon="@drawable/brand">
@@ -16,36 +15,11 @@
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
                 <category android:name="android.intent.category.BROWSABLE"/>
-                <data android:scheme="contextbridge" android:host="import" android:path="/"/>
-            </intent-filter>
-            <intent-filter>
-                <action android:name="android.intent.action.SEND"/>
-                <category android:name="android.intent.category.DEFAULT"/>
-                <data android:mimeType="text/*"/>
-                <data android:mimeType="application/zip"/>
-                <data android:mimeType="application/x-zip-compressed"/>
-                <data android:mimeType="application/octet-stream"/>
-                <data android:mimeType="application/x-zip"/>
-                <data android:mimeType="application/x-compressed"/>
-            </intent-filter>
-            <intent-filter>
-                <action android:name="android.intent.action.SEND_MULTIPLE"/>
-                <category android:name="android.intent.category.DEFAULT"/>
-                <data android:mimeType="text/*"/>
-                <data android:mimeType="application/zip"/>
-                <data android:mimeType="application/x-zip-compressed"/>
-                <data android:mimeType="application/octet-stream"/>
-                <data android:mimeType="application/x-zip"/>
-                <data android:mimeType="application/x-compressed"/>
+                <data android:scheme="contextbridge" android:host="backup-import" android:path="/"/>
             </intent-filter>
         </activity>
         <activity android:name="com.contextbridge.backupprobe.ProbeActivity" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden"/>
         <provider android:name=".UpdateApkProvider" android:authorities="com.contextbridge.companion.update" android:exported="false" android:grantUriPermissions="true"/>
-        <service android:name=".ChatSignals" android:label="Bubbli chat signals" android:exported="false" android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
-            <intent-filter>
-                <action android:name="android.service.notification.NotificationListenerService"/>
-            </intent-filter>
-        </service>
         <service android:name="com.contextbridge.backupprobe.BackupWatchJob" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="true"/>
     </application>
 </manifest>

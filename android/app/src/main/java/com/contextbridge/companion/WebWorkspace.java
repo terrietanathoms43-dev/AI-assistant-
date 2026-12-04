@@ -56,7 +56,7 @@ final class WebWorkspace {
   s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
   s.setJavaScriptCanOpenWindowsAutomatically(false);s.setSupportMultipleWindows(false);
   s.setSafeBrowsingEnabled(true);
-  s.setUserAgentString(s.getUserAgentString()+" BubbliCompanion/0.1.15");
+  s.setUserAgentString(s.getUserAgentString()+" BubbliCompanion/0.1.16");
   CookieManager.getInstance().setAcceptThirdPartyCookies(web,false);
   web.setWebChromeClient(new WebChromeClient(){
    @Override public void onPermissionRequest(PermissionRequest request){request.deny();}
@@ -65,7 +65,7 @@ final class WebWorkspace {
    @Override public boolean shouldOverrideUrlLoading(WebView view,WebResourceRequest request){
     Uri uri=request.getUrl();
     if(trusted(uri))return false;
-    if(request.isForMainFrame()&&request.hasGesture()&&"intent".equals(uri.getScheme())&&"import".equals(uri.getHost())&&"/".equals(uri.getPath())){
+    if(request.isForMainFrame()&&request.hasGesture()&&"intent".equals(uri.getScheme())&&"backup-import".equals(uri.getHost())&&"/".equals(uri.getPath())){
      hide();openImport.run();return true;
     }
     if(request.isForMainFrame()&&request.hasGesture()&&"intent".equals(uri.getScheme())&&"backup-refresh".equals(uri.getHost())&&"/".equals(uri.getPath())){
@@ -95,7 +95,7 @@ final class WebWorkspace {
   screen.addView(web,new FrameLayout.LayoutParams(-1,-1));
   progress=new LinearLayout(activity);progress.setOrientation(LinearLayout.VERTICAL);progress.setGravity(android.view.Gravity.CENTER);progress.setPadding(28,24,28,24);progress.setBackgroundColor(Color.WHITE);
   status=new TextView(activity);status.setTextColor(0xff59349e);status.setTextSize(16);status.setGravity(android.view.Gravity.CENTER);status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);progress.addView(status,new LinearLayout.LayoutParams(-1,-2));
-  Button back=new Button(activity);back.setText("Back to reviewed chat");back.setAllCaps(false);back.setOnClickListener(v->hide());progress.addView(back,new LinearLayout.LayoutParams(-1,-2));
+  Button back=new Button(activity);back.setText("Back to backup options");back.setAllCaps(false);back.setOnClickListener(v->hide());progress.addView(back,new LinearLayout.LayoutParams(-1,-2));
   screen.addView(progress,new FrameLayout.LayoutParams(-1,-1));screen.setVisibility(View.GONE);host.addView(screen,new FrameLayout.LayoutParams(-1,-1));
   web.loadUrl(START);
  }

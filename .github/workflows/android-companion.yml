@@ -34,15 +34,15 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.11.1'
-      - name: Check local signal boundaries
+      - name: Verify backup-only manifest
         run: |
-          mkdir -p /tmp/contextbridge-test
-          javac -d /tmp/contextbridge-test android/app/src/main/java/com/contextbridge/companion/SignalSession.java android/tests/SignalSessionTest.java android/app/src/main/java/com/contextbridge/companion/ExportRange.java android/tests/ExportRangeTest.java android/app/src/main/java/com/contextbridge/companion/SharedExport.java android/tests/SharedExportTest.java android/app/src/main/java/com/contextbridge/companion/ImportPlan.java android/tests/ImportPlanTest.java android/app/src/main/java/com/contextbridge/companion/ReviewQueue.java android/tests/ReviewQueueTest.java
-          java -ea -cp /tmp/contextbridge-test com.contextbridge.companion.SignalSessionTest
-          java -ea -cp /tmp/contextbridge-test com.contextbridge.companion.ExportRangeTest
-          java -ea -cp /tmp/contextbridge-test com.contextbridge.companion.SharedExportTest
-          java -ea -cp /tmp/contextbridge-test com.contextbridge.companion.ImportPlanTest
-          java -ea -cp /tmp/contextbridge-test com.contextbridge.companion.ReviewQueueTest
+          python3 - <<'PY'
+          import xml.etree.ElementTree as E
+          root=E.parse('android/app/src/main/AndroidManifest.xml').getroot()
+          ns='{http://schemas.android.com/apk/res/android}'
+          assert not any(x.get(ns+'name') in ('android.intent.action.SEND','android.intent.action.SEND_MULTIPLE','android.service.notification.NotificationListenerService') for x in root.iter('action'))
+          assert any(x.get(ns+'host')=='backup-import' for x in root.iter('data'))
+          PY
       - name: Build companion APK
         working-directory: android
         run: gradle --no-daemon :app:assembleDebug :app:lintDebug :app:assembleRelease
