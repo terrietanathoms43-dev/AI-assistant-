@@ -83,6 +83,7 @@ final class WebWorkspace {
    @Override public WebResourceResponse shouldInterceptRequest(WebView view,WebResourceRequest request){return trusted(request.getUrl())?null:blocked();}
    @Override public void onPageStarted(WebView view,String url,android.graphics.Bitmap icon){
     loaded=false;
+    if(trusted(Uri.parse(url))&&"/login".equals(Uri.parse(url).getPath()))SmartReplyService.clear(activity);
     if(!trusted(Uri.parse(url))){view.stopLoading();fail("Blocked unexpected web navigation. Retry from Bubbli.");}
    }
    @Override public void onPageFinished(WebView view,String url){

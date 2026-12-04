@@ -29,7 +29,7 @@ public final class SmartReplyActivity extends Activity{
   button("Manage Android notification access",()->startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)));
   if(!SmartReplyService.notificationsAllowed(this))button("Allow Bubbli notifications",()->{if(Build.VERSION.SDK_INT>=33)requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},1);else startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE,getPackageName()));});
   if(SystemClock.elapsedRealtime()<SmartReplyService.autoUntil){text("Automatic replies: temporarily ON for one approved chat.");button("Stop automatic replies now",()->{SmartReplyService.stopAuto();render();});}else{text("Automatic replies: OFF");SmartReplyService.stopAuto();}
-  if(!on){button("Back",this::finish);return;}
+  if(!on||!SmartReplyAI.connected()){button("Back",this::finish);return;}
   button("Refresh recent chats",this::render);
   button("Forget approved chats and stop replies",()->new AlertDialog.Builder(this).setTitle("Reset reply permissions?").setMessage("This removes all approved WhatsApp chats on this device.").setNegativeButton("Cancel",null).setPositiveButton("Reset",(d,w)->{SmartReplyService.prefs(this).edit().clear().apply();SmartReplyService.clear(this);SmartReplyService.history.clear();render();}).show());
   SmartReplyService.Item item=SmartReplyService.inbox.get(selected);

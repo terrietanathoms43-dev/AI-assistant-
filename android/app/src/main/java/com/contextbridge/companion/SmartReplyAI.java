@@ -10,6 +10,7 @@ final class SmartReplyAI {
  private static String token="";private static long expires=0;private static long generation=0;
  private static final ThreadPoolExecutor pool=new ThreadPoolExecutor(2,2,30,TimeUnit.SECONDS,new ArrayBlockingQueue<>(8),new ThreadPoolExecutor.AbortPolicy());
  private static final Handler main=new Handler(Looper.getMainLooper());
+ static String owner(){return connected()?token.split("\\.")[0]:null;}
  static boolean connected(){return !token.isEmpty()&&System.currentTimeMillis()/1000<expires;}
  static void connect(String value,long expiry){if(value==null||value.length()>512||!value.matches("[A-Za-z0-9_.-]+")||expiry<=System.currentTimeMillis()/1000||expiry>System.currentTimeMillis()/1000+3700)return;token=value;expires=expiry;generation++;}
  static void disconnect(){token="";expires=0;generation++;}

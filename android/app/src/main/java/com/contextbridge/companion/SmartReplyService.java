@@ -8,7 +8,7 @@ import java.security.MessageDigest;
 import java.nio.charset.StandardCharsets;
 
 public final class SmartReplyService extends NotificationListenerService {
- static final String PREF="bubbli.smart.replies",CHANNEL="bubbli_reply_suggestions";
+ static final String PREF="bubbli.smart.replies.ai.v1",CHANNEL="bubbli_reply_suggestions";
  static SmartReplyService instance;
  static final Map<String,Item> inbox=new LinkedHashMap<>();
  static final Map<String,String> seen=new LinkedHashMap<>();
@@ -21,11 +21,11 @@ public final class SmartReplyService extends NotificationListenerService {
  }
  static android.content.SharedPreferences prefs(Context c){return c.getSharedPreferences(PREF,Context.MODE_PRIVATE);}
  static boolean enabled(Context c){return prefs(c).getBoolean("suggestions",false);}
- static boolean allowed(Context c,String contact){return contact!=null&&prefs(c).getBoolean("chat."+contact,false);}
+ static boolean allowed(Context c,String contact){String owner=SmartReplyAI.owner();return owner!=null&&contact!=null&&prefs(c).getBoolean("chat."+owner+"."+contact,false);}
  static void stopAuto(){autoUntil=0;autoContact=null;ownerName="";}
  static boolean notificationsAllowed(Context c){return c.getSystemService(NotificationManager.class).areNotificationsEnabled()&&(Build.VERSION.SDK_INT<33||c.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)==android.content.pm.PackageManager.PERMISSION_GRANTED);}
  static void clear(Context c){stopAuto();SmartReplyAI.disconnect();for(Item i:new ArrayList<>(inbox.values()))c.getSystemService(NotificationManager.class).cancel(i.id,i.id.hashCode());inbox.clear();seen.clear();history.clear();lastAuto.clear();}
- static void approve(Context c,String contact,boolean allow){if(contact==null)return;prefs(c).edit().putBoolean("chat."+contact,allow).apply();if(!allow){if(contact.equals(autoContact))stopAuto();for(Item i:new ArrayList<>(inbox.values()))if(contact.equals(i.contact)){inbox.remove(i.id);c.getSystemService(NotificationManager.class).cancel(i.id,i.id.hashCode());}}}
+ static void approve(Context c,String contact,boolean allow){String owner=SmartReplyAI.owner();if(contact==null||owner==null)return;prefs(c).edit().putBoolean("chat."+owner+"."+contact,allow).apply();if(!allow){if(contact.equals(autoContact))stopAuto();for(Item i:new ArrayList<>(inbox.values()))if(contact.equals(i.contact)){inbox.remove(i.id);c.getSystemService(NotificationManager.class).cancel(i.id,i.id.hashCode());}}}
  static String hash(String value){try{byte[] data=MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8));StringBuilder out=new StringBuilder();for(byte b:data)out.append(String.format(java.util.Locale.ROOT,"%02x",b&255));return out.toString();}catch(Exception e){return null;}}
  static String contact(StatusBarNotification sbn){String shortcut=sbn.getNotification().getShortcutId();return shortcut==null||shortcut.isEmpty()?null:hash(sbn.getPackageName()+":"+shortcut);}
  static Notification.MessagingStyle.Message latest(Notification n){try{if(n.extras==null||!Notification.MessagingStyle.class.getName().equals(n.extras.getString(Notification.EXTRA_TEMPLATE))||n.extras.getBoolean(Notification.EXTRA_IS_GROUP_CONVERSATION,false))return null;Parcelable[] messages=n.extras.getParcelableArray(Notification.EXTRA_MESSAGES);if(messages==null||messages.length==0||!(messages[messages.length-1] instanceof Bundle))return null;Bundle latest=(Bundle)messages[messages.length-1];Person sender=latest.getParcelable("sender_person");CharSequence body=latest.getCharSequence("text");if(sender==null||sender.getName()==null||body==null||latest.getString("type")!=null)return null;Notification.MessagingStyle.Message m=new Notification.MessagingStyle.Message(body,latest.getLong("time"),sender);if(m.getSenderPerson()==null||m.getText()==null||m.getText().length()==0||m.getText().length()>2000||m.getDataUri()!=null)return null;return m;}catch(Exception e){return null;}}
@@ -41,7 +41,7 @@ public final class SmartReplyService extends NotificationListenerService {
  @Override public void onListenerDisconnected(){if(instance==this)instance=null;clear(this);}
  @Override public void onDestroy(){if(instance==this)instance=null;clear(this);super.onDestroy();}
  @Override public void onNotificationPosted(StatusBarNotification sbn){
-  if(!enabled(this)||!notificationsAllowed(this)||!ReplyRules.whatsApp(sbn.getPackageName()))return;
+  if(!enabled(this)||!SmartReplyAI.connected()||!notificationsAllowed(this)||!ReplyRules.whatsApp(sbn.getPackageName()))return;
   if((sbn.getNotification().flags&Notification.FLAG_GROUP_SUMMARY)!=0)return;
   Notification.MessagingStyle.Message m=latest(sbn.getNotification());if(m==null||!ReplyRules.fresh(System.currentTimeMillis(),m.getTimestamp()))return;
   String fp=fingerprint(sbn),contact=contact(sbn);if(fp==null||contact==null||fp.equals(seen.get(sbn.getKey())))return;
