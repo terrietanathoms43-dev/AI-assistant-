@@ -1,4 +1,3 @@
-// Generated from the dedicated Supabase public schema; do not edit by hand.
 export type Json =
   | string
   | number
@@ -15,6 +14,31 @@ export type Database = {
   }
   public: {
     Tables: {
+      user_profiles: {
+        Row: {
+          avatar_color: string
+          avatar_style: string
+          display_name: string
+          owner_id: string
+          username: string
+        }
+        ComputedFields: never
+        Insert: {
+          avatar_color?: string
+          avatar_style?: string
+          display_name: string
+          owner_id: string
+          username: string
+        }
+        Update: {
+          avatar_color?: string
+          avatar_style?: string
+          display_name?: string
+          owner_id?: string
+          username?: string
+        }
+        Relationships: []
+      }
       workspace_preferences: {
         Row: {
           owner_id: string
