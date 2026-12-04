@@ -241,6 +241,9 @@ test("Download information has honest release state and responsive design",async
  await expect(page.getByRole("heading",{name:"A little note on safety",exact:true})).toBeVisible();
  const card=page.getByRole("region",{name:"Android developer preview"});
  await expect(card.getByText("Developer preview",{exact:true})).toBeVisible();
+ await expect(card.getByRole("link",{name:"Download Bubbli APK",exact:true})).toHaveAttribute("href","/api/android-device-test");
+ await expect(card.getByRole("link",{name:/Download.*APK/i})).toHaveCount(1);
+ await expect(card.getByText(/export-only|Download not available yet/i)).toHaveCount(0);
  await expect(page.getByRole("link",{name:"Back to Chats",exact:true})).toHaveAttribute("href","/conversations");
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
 });
