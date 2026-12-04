@@ -63,6 +63,6 @@ Do not mark a test complete merely because code has been committed.
 - [x] Simplify import UI into connect, unlock and choose chats. Alphanumeric raw key, explicit show/hide, advanced options collapsed, immediate review after selection within the foreground key session. Mixed-case hexadecimal parser regression added. Physical confirmation pending.
 
 ## Backup protection compatibility
-- [x] Present protection type before folder setup; distinguish WhatsApp passkey, backup password and raw encryption key.
+- [x] Simplified raw-key import is the default again at the owner's request. Explain unsupported password/passkey formats in key help instead of requiring a separate protection-choice screen.
 - [ ] Official supported WhatsApp passkey-to-backup decryption integration. No public supported handoff identified; blocked. Do not request phone PIN directly, impersonate WhatsApp or weaken protection. Android device credentials may unlock only a Bubbli-owned previously saved key.
-- [ ] Verify compatibility-choice UI on a physical device. No new public APK solely for an unsupported credential path.
+- [ ] Verify the existing simplified 0.1.18 APK with the owner's matching encryption key on the physical device. Keep the current APK rather than requiring another installation for the removed choice screen.
