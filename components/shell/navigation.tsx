@@ -19,7 +19,7 @@ function NavLink({item,mobile=false}:{item:typeof destinations[number];mobile?:b
  const current=path===item.href;
  const active=current||(item.href==="/conversations"&&path==="/topics");
  const Icon=item.icon;
- return <Link href={item.href} aria-current={current?"page":active?"location":undefined} className={(mobile?"flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-md px-1 py-1 text-[11px] leading-tight":"flex min-h-10 items-center gap-3 rounded-md px-3 text-sm font-medium")+" "+(active?"bg-sidebar-accent text-link":"text-muted-foreground hover:bg-accent hover:text-foreground")}><Icon className={mobile?"size-[18px]":"size-4"} aria-hidden/><span className="truncate">{item.label}</span></Link>;
+ return <Link href={item.href} aria-current={current?"page":active?"location":undefined} className={(mobile?"bubbli-nav-destination flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-md px-1 py-1 text-[11px] leading-tight":"flex min-h-10 items-center gap-3 rounded-md px-3 text-sm font-medium")+" "+(active?(mobile?"text-link font-semibold":"bg-sidebar-accent text-link"):"text-muted-foreground hover:bg-accent hover:text-foreground")}>{mobile?<span className="bubbli-nav-indicator grid h-6 w-12 place-items-center rounded-full"><Icon className="size-[18px]" aria-hidden/></span>:<Icon className="size-4" aria-hidden/>}<span className="truncate">{item.label}</span></Link>;
 }
 // Native WebWorkspace already consumes Android system-bar insets.
 function subscribeNative(){return ()=>{};}

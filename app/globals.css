@@ -243,3 +243,11 @@
  .bubbli-canvas[data-native-companion="true"].bubbli-immersive-chat .bubbli-assistant-composer{padding:3px 8px;}
  .bubbli-canvas[data-native-companion="true"] .bubbli-message-input{padding-block:7px;}
 }
+
+/* Material-inspired interaction layer: compact approved chrome retained. */
+.bubbli-action,.bubbli-nav-destination,.bubbli-inbox-list button,.bubbli-connect-action,.bubbli-quick-action,.bubbli-filter-chip{touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:background-color .14s,color .14s,box-shadow .14s,opacity .14s;}
+.bubbli-action:not(:disabled):active,.bubbli-connect-action:active,.bubbli-quick-action:active{box-shadow:inset 0 0 0 100px color-mix(in srgb,currentColor 9%,transparent);}
+.bubbli-nav-destination[aria-current] .bubbli-nav-indicator{background:var(--violet-soft);color:var(--violet-ink);}
+.bubbli-nav-destination:active .bubbli-nav-indicator,.bubbli-inbox-list button:active{background:var(--accent);}
+@media(pointer:coarse){.bubbli-action:not(.bubbli-send-button):not(.bubbli-new-chat){min-height:48px;}.bubbli-inbox-search{min-height:48px;}.bubbli-filter-chip{min-width:48px;min-height:48px;}}
+@media(prefers-reduced-motion:reduce){.bubbli-action,.bubbli-nav-destination{transition:none!important;}}
