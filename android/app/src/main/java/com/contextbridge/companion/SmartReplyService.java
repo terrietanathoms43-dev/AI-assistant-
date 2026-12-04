@@ -16,7 +16,7 @@ public final class SmartReplyService extends NotificationListenerService {
  static final ArrayDeque<String> history=new ArrayDeque<>();
  static long autoUntil=0;static String autoContact=null,ownerName="";
  static class Item {
-  final String id,key,contact,title,text,fingerprint;final Notification.Action action;final long created;
+  final String id,key,contact,title,text,fingerprint;final Notification.Action action;final long created;String[] drafts;String acknowledgement,error;boolean generating;org.json.JSONArray context=new org.json.JSONArray();
   Item(String id,String key,String contact,String title,String text,String fingerprint,Notification.Action action){this.id=id;this.key=key;this.contact=contact;this.title=title;this.text=text;this.fingerprint=fingerprint;this.action=action;created=SystemClock.elapsedRealtime();}
  }
  static android.content.SharedPreferences prefs(Context c){return c.getSharedPreferences(PREF,Context.MODE_PRIVATE);}
@@ -24,7 +24,7 @@ public final class SmartReplyService extends NotificationListenerService {
  static boolean allowed(Context c,String contact){return contact!=null&&prefs(c).getBoolean("chat."+contact,false);}
  static void stopAuto(){autoUntil=0;autoContact=null;ownerName="";}
  static boolean notificationsAllowed(Context c){return c.getSystemService(NotificationManager.class).areNotificationsEnabled()&&(Build.VERSION.SDK_INT<33||c.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)==android.content.pm.PackageManager.PERMISSION_GRANTED);}
- static void clear(Context c){stopAuto();for(Item i:new ArrayList<>(inbox.values()))c.getSystemService(NotificationManager.class).cancel(i.id,i.id.hashCode());inbox.clear();seen.clear();history.clear();lastAuto.clear();}
+ static void clear(Context c){stopAuto();SmartReplyAI.disconnect();for(Item i:new ArrayList<>(inbox.values()))c.getSystemService(NotificationManager.class).cancel(i.id,i.id.hashCode());inbox.clear();seen.clear();history.clear();lastAuto.clear();}
  static void approve(Context c,String contact,boolean allow){if(contact==null)return;prefs(c).edit().putBoolean("chat."+contact,allow).apply();if(!allow){if(contact.equals(autoContact))stopAuto();for(Item i:new ArrayList<>(inbox.values()))if(contact.equals(i.contact)){inbox.remove(i.id);c.getSystemService(NotificationManager.class).cancel(i.id,i.id.hashCode());}}}
  static String hash(String value){try{byte[] data=MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8));StringBuilder out=new StringBuilder();for(byte b:data)out.append(String.format(java.util.Locale.ROOT,"%02x",b&255));return out.toString();}catch(Exception e){return null;}}
  static String contact(StatusBarNotification sbn){String shortcut=sbn.getNotification().getShortcutId();return shortcut==null||shortcut.isEmpty()?null:hash(sbn.getPackageName()+":"+shortcut);}
@@ -53,12 +53,30 @@ public final class SmartReplyService extends NotificationListenerService {
   inbox.put(item.id,item);
   while(inbox.size()>30){Item old=inbox.remove(inbox.keySet().iterator().next());getSystemService(NotificationManager.class).cancel(old.id,old.id.hashCode());}
   if(!allowed(this,contact))return;
-  long now=SystemClock.elapsedRealtime();
-  if(now<autoUntil&&contact.equals(autoContact)&&now-lastAuto.getOrDefault(contact,-600000L)>300000){
-   String reply=ReplyRules.automatic(item.text,ownerName);
-   if(reply!=null&&send(item.id,reply,true)){lastAuto.put(contact,now);return;}
-  }
-  notifyItem(item);
+  item.context=context(sbn.getNotification());generate(item);
+ }
+ static org.json.JSONArray context(Notification n){
+  org.json.JSONArray out=new org.json.JSONArray();
+  try{Parcelable[] rows=n.extras.getParcelableArray(Notification.EXTRA_MESSAGES);if(rows==null)return out;for(int j=Math.max(0,rows.length-13);j<rows.length-1;j++){if(!(rows[j] instanceof Bundle))continue;Bundle b=(Bundle)rows[j];CharSequence text=b.getCharSequence("text");if(text!=null&&text.length()>0&&text.length()<=2000&&b.getString("type")==null)out.put(new org.json.JSONObject().put("role",b.getParcelable("sender_person")==null?"outgoing":"incoming").put("text",text.toString()));}}catch(Exception ignored){}return out;
+ }
+ static void retry(String id){Item item=inbox.get(id);if(instance!=null&&item!=null)instance.generate(item);}
+ void generate(Item item){
+  if(!enabled(this)||!allowed(this,item.contact)||item.generating||item.text.isEmpty())return;
+  item.generating=true;item.error=null;notifyItem(item);
+  SmartReplyAI.generate(item.text,item.context,(drafts,ack,error)->{
+   if(instance!=this||inbox.get(item.id)!=item||!enabled(this)||!allowed(this,item.contact))return;
+   item.generating=false;item.drafts=drafts;item.acknowledgement=ack;item.error=error;
+   long now=SystemClock.elapsedRealtime();
+   String reply=autoText(item);
+   if(reply!=null&&now<autoUntil&&item.contact.equals(autoContact)&&now-lastAuto.getOrDefault(item.contact,-600000L)>300000&&send(item.id,reply,true)){lastAuto.put(item.contact,now);return;}
+   notifyItem(item);
+  });
+ }
+ static String autoText(Item item){
+  if(item.drafts==null||ReplyRules.automatic(item.text,ownerName)==null||item.acknowledgement==null)return null;
+  String a=item.acknowledgement;
+  if(!Arrays.asList("Hello! Thanks for reaching out.","Hi! Thanks for your message.","Thanks for reaching out!","You're welcome!","No problem at all.").contains(a))return null;
+  return "Hey! Bubbli here, replying on behalf of "+ownerName.trim()+". "+a;
  }
  @Override public void onNotificationRemoved(StatusBarNotification sbn){for(Item i:new ArrayList<>(inbox.values()))if(i.key.equals(sbn.getKey())){inbox.remove(i.id);getSystemService(NotificationManager.class).cancel(i.id,i.id.hashCode());}}
  void notifyItem(Item item){
@@ -66,7 +84,7 @@ public final class SmartReplyService extends NotificationListenerService {
   manager.createNotificationChannel(new NotificationChannel(CHANNEL,"WhatsApp reply suggestions",NotificationManager.IMPORTANCE_DEFAULT));
   Intent open=new Intent(this,SmartReplyActivity.class).putExtra("item",item.id).setData(android.net.Uri.parse("bubbli-reply://review/"+item.id));
   PendingIntent pi=PendingIntent.getActivity(this,item.id.hashCode(),open,PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
-  String draft=ReplyRules.suggestions(item.text)[0];
+  String draft=item.drafts!=null?item.drafts[0]:item.generating?"Bubbli is preparing AI suggestions…":item.error!=null?item.error:"AI suggestions unavailable.";
   Notification publicVersion=new Notification.Builder(this,CHANNEL).setSmallIcon(R.drawable.brand).setContentTitle("Bubbli").setContentText("New private reply suggestion").build();
   Notification n=new Notification.Builder(this,CHANNEL).setSmallIcon(R.drawable.brand).setContentTitle("New WhatsApp message from "+item.title).setContentText(item.text).setStyle(new Notification.BigTextStyle().bigText(item.text+"\n\nSuggested reply: "+draft)).setVisibility(Notification.VISIBILITY_PRIVATE).setPublicVersion(publicVersion).setContentIntent(pi).addAction(new Notification.Action.Builder(null,"Review / edit reply",pi).build()).setAutoCancel(true).build();
   manager.notify(item.id,item.id.hashCode(),n);
@@ -74,7 +92,7 @@ public final class SmartReplyService extends NotificationListenerService {
  static boolean send(String id,String text,boolean automatic){
   SmartReplyService svc=instance;Item item=inbox.get(id);
   if(svc==null||item==null||!enabled(svc)||!notificationsAllowed(svc)||!allowed(svc,item.contact)||item.text.isEmpty()||text==null||text.trim().isEmpty()||text.length()>1000||SystemClock.elapsedRealtime()-item.created>600000)return false;
-  if(automatic&&(SystemClock.elapsedRealtime()>=autoUntil||!item.contact.equals(autoContact)||!text.equals(ReplyRules.automatic(item.text,ownerName))))return false;
+  if(automatic&&(SystemClock.elapsedRealtime()>=autoUntil||!item.contact.equals(autoContact)||!text.equals(autoText(item))))return false;
   try{
    StatusBarNotification[] active=svc.getActiveNotifications(new String[]{item.key});
    if(active==null||active.length!=1||!ReplyRules.whatsApp(active[0].getPackageName())||!item.fingerprint.equals(fingerprint(active[0]))||!item.contact.equals(contact(active[0])))return false;

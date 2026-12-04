@@ -1,0 +1,5 @@
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import {validateSmartInput,parseSmartReply} from "./smart-reply-ai.ts";
+test("AI reply requests require consent and bounded same-chat context",()=>{assert.equal(validateSmartInput({action:"suggest",consent:false,message:"hello",context:[]}),null);assert.equal(validateSmartInput({action:"suggest",consent:true,message:"hello",context:[{role:"unknown",text:"earlier"}]})?.message,"hello");assert.equal(validateSmartInput({action:"suggest",consent:true,message:"hello",context:Array(13).fill({role:"incoming",text:"x"})}),null);});
+test("model output is validated and auto acknowledgements cannot make commitments",()=>{assert.equal(parseSmartReply({suggestions:["a","a"],acknowledgement:null}),null);assert.deepEqual(parseSmartReply({suggestions:["a","b"],acknowledgement:"I will pay you"}),{suggestions:["a","b"],acknowledgement:null});assert.equal(parseSmartReply({suggestions:["a","b"],acknowledgement:"You're welcome!"})?.acknowledgement,"You're welcome!");});

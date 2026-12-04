@@ -16,12 +16,14 @@ public final class SmartReplyActivity extends Activity{
  void render(){
   ScrollView scroll=new ScrollView(this);root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);int p=(int)(16*getResources().getDisplayMetrics().density);root.setPadding(p,p,p,p);
   root.setOnApplyWindowInsetsListener((v,i)->{if(Build.VERSION.SDK_INT>=30){android.graphics.Insets bars=i.getInsets(WindowInsets.Type.systemBars());v.setPadding(p+bars.left,p+bars.top,p+bars.right,p+bars.bottom);}return i;});scroll.addView(root);setContentView(scroll);
-  text("Bubbli • Smart replies");text("Private, on-device suggestions for approved WhatsApp chats. Android notification access can see notifications from other apps; Bubbli ignores them. This preview uses local reply templates, not a connected AI model. Settings apply to this device, not your Bubbli account.");
+  text("Bubbli • Smart replies");text("AI-generated suggestions for approved WhatsApp chats. Approved incoming messages and recent available notification context are sent to Bubbli’s OpenAI service. Other notifications are ignored. Settings apply to this device.");
+  text(SmartReplyAI.connected()?"AI connected (temporary session)":"AI disconnected. Sign in, unlock AI in the Assistant, then open Smart Replies from Bubbli Settings to connect.");
+  if(SmartReplyAI.connected())button("Disconnect AI",()->{SmartReplyService.clear(this);render();});
   boolean on=SmartReplyService.enabled(this);
   text(on?"Smart suggestions: On":"Smart suggestions: Off");
   button(on?"Turn suggestions off":"Enable smart suggestions",()->{
    if(on){SmartReplyService.prefs(this).edit().putBoolean("suggestions",false).apply();SmartReplyService.clear(this);render();}
-   else new AlertDialog.Builder(this).setTitle("Enable private reply suggestions?").setMessage("Bubbli will inspect new WhatsApp notifications locally and show chat names for approval. It never sends without your approval unless you separately authorize temporary auto-reply.").setNegativeButton("Cancel",null).setPositiveButton("Enable",(d,w)->{SmartReplyService.prefs(this).edit().putBoolean("suggestions",true).apply();if(Build.VERSION.SDK_INT>=33&&checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED)requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},1);render();}).show();
+   else new AlertDialog.Builder(this).setTitle("Enable private reply suggestions?").setMessage("Bubbli will inspect new WhatsApp notifications locally and show chat names for approval. For approved chats, message text and recent notification context are sent to OpenAI to generate replies. It never sends without your approval unless you separately authorize temporary auto-reply.").setNegativeButton("Cancel",null).setPositiveButton("Enable",(d,w)->{SmartReplyService.prefs(this).edit().putBoolean("suggestions",true).apply();if(Build.VERSION.SDK_INT>=33&&checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED)requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},1);render();}).show();
   });
   text(SmartReplyService.instance==null?"Notification access: not connected":"Notification access: connected");
   button("Manage Android notification access",()->startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)));
@@ -37,7 +39,7 @@ public final class SmartReplyActivity extends Activity{
   if(SmartReplyService.inbox.isEmpty())text("No compatible new WhatsApp notifications yet. Keep notification access enabled and ask a contact to message you.");
   for(SmartReplyService.Item i:new ArrayList<>(SmartReplyService.inbox.values())){
    boolean approved=SmartReplyService.allowed(this,i.contact);text(i.title+(approved?" • Approved":" • Not approved"));
-   if(!approved)button("Approve "+i.title,()->new AlertDialog.Builder(this).setTitle("Allow suggestions for "+i.title+"?").setMessage("Only future supported messages from this conversation will receive suggestions.").setNegativeButton("Cancel",null).setPositiveButton("Approve",(d,w)->{SmartReplyService.approve(this,i.contact,true);render();}).show());
+   if(!approved)button("Approve "+i.title,()->new AlertDialog.Builder(this).setTitle("Allow suggestions for "+i.title+"?").setMessage("Only future supported messages from this conversation will receive suggestions. Their text and recent notification context may be sent to OpenAI for generating replies.").setNegativeButton("Cancel",null).setPositiveButton("Approve",(d,w)->{SmartReplyService.approve(this,i.contact,true);render();}).show());
    else{
     if(!i.text.isEmpty())button("Review reply",()->{selected=i.id;render();});
     button("Stop suggestions for this chat",()->{SmartReplyService.approve(this,i.contact,false);selected=null;render();});
@@ -48,13 +50,14 @@ public final class SmartReplyActivity extends Activity{
   button("Back",this::finish);
  }
  void review(SmartReplyService.Item i){
-  text("Message from "+i.title+": "+i.text);EditText edit=new EditText(this);edit.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE);edit.setText(ReplyRules.suggestions(i.text)[0]);root.addView(edit);
-  for(String draft:ReplyRules.suggestions(i.text))button(draft,()->edit.setText(draft));
+  text("Message from "+i.title+": "+i.text);EditText edit=new EditText(this);edit.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE);edit.setText(i.drafts==null?"":i.drafts[0]);root.addView(edit);
+  if(i.drafts!=null)for(String draft:i.drafts)button(draft,()->edit.setText(draft));else{text(i.generating?"Generating AI replies…":i.error==null?"AI suggestions unavailable.":i.error);button("Generate / retry AI suggestions",()->{SmartReplyService.retry(i.id);render();});}
+  button("Refresh suggestions",this::render);
   button("Send approved reply",()->new AlertDialog.Builder(this).setTitle("Send to "+i.title+"?").setMessage(edit.getText().toString()).setNegativeButton("Cancel",null).setPositiveButton("Send",(d,w)->{boolean sent=SmartReplyService.send(i.id,edit.getText().toString(),false);Toast.makeText(this,sent?"Reply submitted to WhatsApp.":"Reply expired or unavailable. Open WhatsApp to respond.",Toast.LENGTH_LONG).show();selected=null;render();}).show());
   button("Dismiss suggestion",()->{SmartReplyService.inbox.remove(i.id);getSystemService(NotificationManager.class).cancel(i.id,i.id.hashCode());selected=null;render();});
  }
  void auto(SmartReplyService.Item i){
   EditText name=new EditText(this);name.setHint("Your display name");
-  new AlertDialog.Builder(this).setTitle("Auto-reply to "+i.title+" for 30 minutes?").setMessage("Only simple greetings and thanks can receive a clearly identified Bubbli acknowledgement. All other messages still require approval. Automatic replies stop when notification access disconnects or the process closes.").setView(name).setNegativeButton("Cancel",null).setPositiveButton("Enable",(d,w)->{String n=name.getText().toString().trim();if(n.isEmpty()||n.length()>60||!SmartReplyService.allowed(this,i.contact)||!SmartReplyService.enabled(this)||SmartReplyService.instance==null){Toast.makeText(this,"Enter your name and connect notification access.",Toast.LENGTH_LONG).show();return;}SmartReplyService.ownerName=n;SmartReplyService.autoContact=i.contact;SmartReplyService.autoUntil=SystemClock.elapsedRealtime()+1800000;render();}).show();
+  new AlertDialog.Builder(this).setTitle("Auto-reply to "+i.title+" for 30 minutes?").setMessage("Only simple greetings and thanks can receive an AI-selected, safety-checked Bubbli acknowledgement. All other messages still require approval. Automatic replies stop when notification access disconnects or the process closes.").setView(name).setNegativeButton("Cancel",null).setPositiveButton("Enable",(d,w)->{String n=name.getText().toString().trim();if(n.isEmpty()||n.length()>60||!SmartReplyService.allowed(this,i.contact)||!SmartReplyService.enabled(this)||SmartReplyService.instance==null){Toast.makeText(this,"Enter your name and connect notification access.",Toast.LENGTH_LONG).show();return;}SmartReplyService.ownerName=n;SmartReplyService.autoContact=i.contact;SmartReplyService.autoUntil=SystemClock.elapsedRealtime()+1800000;render();}).show();
  }
 }

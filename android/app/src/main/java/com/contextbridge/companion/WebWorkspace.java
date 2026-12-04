@@ -57,7 +57,7 @@ final class WebWorkspace {
   s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
   s.setJavaScriptCanOpenWindowsAutomatically(false);s.setSupportMultipleWindows(false);
   s.setSafeBrowsingEnabled(true);
-  s.setUserAgentString(s.getUserAgentString()+" BubbliCompanion/0.1.25");
+  s.setUserAgentString(s.getUserAgentString()+" BubbliCompanion/0.1.26");
   CookieManager.getInstance().setAcceptThirdPartyCookies(web,false);
   web.setWebChromeClient(new WebChromeClient(){
    @Override public void onPermissionRequest(PermissionRequest request){request.deny();}
@@ -66,7 +66,7 @@ final class WebWorkspace {
    @Override public boolean shouldOverrideUrlLoading(WebView view,WebResourceRequest request){
     Uri uri=request.getUrl();
     if(trusted(uri))return false;
-    if(request.isForMainFrame()&&request.hasGesture()&&"intent".equals(uri.getScheme())&&"smart-replies".equals(uri.getHost())&&"/".equals(uri.getPath())&&web.getUrl()!=null&&trusted(Uri.parse(web.getUrl()))&&"/settings".equals(Uri.parse(web.getUrl()).getPath())){activity.startActivity(new Intent(activity,SmartReplyActivity.class));return true;}
+    if(request.isForMainFrame()&&request.hasGesture()&&"intent".equals(uri.getScheme())&&"smart-replies".equals(uri.getHost())&&"/".equals(uri.getPath())&&web.getUrl()!=null&&trusted(Uri.parse(web.getUrl()))&&"/settings".equals(Uri.parse(web.getUrl()).getPath())){connectSmartReplies();return true;}
     if(request.isForMainFrame()&&request.hasGesture()&&"intent".equals(uri.getScheme())&&"profile-photo".equals(uri.getHost())&&"/".equals(uri.getPath())&&profileVisible()){
      try{Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT);pick.addCategory(Intent.CATEGORY_OPENABLE);pick.setType("image/*");pick.putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"image/jpeg","image/png","image/webp"});activity.startActivityForResult(pick,PICK_PROFILE_PHOTO);}catch(Exception e){Toast.makeText(activity,"Photo picker unavailable.",Toast.LENGTH_LONG).show();}return true;
     }
@@ -104,6 +104,24 @@ final class WebWorkspace {
   Button back=new Button(activity);back.setText("Back to backup options");back.setAllCaps(false);back.setOnClickListener(v->hide());progress.addView(back,new LinearLayout.LayoutParams(-1,-2));
   screen.addView(progress,new FrameLayout.LayoutParams(-1,-1));screen.setVisibility(View.GONE);host.addView(screen,new FrameLayout.LayoutParams(-1,-1));
   web.loadUrl(START);
+ }
+ private void connectSmartReplies(){
+  if(web==null||!loaded||!showing||!trusted(Uri.parse(web.getUrl()))||!"/settings".equals(Uri.parse(web.getUrl()).getPath()))return;
+  if(SmartReplyAI.connected()){activity.startActivity(new Intent(activity,SmartReplyActivity.class));return;}
+  new android.app.AlertDialog.Builder(activity).setTitle("Connect AI for smart replies?").setMessage("Approved WhatsApp message text and recent available notification context will be sent to OpenAI for reply drafting. Automatic replies remain off unless enabled separately. This connection expires after one hour.").setNegativeButton("Cancel",(d,w)->activity.startActivity(new Intent(activity,SmartReplyActivity.class))).setPositiveButton("Connect",(d,w)->{
+   final WebView target=web;
+   target.evaluateJavascript("(function(){if(location.origin!=='"+ORIGIN+"'||location.pathname!=='/settings'||window!==window.top)return;window.__bubbliSmartPair=null;fetch('/api/assistant/smart-replies',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'connect',consent:true})}).then(r=>r.json()).then(v=>window.__bubbliSmartPair=v).catch(()=>window.__bubbliSmartPair={error:'AI connection failed'});})()",null);
+   pairPoll(target,0);
+  }).show();
+ }
+ private void pairPoll(WebView target,int tries){
+  if(web!=target||!showing||!loaded||web.getUrl()==null||!trusted(Uri.parse(web.getUrl()))||!"/settings".equals(Uri.parse(web.getUrl()).getPath()))return;
+  target.evaluateJavascript("(function(){if(location.origin!=='"+ORIGIN+"'||location.pathname!=='/settings'||window!==window.top)return null;const v=window.__bubbliSmartPair;if(v)delete window.__bubbliSmartPair;return v||null;})()",value->{
+   if(web!=target||!showing||!loaded||web.getUrl()==null||!trusted(Uri.parse(web.getUrl()))||!"/settings".equals(Uri.parse(web.getUrl()).getPath()))return;
+   if("null".equals(value)&&tries<40){handler.postDelayed(()->pairPoll(target,tries+1),250);return;}
+   try{org.json.JSONObject data=new org.json.JSONObject(value);SmartReplyAI.connect(data.optString("token"),data.optLong("expiresAt"));if(!SmartReplyAI.connected())Toast.makeText(activity,"Sign in and unlock AI in Assistant first.",Toast.LENGTH_LONG).show();}catch(Exception e){Toast.makeText(activity,"AI connection unavailable.",Toast.LENGTH_LONG).show();}
+   activity.startActivity(new Intent(activity,SmartReplyActivity.class));
+  });
  }
  private void checkAuto(){if(autoChecked||!com.contextbridge.backupprobe.AutoRefresh.enabled(activity))return;autoChecked=true;readScope(autoRefresh,true,0);}
  private void readScope(java.util.function.Consumer<String[]> action,boolean allowEmpty,int tries){
