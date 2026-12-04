@@ -87,6 +87,7 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);
+        if(request==WebWorkspace.PICK_PROFILE_PHOTO){if(result==RESULT_OK&&data!=null&&webWorkspace!=null)webWorkspace.receiveProfilePhoto(data.getData());return;}
         if(request!=PICK_BACKUP||result!=RESULT_OK||data==null||backupStatus==null)return;
         String batch=data.getStringExtra("bubbli_backup_batch");
         if(batch==null||batch.length()>200000){backupStatus.setText("No valid reviewed backup batch received.");return;}

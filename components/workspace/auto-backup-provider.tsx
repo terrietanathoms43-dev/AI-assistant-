@@ -70,8 +70,8 @@ export function AutoBackupProvider({children}:{children:ReactNode}){
     salt=crypto.getRandomValues(new Uint8Array(16));
     if(copyDevice){const old=workspace.readBackupSource(true);if(!old)throw Error("No previous device workspace found.");state=old;}
    }
-   if(JSON.stringify(local)!==JSON.stringify(state)){
-    if(JSON.stringify(local)!==JSON.stringify(emptyWorkspace())&&!allowReplace)throw Error("Confirm replacement of this account's local workspace first. The old device workspace is not deleted.");
+   if(JSON.stringify(local)!==JSON.stringify(state)||localStorage.getItem("bubbli.workspace.v1."+owner)===null){
+    if(JSON.stringify(local)!==JSON.stringify(state)&&JSON.stringify(local)!==JSON.stringify(emptyWorkspace())&&!allowReplace)throw Error("Confirm replacement of this account's local workspace first. The old device workspace is not deleted.");
     // Re-read immediately before restore: do not clobber changes made while decrypting.
     if(JSON.stringify(workspace.readBackupSource(false))!==JSON.stringify(local))throw Error("Local workspace changed. Try again.");
     if(!workspace.restoreBackup(state))throw Error("Local restore failed. Existing data is unchanged.");

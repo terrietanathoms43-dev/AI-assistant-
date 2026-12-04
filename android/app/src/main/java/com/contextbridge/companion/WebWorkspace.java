@@ -14,6 +14,7 @@ import java.nio.charset.StandardCharsets;
 
 /** First-party workspace. Approved chats are saved in its private WebView storage. */
 final class WebWorkspace {
+ static final int PICK_PROFILE_PHOTO=1403;
  private static final String HOST="ai-assistant-mu-lyart.vercel.app";
  private static final String ORIGIN="https://"+HOST;
  private static final String START=ORIGIN+"/conversations?from=android-direct";
@@ -56,7 +57,7 @@ final class WebWorkspace {
   s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
   s.setJavaScriptCanOpenWindowsAutomatically(false);s.setSupportMultipleWindows(false);
   s.setSafeBrowsingEnabled(true);
-  s.setUserAgentString(s.getUserAgentString()+" BubbliCompanion/0.1.23");
+  s.setUserAgentString(s.getUserAgentString()+" BubbliCompanion/0.1.24");
   CookieManager.getInstance().setAcceptThirdPartyCookies(web,false);
   web.setWebChromeClient(new WebChromeClient(){
    @Override public void onPermissionRequest(PermissionRequest request){request.deny();}
@@ -65,6 +66,9 @@ final class WebWorkspace {
    @Override public boolean shouldOverrideUrlLoading(WebView view,WebResourceRequest request){
     Uri uri=request.getUrl();
     if(trusted(uri))return false;
+    if(request.isForMainFrame()&&request.hasGesture()&&"intent".equals(uri.getScheme())&&"profile-photo".equals(uri.getHost())&&"/".equals(uri.getPath())&&profileVisible()){
+     try{Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT);pick.addCategory(Intent.CATEGORY_OPENABLE);pick.setType("image/*");pick.putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"image/jpeg","image/png","image/webp"});activity.startActivityForResult(pick,PICK_PROFILE_PHOTO);}catch(Exception e){Toast.makeText(activity,"Photo picker unavailable.",Toast.LENGTH_LONG).show();}return true;
+    }
     if(request.isForMainFrame()&&request.hasGesture()&&"intent".equals(uri.getScheme())&&"backup-import".equals(uri.getHost())&&"/".equals(uri.getPath())){
      hide();openImport.run();return true;
     }
@@ -172,6 +176,41 @@ final class WebWorkspace {
   generation++;openingSaved=false;payload=null;delivering=false;handler.removeCallbacks(poll);
   if(feedback!=null)feedback.setText(message);
   if(showing&&progress!=null){status.setText(message);progress.setVisibility(View.VISIBLE);}
+ }
+
+ private boolean profileVisible(){
+  if(!showing||web==null||!loaded)return false;
+  Uri current=Uri.parse(web.getUrl()==null?"":web.getUrl());
+  return trusted(current)&&"/profile".equals(current.getPath());
+ }
+ void receiveProfilePhoto(Uri uri){
+  if(uri==null||!"content".equals(uri.getScheme())||!profileVisible())return;
+  final WebView target=web;
+  final String mime=activity.getContentResolver().getType(uri);
+  if(!"image/jpeg".equals(mime)&&!"image/png".equals(mime)&&!"image/webp".equals(mime)){
+   Toast.makeText(activity,"Choose a JPG, PNG or WebP image.",Toast.LENGTH_LONG).show();return;
+  }
+  new Thread(()->{try{
+   byte[] raw;
+   try(java.io.InputStream in=activity.getContentResolver().openInputStream(uri);java.io.ByteArrayOutputStream bytes=new java.io.ByteArrayOutputStream()){
+    if(in==null)throw new java.io.IOException();
+    byte[] buffer=new byte[8192];int count;
+    while((count=in.read(buffer))!=-1){if(bytes.size()+count>15*1024*1024)throw new java.io.IOException();bytes.write(buffer,0,count);}
+    raw=bytes.toByteArray();
+   }
+   android.graphics.BitmapFactory.Options opts=new android.graphics.BitmapFactory.Options();
+   opts.inJustDecodeBounds=true;android.graphics.BitmapFactory.decodeByteArray(raw,0,raw.length,opts);
+   if(opts.outWidth<=0||opts.outHeight<=0||(long)opts.outWidth*opts.outHeight>40000000L)throw new java.io.IOException();
+   opts.inJustDecodeBounds=false;opts.inSampleSize=1;
+   while(Math.max(opts.outWidth,opts.outHeight)/opts.inSampleSize>1200)opts.inSampleSize*=2;
+   android.graphics.Bitmap image=android.graphics.BitmapFactory.decodeByteArray(raw,0,raw.length,opts);
+   if(image==null)throw new java.io.IOException();String encoded;
+   try(java.io.ByteArrayOutputStream out=new java.io.ByteArrayOutputStream()){
+    if(!image.compress(android.graphics.Bitmap.CompressFormat.JPEG,85,out)||out.size()>1100000)throw new java.io.IOException();
+    encoded=android.util.Base64.encodeToString(out.toByteArray(),android.util.Base64.NO_WRAP);
+   }finally{image.recycle();}
+   activity.runOnUiThread(()->{if(web!=target||!profileVisible())return;target.evaluateJavascript("(function(){if(location.origin!=='"+ORIGIN+"'||location.pathname!=='/profile'||window!==window.top||typeof window.__bubbliProfilePhoto!=='function')return;window.__bubbliProfilePhoto('data:image/jpeg;base64,"+encoded+"');})()",null);});
+  }catch(Exception e){activity.runOnUiThread(()->Toast.makeText(activity,"Could not read this photo. Try a smaller image.",Toast.LENGTH_LONG).show());}},"bubbli-profile-photo").start();
  }
  void cancelTransfer(){onImported=null;generation++;openingSaved=false;payload=null;delivering=false;handler.removeCallbacks(poll);}
  void hide(){cancelTransfer();showing=false;if(screen!=null)screen.setVisibility(View.GONE);nativeView.setVisibility(View.VISIBLE);}

@@ -99,3 +99,6 @@ Settings uses the authenticated session, not the deployment mode, for signed-in 
 
 ## Profile avatar collection correction
 Keep neutral profile surfaces; provide female and male character collections, six skin tone choices and eight hairstyles per collection. Use cute sticker portraits with expressive eyes and soft accents, not generic symbols. Allow a private cropped JPEG photo, saved to the account, and initials. Preserve legacy profile identifiers.
+
+## Audit: gallery selection and backup integrity
+The Android gallery picker is restricted to the trusted profile page and explicitly selected images; no general WebView file access, storage permission, or Javascript native bridge is added. Selected raster images are bounded, decoded and re-encoded before handoff. Browser crop uses the same geometry as the output. Android 0.1.24 requires a compatible signed release before updating existing installations; older apps can use the phone browser for profile photos. Never replace a cloud snapshot with an empty workspace after local storage loss; persist even an empty initialized workspace at setup.

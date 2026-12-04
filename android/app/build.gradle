@@ -6,8 +6,8 @@ android {
         applicationId 'com.contextbridge.companion'
         minSdk 28
         targetSdk 35
-        versionCode 24
-        versionName '0.1.23'
+        versionCode 25
+        versionName '0.1.24'
     }
     // Only a privately provisioned keystore can make updates reliably install in place.
     // Debug CI artifacts never use release credentials. Only the release build may be permanently signed.
