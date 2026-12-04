@@ -23,13 +23,13 @@ export function AutoBackupProvider({children}:{children:ReactNode}){
  useEffect(()=>{
   if(!owner)return;
   let live=true;
-  void readBackupKey(owner).then(record=>{if(!live)return;device.current=record;setLastSaved(record?.updatedAt??"");setPhase(record?"enabled":"disabled");}).catch(()=>{if(live){setPhase("error");setMessage("This device cannot access its backup key. Local data is unchanged.");}});
+  void readBackupKey(owner).then(record=>{if(!live)return;device.current=record;setLastSaved(record?.updatedAt??"");setPhase(record?"enabled":"disabled");setPulse(p=>p+1);}).catch(()=>{if(live){setPhase("error");setMessage("This device cannot access its backup key. Local data is unchanged.");}});
   const refresh=()=>setPulse(p=>p+1);
   const interval=window.setInterval(refresh,15000);window.addEventListener("online",refresh);window.addEventListener("focus",refresh);
   return ()=>{live=false;window.clearInterval(interval);window.removeEventListener("online",refresh);window.removeEventListener("focus",refresh);};
  },[owner]);
  useEffect(()=>{
-  if(!owner||phase==="loading"||phase==="disabled"||phase==="conflict")return;
+  if(!owner)return;
   const timer=window.setTimeout(()=>{
    const record=device.current;
    if(!record||locked.current||blocked.current||!navigator.onLine)return;
@@ -53,7 +53,7 @@ export function AutoBackupProvider({children}:{children:ReactNode}){
    })();
   },900);
   return ()=>window.clearTimeout(timer);
- },[owner,raw,pulse,phase]);
+ },[owner,raw,pulse]);
  async function enable(password:string,copyDevice:boolean,allowReplace:boolean){
   if(!owner||locked.current)return;
   locked.current=true;setBusy(true);setMessage("");
