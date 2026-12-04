@@ -66,3 +66,7 @@ Do not mark a test complete merely because code has been committed.
 - [x] Simplified raw-key import is the default again at the owner's request. Explain unsupported password/passkey formats in key help instead of requiring a separate protection-choice screen.
 - [ ] Official supported WhatsApp passkey-to-backup decryption integration. No public supported handoff identified; blocked. Do not request phone PIN directly, impersonate WhatsApp or weaken protection. Android device credentials may unlock only a Bubbli-owned previously saved key.
 - [ ] Verify the existing simplified 0.1.18 APK with the owner's matching encryption key on the physical device. Keep the current APK rather than requiring another installation for the removed choice screen.
+
+## Real-device feedback: unclear result after key entry
+- [x] Distinguish backup discovered, key authenticated, database opened, chat selection and import acknowledgment. Add non-sensitive error categories and dialog; defer unlock callback until foreground and reviewed transfer until update gate is current.
+- [ ] Verify real backup and key on user's device; obtain only the visible error code, never a key or backup.
