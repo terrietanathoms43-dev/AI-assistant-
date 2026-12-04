@@ -56,6 +56,7 @@ public final class MainActivity extends Activity {
         scroll.addView(root);host=new FrameLayout(this);host.addView(scroll,new FrameLayout.LayoutParams(-1,-1));setContentView(host);
         root.setOnApplyWindowInsetsListener((v,insets)->{if(android.os.Build.VERSION.SDK_INT>=30){android.graphics.Insets bars=insets.getInsets(android.view.WindowInsets.Type.systemBars());v.setPadding(dp(16)+bars.left,dp(16)+bars.top,dp(16)+bars.right,dp(24)+bars.bottom);}return insets;});
         heading(root,"Bubbli",26);welcomeHero();
+        if(getPackageName().endsWith(".backuptrial"))text(root,"Device test installation. Separate local workspace; not a production upgrade. Keep your existing Bubbli installed.",14,MUTED);
         button(root,"Import from WhatsApp backup",()->openReader(null));
         button(root,"Open Bubbli workspace",this::openSavedWorkspace);
         backupStatus=text(root,"Select an encrypted backup and review permitted conversations. Your existing saved chats are unchanged.",14,MUTED);

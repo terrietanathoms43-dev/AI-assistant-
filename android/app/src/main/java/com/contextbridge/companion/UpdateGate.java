@@ -172,9 +172,9 @@ final class UpdateGate {
  private void install(){
   try{
    Intent intent=new Intent(Intent.ACTION_VIEW);
-   intent.setDataAndType(UpdateApkProvider.URI,"application/vnd.android.package-archive");
+   intent.setDataAndType(UpdateApkProvider.uri(activity),"application/vnd.android.package-archive");
    intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-   intent.setClipData(ClipData.newRawUri("Bubbli verified APK",UpdateApkProvider.URI));
+   intent.setClipData(ClipData.newRawUri("Bubbli verified APK",UpdateApkProvider.uri(activity)));
    activity.startActivity(intent);
   }catch(Exception e){show("Update required","The APK is verified, but Android could not launch the installer. Try Install update again.",true,true);}
  }

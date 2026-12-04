@@ -23,6 +23,14 @@ android {
         }
         buildTypes { release { signingConfig signingConfigs.preview } }
     }
+    buildTypes {
+        deviceTrial {
+            initWith release
+            applicationIdSuffix '.backuptrial'
+            debuggable false
+            matchingFallbacks = ['release']
+        }
+    }
     sourceSets.main.java.srcDir '../../backup-lab/src/main/java'
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17

@@ -12,12 +12,12 @@ import java.io.FileNotFoundException;
 
 /** Only the verified update file is exposed, through a temporary URI grant. */
 public final class UpdateApkProvider extends ContentProvider {
- static final String AUTHORITY="com.contextbridge.companion.update";
  static final String FILE="bubbli-update.apk";
- static final Uri URI=Uri.parse("content://"+AUTHORITY+"/"+FILE);
+ static Uri uri(android.content.Context context){return Uri.parse("content://"+context.getPackageName()+".update/"+FILE);}
+ private boolean matches(Uri value){return getContext()!=null&&uri(getContext()).equals(value);}
  @Override public boolean onCreate(){return true;}
  private File verified(Uri uri) throws FileNotFoundException {
-  if(!URI.equals(uri)||getContext()==null)throw new FileNotFoundException("Unknown update file");
+  if(!matches(uri))throw new FileNotFoundException("Unknown update file");
   File file=new File(getContext().getCacheDir(),FILE);
   if(!file.isFile())throw new FileNotFoundException("No verified APK");
   return file;
@@ -26,7 +26,7 @@ public final class UpdateApkProvider extends ContentProvider {
   if(!"r".equals(mode))throw new FileNotFoundException("Read only");
   return ParcelFileDescriptor.open(verified(uri),ParcelFileDescriptor.MODE_READ_ONLY);
  }
- @Override public String getType(Uri uri){return URI.equals(uri)?"application/vnd.android.package-archive":null;}
+ @Override public String getType(Uri uri){return matches(uri)?"application/vnd.android.package-archive":null;}
  @Override public Cursor query(Uri uri,String[] projection,String selection,String[] args,String sort){
   try{
    File file=verified(uri);
