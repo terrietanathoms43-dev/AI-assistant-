@@ -19,7 +19,7 @@ export function AutoBackupProvider({children}:{children:ReactNode}){
  useEffect(()=>{
   if(!owner)return;
   let live=true;
-  void readBackupKey(owner).then(record=>{if(!live)return;if(record&&!workspace.hasStoredWorkspace){blocked.current=true;setPhase("conflict");setMessage("Local workspace is missing. Unlock your cloud backup to restore it before saving.");setLastSaved(record.updatedAt);return;}device.current=record;setLastSaved(record?.updatedAt??"");setPhase(record?"enabled":"disabled");setPulse(p=>p+1);}).catch(()=>{if(live){setPhase("error");setMessage("This device cannot access its backup key. Local data is unchanged.");}});
+  void readBackupKey(owner).then(record=>{if(!live)return;if(record&&!latest.current.hasStoredWorkspace){blocked.current=true;setPhase("conflict");setMessage("Local workspace is missing. Unlock your cloud backup to restore it before saving.");setLastSaved(record.updatedAt);return;}device.current=record;setLastSaved(record?.updatedAt??"");setPhase(record?"enabled":"disabled");setPulse(p=>p+1);}).catch(()=>{if(live){setPhase("error");setMessage("This device cannot access its backup key. Local data is unchanged.");}});
   const refresh=()=>setPulse(p=>p+1);
   const interval=window.setInterval(refresh,15000);window.addEventListener("online",refresh);window.addEventListener("focus",refresh);
   return ()=>{live=false;window.clearInterval(interval);window.removeEventListener("online",refresh);window.removeEventListener("focus",refresh);};
@@ -71,7 +71,7 @@ export function AutoBackupProvider({children}:{children:ReactNode}){
   locked.current=true;setBusy(true);setMessage("");
   try{
    if(password.length<12||password.length>256)throw Error("Use a backup passphrase of 12–256 characters.");
-   const local=await workspace.readBackupSource(false);if(!local)throw Error("Workspace not available.");
+   const local=await latest.current.readBackupSource(false);if(!local)throw Error("Workspace not available.");
    const remote=await cloudMeta(owner);
    let salt:Uint8Array<ArrayBuffer>,state=local;
    if(remote){
@@ -81,13 +81,13 @@ export function AutoBackupProvider({children}:{children:ReactNode}){
     if(copyDevice)throw Error("A cloud backup already exists. Restore it first; the old device copy stays intact.");
    }else{
     salt=crypto.getRandomValues(new Uint8Array(16));
-    if(copyDevice){const old=await workspace.readBackupSource(true);if(!old)throw Error("No previous device workspace found.");state=old;}
+    if(copyDevice){const old=await latest.current.readBackupSource(true);if(!old)throw Error("No previous device workspace found.");state=old;}
    }
    if(JSON.stringify(local)!==JSON.stringify(state)||!latest.current.hasStoredWorkspace){
     if(JSON.stringify(local)!==JSON.stringify(state)&&JSON.stringify(local)!==JSON.stringify(emptyWorkspace())&&!allowReplace)throw Error("Confirm replacement of this account's local workspace first. The old device workspace is not deleted.");
     // Re-read immediately before restore: do not clobber changes made while decrypting.
     if(JSON.stringify(await workspace.readBackupSource(false))!==JSON.stringify(local))throw Error("Local workspace changed. Try again.");
-    if(!await workspace.restoreBackup(state))throw Error("Local restore failed. Existing data is unchanged.");
+    if(!await latest.current.restoreBackup(state))throw Error("Local restore failed. Existing data is unchanged.");
    }
    const key=await deriveBackupKey(password,salt);
    const digest=await backupDigest(JSON.stringify(state));
@@ -109,7 +109,7 @@ export function AutoBackupProvider({children}:{children:ReactNode}){
  async function deleteCloud(){
   if(!owner||locked.current)return;
   locked.current=true;setBusy(true);
-  try{const remote=await request(owner,"GET");if(remote)await removeCloud(owner,remote.revision);
+  try{const remote=await cloudMeta(owner);if(remote)await removeCloud(owner,remote.revision);
    await removeBackupKey(owner);device.current=null;blocked.current=false;setLastSaved("");setPhase("disabled");setMessage("Cloud backup deleted. Local data remains on this device.");
   }catch{setMessage("Could not complete cloud deletion. Check again.");}
   finally{locked.current=false;setBusy(false);}
