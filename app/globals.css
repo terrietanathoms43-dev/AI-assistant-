@@ -206,3 +206,13 @@
  .bubbli-immersive-chat .bubbli-assistant-layout dialog{height:var(--bubbli-chat-height,100dvh);top:var(--bubbli-chat-top,0px);}
 }
 @media(max-width:360px){.bubbli-immersive-chat .bubbli-assistant-header{gap:4px;padding-inline:6px;}}
+
+/* Compact assistant composer: preserve the conversation viewport on Android. */
+.bubbli-message-input{field-sizing:content;max-height:6rem;overflow-y:auto;}
+@media(max-width:767px){
+ .bubbli-immersive-chat .bubbli-assistant-header{padding-block:calc(.25rem + env(safe-area-inset-top)) .25rem;}
+ .bubbli-immersive-chat .bubbli-assistant-composer{padding-bottom:calc(.375rem + env(safe-area-inset-bottom));}
+ .bubbli-assistant-composer select{height:2rem;min-height:2rem;}
+ .bubbli-assistant-paper{padding:.625rem;}
+ .bubbli-assistant-bubble{max-width:100%;}
+}
