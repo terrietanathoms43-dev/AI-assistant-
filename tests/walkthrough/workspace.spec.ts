@@ -39,31 +39,27 @@ test("workspace navigation, viewport and layout",async({page},info)=>{
 
 test("consent, removal and persistence",async({page})=>{
  await page.goto("/conversations");
- await page.getByRole("button",{name:"Add excerpt"}).click();
- const save=page.getByRole("button",{name:"Save excerpt"});
+ async function add(){await page.getByRole("button",{name:"Chat options",exact:true}).click();await page.getByRole("button",{name:"Add messages manually",exact:true}).click();}
+ await add();
+ const save=page.getByRole("button",{name:"Save messages",exact:true});
  await expect(save).toBeDisabled();
- await page.getByPlaceholder("Paste a short, redacted excerpt").fill("synthetic lavender test excerpt");
+ await page.getByPlaceholder("Paste messages here").fill("synthetic lavender test message");
  await expect(save).toBeDisabled();
- await page.getByRole("checkbox").check();
- await save.click();
- await expect(page.getByText("synthetic lavender test excerpt",{exact:true})).toBeVisible();
+ await page.getByRole("checkbox").check();await save.click();
+ await expect(page.getByRole("region",{name:"Chat messages"}).getByText("synthetic lavender test message",{exact:true})).toBeVisible();
+ await page.getByRole("button",{name:"Search messages",exact:true}).click();
  await page.getByPlaceholder("Search a topic or word").fill("lavender");
  await expect(page.getByText("1 matching messages")).toBeVisible();
- await page.getByRole("button",{name:"Remove local excerpts"}).click();
- await expect(page.getByText("synthetic lavender test excerpt",{exact:true})).toHaveCount(0);
- await expect(page.getByPlaceholder("Search a topic or word")).toHaveValue("");
- await page.getByRole("button",{name:"Add excerpt"}).click();
- await page.getByPlaceholder("Paste a short, redacted excerpt").fill("temporary synthetic test");
- await page.getByRole("checkbox").check();
- await page.getByRole("button",{name:"Close form"}).click();
- await page.getByRole("button",{name:"Add excerpt"}).click();
- await expect(page.getByPlaceholder("Paste a short, redacted excerpt")).toHaveValue("");
- await expect(page.getByRole("checkbox")).not.toBeChecked();
- await page.getByPlaceholder("Paste a short, redacted excerpt").fill("temporary synthetic test");
- await page.getByRole("checkbox").check();
- await save.click();
- await page.reload();
- await expect(page.getByText("temporary synthetic test",{exact:true})).toBeVisible();
+ await page.goto("/settings");
+ await page.getByRole("button",{name:"Clear saved chats and messages"}).click();
+ await page.getByRole("button",{name:"Confirm clear"}).click();
+ await page.goto("/conversations");await expect(page.getByText("No conversations yet",{exact:true})).toBeVisible();
+ await add();await page.getByPlaceholder("Paste messages here").fill("temporary synthetic test");
+ await page.getByRole("checkbox").check();await page.getByRole("button",{name:"Cancel",exact:true}).click();
+ await add();await expect(page.getByPlaceholder("Paste messages here")).toHaveValue("");await expect(page.getByRole("checkbox")).not.toBeChecked();
+ await page.getByPlaceholder("Paste messages here").fill("temporary synthetic test");await page.getByRole("checkbox").check();await save.click();
+ await page.reload();await page.getByRole("button",{name:"Open conversation Saved messages"}).click();
+ await expect(page.getByRole("region",{name:"Chat messages"}).getByText("temporary synthetic test",{exact:true})).toBeVisible();
 });
 
 test("universal agent setup retrieves samples without manual transfer",async({page})=>{
@@ -99,7 +95,7 @@ test("assistant chat threads, names and local evidence",async({page})=>{
 
 test("backup is the only WhatsApp import method",async({page})=>{
  await page.goto("/conversations");
- await expect(page.getByRole("link",{name:"Import from WhatsApp backup",exact:true})).toHaveAttribute("href",/^intent:\/\/backup-import\//);
+ await expect(page.getByRole("link",{name:"Add chats",exact:true})).toHaveAttribute("href",/^intent:\/\/backup-import\//);
  await expect(page.locator('input[type="file"]')).toHaveCount(0);
  await expect(page.getByRole("button",{name:"Other import options"})).toHaveCount(0);
  await expect(page.getByRole("button",{name:"Import reviewed Android chat"})).toHaveCount(0);
@@ -107,7 +103,7 @@ test("backup is the only WhatsApp import method",async({page})=>{
 test("legacy companion is directed to update rather than export",async({page})=>{
  await page.addInitScript(()=>Object.defineProperty(navigator,"userAgent",{configurable:true,get:()=> "BubbliCompanion/0.1.14"}));
  await page.goto("/conversations");
- await expect(page.getByRole("link",{name:"Import from WhatsApp backup",exact:true})).toHaveAttribute("href","/download");
+ await expect(page.getByRole("link",{name:"Add chats",exact:true})).toHaveAttribute("href","/download");
 });
 
 test("assistant history opens and closes without losing the conversation",async({page},info)=>{
@@ -154,17 +150,30 @@ test("approved Overview hero and functional quick actions",async({page})=>{
  await expect(page.getByText(/Here are the latest messages in your imported conversations/)).toBeVisible();
 });
 
-test("Chats inbox categories and conversation selection",async({page})=>{
- await seedEvidence(page);
- await page.goto("/conversations");
+test("Chats inbox categories and conversation selection",async({page},info)=>{
+ await seedEvidence(page);await page.goto("/conversations");
  const inbox=page.getByRole("region",{name:"Chat inbox"});
  await expect(inbox.getByRole("button",{name:"Open conversation Product workshop"})).toBeVisible();
- await inbox.getByRole("button",{name:"Work",exact:true}).click();
+ await expect(page.getByRole("region",{name:"Chat summary"})).toHaveCount(0);
+ await expect(page.getByRole("region",{name:"Manage chat"})).toHaveCount(0);
+ await expect(page.getByText("Backup requirements",{exact:true})).toHaveCount(0);
+ await page.screenshot({path:info.outputPath("simplified-inbox.png"),fullPage:true});
+ await inbox.getByRole("button",{name:"Filter chats"}).click();await inbox.getByLabel("Filter by category").selectOption("Work");
  await expect(inbox.getByRole("button",{name:"Open conversation Study group"})).toHaveCount(0);
  await inbox.getByRole("button",{name:"Open conversation Product workshop"}).click();
- await expect(page.getByLabel("Conversation",{exact:true})).toHaveValue("selected:work");
- await inbox.getByRole("button",{name:"More categories"}).click();
- await inbox.getByRole("button",{name:"Study",exact:true}).click();
+ await expect(page.getByRole("heading",{name:"Product workshop",exact:true})).toBeVisible();
+ await expect(inbox).toHaveCount(0);
+ await expect(page.getByRole("region",{name:"Chat messages"})).toBeVisible();
+ await expect(page.getByRole("region",{name:"Chat summary"})).toHaveCount(0);
+ await page.getByRole("button",{name:"Chat summary",exact:true}).click();
+ await expect(page.getByRole("region",{name:"Chat summary"})).toBeVisible();
+ await page.getByRole("button",{name:"Chat summary",exact:true}).click();
+ await page.getByRole("button",{name:"Manage chat"}).click();
+ await expect(page.getByRole("button",{name:"Rename",exact:true})).toBeVisible();
+ await page.getByRole("button",{name:"Manage chat"}).click();
+ await page.screenshot({path:info.outputPath("simplified-conversation.png"),fullPage:true});
+ await page.getByRole("button",{name:"Back to chats"}).click();
+ await inbox.getByRole("button",{name:"Filter chats"}).click();await inbox.getByLabel("Filter by category").selectOption("Study");
  await expect(inbox.getByRole("button",{name:"Open conversation Study group"})).toBeVisible();
  await inbox.getByRole("textbox",{name:"Search conversations"}).fill("missing synthetic word");
  await expect(inbox.getByText("No conversations match")).toBeVisible();
@@ -220,7 +229,7 @@ test("Settings appearance and assistant personalization",async({page})=>{
  await page.getByLabel("Assistant name",{exact:true}).fill("Nova");
  await page.getByRole("button",{name:"Save name",exact:true}).click();
  await expect(page.getByText("Assistant name saved on this device.")).toBeVisible();
- await expect(page.getByRole("button",{name:"Clear selected chats and excerpts"})).toBeDisabled();
+ await expect(page.getByRole("button",{name:"Clear saved chats and messages"})).toBeDisabled();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
 });
 
@@ -295,12 +304,14 @@ test("empty workspace, isolated tutorial and immediate persistent greeting conte
  await page.goto("/conversations");
  await page.waitForFunction(()=>typeof (window as unknown as {__bubbliDirectImport?:unknown}).__bubbliDirectImport==="function");
  expect(await page.evaluate(()=>(window as unknown as {__bubbliDirectImport:(raw:string)=>string}).__bubbliDirectImport(JSON.stringify({type:"bubbli-reviewed-backup",consent:true,batch:{version:1,chats:[{id:"a".repeat(64),label:"Test friend",kind:"individual",rows:[{id:"b".repeat(64),sender:"Friend",timestamp:1700000000000,body:"Hey"}]}]}})))).toBe("imported");
- await expect(page.getByRole("heading",{name:"Conversation context"})).toBeVisible();
+ await page.getByRole("button",{name:"Open conversation Test friend"}).click();
+ await page.getByRole("button",{name:"Chat summary",exact:true}).click();
  await expect(page.getByText("Greetings",{exact:true})).toBeVisible();
  await page.reload();
- await expect(page.getByRole("button",{name:"Open conversation Test friend"})).toBeVisible();
- await expect(page.getByText("Greetings",{exact:true})).toBeVisible();
  await expect(page.getByRole("button",{name:"Open conversation Volunteer planning"})).toHaveCount(0);
+ await page.getByRole("button",{name:"Open conversation Test friend"}).click();
+ await page.getByRole("button",{name:"Chat summary",exact:true}).click();
+ await expect(page.getByText("Greetings",{exact:true})).toBeVisible();
 });
 
 test("approved backup batches persist once, reject missing consent and preserve other chats",async({page})=>{
@@ -322,6 +333,7 @@ test("approved backup batches persist once, reject missing consent and preserve 
  await page.waitForFunction(()=>typeof (window as unknown as {__bubbliDirectImport?:unknown}).__bubbliDirectImport==="function");
  expect(await deliver(true)).toBe("imported");
  await page.getByRole("button",{name:"Open conversation Backup study group"}).click();
+ await page.getByRole("button",{name:"Search messages",exact:true}).click();
  await expect(page.getByText("1 matching messages",{exact:true})).toBeVisible();
  await expect(page.getByText("Fictional backup message",{exact:true}).first()).toBeVisible();
 });
@@ -359,6 +371,7 @@ test("backup refresh rejects unapproved chats and is idempotent",async({page})=>
  expect(await send([updated,{...chat,id:"d".repeat(64),label:"Not approved"}],true)).toBe("rejected");
  await expect(page.getByRole("button",{name:"Open conversation Not approved"})).toHaveCount(0);
  await page.getByRole("button",{name:"Open conversation Refresh study group"}).click();
+ await page.getByRole("button",{name:"Search messages",exact:true}).click();
  await expect(page.getByText("2 matching messages",{exact:true})).toBeVisible();
  await expect(page.getByText("New fictional message",{exact:true}).first()).toBeVisible();
 });
@@ -391,6 +404,7 @@ test("approved backup text powers local search, topics and assistant; deletion r
  const status=await page.evaluate(raw=>(window as unknown as {__bubbliDirectImport:(raw:string)=>string}).__bubbliDirectImport(raw),JSON.stringify({type:"bubbli-reviewed-backup",consent:true,batch}));
  expect(status).toBe("imported");
  await page.getByRole("button",{name:"Open conversation Backup planning"}).click();
+ await page.getByRole("button",{name:"Search messages",exact:true}).click();
  await page.getByPlaceholder("Search a topic or word").fill("lavender");
  await expect(page.getByText("1 matching messages",{exact:true})).toBeVisible();
  await page.goto("/topics");
@@ -405,7 +419,10 @@ test("approved backup text powers local search, topics and assistant; deletion r
  await page.getByText("Sources (1)",{exact:true}).click();
  await expect(page.getByText(body,{exact:true}).first()).toBeVisible();
  await page.goto("/conversations");
+ await page.getByRole("button",{name:"Open conversation Backup planning"}).click();
+ await page.getByRole("button",{name:"Manage chat"}).click();
  await page.getByRole("button",{name:"Remove",exact:true}).click();
+ await page.getByRole("button",{name:"Confirm remove"}).click();
  await expect(page.getByRole("button",{name:"Open conversation Backup planning"})).toHaveCount(0);
  await expect.poll(()=>page.evaluate(()=>(window as unknown as {__bubbliBackupRefreshScope:()=>string[]}).__bubbliBackupRefreshScope())).toEqual([]);
  await page.goto("/topics");
