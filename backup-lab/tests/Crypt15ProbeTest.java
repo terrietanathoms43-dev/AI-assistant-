@@ -18,6 +18,9 @@ public class Crypt15ProbeTest {
     static void reject(byte[] f,byte[] k) throws Exception {try{Crypt15Probe.verify(f,k);throw new AssertionError("Unexpected success");}catch(IOException|java.security.GeneralSecurityException expected){}}
     public static void main(String[] args)throws Exception{
         byte[] key=Crypt15Probe.parseKey("12".repeat(32));
+        byte[] mixed=Crypt15Probe.parseKey("aB cd EF 01 ".repeat(8));
+        if(mixed.length!=32||(mixed[0]&255)!=171||(mixed[1]&255)!=205||(mixed[2]&255)!=239||mixed[3]!=1)throw new AssertionError("Mixed case letters, digits and spaces must work");
+        try{Crypt15Probe.parseKey("g".repeat(64));throw new AssertionError("Non-hex key accepted");}catch(IOException expected){}
         byte[] f=fixture(key);Crypt15Probe.verify(f,key);
         reject(f,new byte[32]);
         byte[] tampered=f.clone();tampered[30]^=1;reject(tampered,key);

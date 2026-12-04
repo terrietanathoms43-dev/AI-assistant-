@@ -21,11 +21,11 @@ public final class Crypt15Probe {
                 char c=input.charAt(i);
                 if(Character.isWhitespace(c))continue;
                 int x=c>='0'&&c<='9'?c-'0':c>='a'&&c<='f'?c-'a'+10:c>='A'&&c<='F'?c-'A'+10:-1;
-                if(x<0||n>=64)throw new IOException("Enter the 64-character backup key.");
+                if(x<0||n>=64)throw new IOException("Enter the 64-character key using letters A–F and digits 0–9.");
                 if((n&1)==0)high=x;else key[n/2]=(byte)(high*16+x);
                 n++;
             }
-            if(n!=64)throw new IOException("Enter the 64-character backup key.");
+            if(n!=64)throw new IOException("Enter the 64-character key using letters A–F and digits 0–9.");
             return key;
         }catch(IOException e){Arrays.fill(key,(byte)0);throw e;}
     }

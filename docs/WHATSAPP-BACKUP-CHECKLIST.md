@@ -59,3 +59,5 @@ Active branch: main. Preserved fallback: whatsapp-export-version. Owner requeste
 Do not mark a test complete merely because code has been committed.
 
 - [x] Remove export UI, native share receiver and old signal workflow from main; retain existing workspace storage and fallback branch. Backup-only candidate build and physical verification pending.
+
+- [x] Simplify import UI into connect, unlock and choose chats. Alphanumeric raw key, explicit show/hide, advanced options collapsed, immediate review after selection within the foreground key session. Mixed-case hexadecimal parser regression added. Physical confirmation pending.
