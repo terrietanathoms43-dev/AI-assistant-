@@ -9,7 +9,7 @@ import java.util.*;
 public final class SmartReplyActivity extends Activity{
  LinearLayout root;String selected;
  @Override public void onCreate(Bundle b){super.onCreate(b);selected=getIntent().getStringExtra("item");}
- @Override public void onResume(){super.onResume();render();}
+ @Override public void onResume(){super.onResume();SmartReplyService.scan();render();}
  @Override public void onRequestPermissionsResult(int request,String[] permissions,int[] results){super.onRequestPermissionsResult(request,permissions,results);render();}
  void text(String s){TextView t=new TextView(this);t.setText(s);t.setTextSize(15);t.setPadding(0,10,0,10);root.addView(t);}
  void button(String s,Runnable r){Button b=new Button(this);b.setAllCaps(false);b.setText(s);b.setOnClickListener(v->r.run());root.addView(b);}
@@ -39,10 +39,11 @@ public final class SmartReplyActivity extends Activity{
   if(item!=null&&SmartReplyService.allowed(this,item.contact)&&!item.text.isEmpty()){review(item);}
   else if(selected!=null)text("This suggestion is no longer available. Check the current WhatsApp message.");
   text("Recent chats (new messages only)");
+  text(SmartReplyService.lastStatus);button("Check current WhatsApp notifications",()->{SmartReplyService.scan();render();});
   if(SmartReplyService.inbox.isEmpty())text("No compatible new WhatsApp notifications yet. Keep notification access enabled and ask a contact to message you.");
   for(SmartReplyService.Item i:new ArrayList<>(SmartReplyService.inbox.values())){
    boolean approved=SmartReplyService.allowed(this,i.contact);text(i.title+(approved?" • Approved":" • Not approved"));
-   if(!approved)button("Approve "+i.title,()->new AlertDialog.Builder(this).setTitle("Allow suggestions for "+i.title+"?").setMessage("Only future supported messages from this conversation will receive suggestions. Their text and recent notification context may be sent to OpenAI for generating replies.").setNegativeButton("Cancel",null).setPositiveButton("Approve",(d,w)->{SmartReplyService.approve(this,i.contact,true);render();}).show());
+   if(!approved)button("Approve "+i.title,()->new AlertDialog.Builder(this).setTitle("Allow suggestions for "+i.title+"?").setMessage("Current and future supported messages from this conversation will receive suggestions. Their text and recent notification context may be sent to OpenAI for generating replies.").setNegativeButton("Cancel",null).setPositiveButton("Approve",(d,w)->{SmartReplyService.approveCurrent(this,i);render();}).show());
    else{
     text(SmartReplyService.linked(this,i.contact)==null?"Imported history: not linked":"Imported history: linked");
     button("Link imported conversation",()->link(i));
@@ -59,8 +60,15 @@ public final class SmartReplyActivity extends Activity{
   text("Message from "+i.title+": "+i.text);text(i.context.length()+" recent notification messages. "+(SmartReplyService.linked(this,i.contact)==null?"Link imported history for older context.":i.drafts==null?"Linked imported history will be read for this request.":"Imported history: "+i.archiveIncluded+" of "+i.archiveTotal+" messages included, selected across the whole archive."));EditText edit=new EditText(this);edit.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE);edit.setText(i.drafts==null?"":i.drafts[0]);root.addView(edit);
   if(i.drafts!=null)for(String draft:i.drafts)button(draft,()->edit.setText(draft));else{text(i.generating?"Generating AI replies…":i.error==null?"Tap Generate to create AI suggestions.":i.error);button("Generate / retry AI suggestions",()->{SmartReplyService.retry(i.id);render();});}
   button("Refresh suggestions",this::render);
-  button("Send approved reply",()->new AlertDialog.Builder(this).setTitle("Send to "+i.title+"?").setMessage(edit.getText().toString()).setNegativeButton("Cancel",null).setPositiveButton("Send",(d,w)->{boolean sent=SmartReplyService.send(i.id,edit.getText().toString(),false);Toast.makeText(this,sent?"Reply submitted to WhatsApp.":"Reply expired or unavailable. Open WhatsApp to respond.",Toast.LENGTH_LONG).show();selected=null;render();}).show());
+  button("Send approved reply",()->{String draft=edit.getText().toString().trim();if(draft.isEmpty()){Toast.makeText(this,"Generate or enter a reply first.",Toast.LENGTH_SHORT).show();return;}new AlertDialog.Builder(this).setTitle("Send to "+i.title+"?").setMessage(draft).setNegativeButton("Cancel",null).setPositiveButton("Send",(d,w)->{boolean sent=SmartReplyService.send(i.id,draft,false);if(sent){Toast.makeText(this,"Reply submitted to WhatsApp; delivery not confirmed.",Toast.LENGTH_LONG).show();selected=null;render();}else{new AlertDialog.Builder(this).setTitle("Direct reply unavailable").setMessage(SmartReplyService.sendError).setNegativeButton("Keep draft",null).setPositiveButton("Open WhatsApp",(dd,ww)->shareDraft(draft)).show();}}).show();});
+  button("Open WhatsApp with draft",()->{String draft=edit.getText().toString().trim();if(!draft.isEmpty())shareDraft(draft);else Toast.makeText(this,"Generate or enter a reply first.",Toast.LENGTH_SHORT).show();});
   button("Dismiss suggestion",()->{SmartReplyService.inbox.remove(i.id);getSystemService(NotificationManager.class).cancel(i.id,i.id.hashCode());selected=null;render();});
+ }
+ void shareDraft(String draft){
+  new AlertDialog.Builder(this).setTitle("Continue in WhatsApp?").setMessage("Select the intended recipient and confirm sending in WhatsApp. Bubbli will not send to a guessed contact.").setNegativeButton("Cancel",null).setPositiveButton("Continue",(d,w)->{
+   Intent intent=new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,draft);
+   try{startActivity(new Intent(intent).setPackage("com.whatsapp"));}catch(ActivityNotFoundException e){try{startActivity(new Intent(intent).setPackage("com.whatsapp.w4b"));}catch(ActivityNotFoundException ignored){Toast.makeText(this,"WhatsApp is not available.",Toast.LENGTH_LONG).show();}}
+  }).show();
  }
  void link(SmartReplyService.Item i){
   SmartReplyArchive.request(null,(raw,error)->{

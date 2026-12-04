@@ -57,7 +57,7 @@ final class WebWorkspace {
   s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
   s.setJavaScriptCanOpenWindowsAutomatically(false);s.setSupportMultipleWindows(false);
   s.setSafeBrowsingEnabled(true);
-  s.setUserAgentString(s.getUserAgentString()+" BubbliCompanion/0.1.30");
+  s.setUserAgentString(s.getUserAgentString()+" BubbliCompanion/0.1.31");
   CookieManager.getInstance().setAcceptThirdPartyCookies(web,false);
   web.setWebChromeClient(new WebChromeClient(){
    @Override public void onPermissionRequest(PermissionRequest request){request.deny();}
@@ -120,7 +120,7 @@ final class WebWorkspace {
   target.evaluateJavascript("(function(){if(location.origin!=='"+ORIGIN+"'||location.pathname!=='/settings'||window!==window.top)return null;const v=window.__bubbliSmartPair;if(v)delete window.__bubbliSmartPair;return v||null;})()",value->{
    if(web!=target||!showing||!loaded||web.getUrl()==null||!trusted(Uri.parse(web.getUrl()))||!"/settings".equals(Uri.parse(web.getUrl()).getPath()))return;
    if("null".equals(value)&&tries<40){handler.postDelayed(()->pairPoll(target,tries+1),250);return;}
-   try{org.json.JSONObject data=new org.json.JSONObject(value);SmartReplyAI.connect(data.optString("token"),data.optLong("expiresAt"));if(!SmartReplyAI.connected())Toast.makeText(activity,"Sign in to Bubbli first.",Toast.LENGTH_LONG).show();}catch(Exception e){Toast.makeText(activity,"AI connection unavailable.",Toast.LENGTH_LONG).show();}
+   try{org.json.JSONObject data=new org.json.JSONObject(value);SmartReplyAI.connect(data.optString("token"),data.optLong("expiresAt"));if(!SmartReplyAI.connected())Toast.makeText(activity,"Sign in to Bubbli first.",Toast.LENGTH_LONG).show();else SmartReplyService.scan();}catch(Exception e){Toast.makeText(activity,"AI connection unavailable.",Toast.LENGTH_LONG).show();}
    activity.startActivity(new Intent(activity,SmartReplyActivity.class));
   });
  }

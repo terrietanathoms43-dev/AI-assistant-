@@ -10,6 +10,8 @@ import java.nio.charset.StandardCharsets;
 public final class SmartReplyService extends NotificationListenerService {
  static final String PREF="bubbli.smart.replies.ai.v1",CHANNEL="bubbli_reply_suggestions";
  static SmartReplyService instance;
+ static String lastStatus="Waiting for a compatible WhatsApp notification.";
+ static String sendError="";
  static final Map<String,Item> inbox=new LinkedHashMap<>();
  static final Map<String,String> seen=new LinkedHashMap<>();
  static final Map<String,Long> lastAuto=new HashMap<>();
@@ -34,32 +36,58 @@ public final class SmartReplyService extends NotificationListenerService {
  static void clear(Context c){stopAuto();SmartReplyAI.disconnect();for(Item i:new ArrayList<>(inbox.values()))c.getSystemService(NotificationManager.class).cancel(i.id,i.id.hashCode());inbox.clear();seen.clear();history.clear();lastAuto.clear();recentChats.clear();backgroundEpoch++;}
  static void approve(Context c,String contact,boolean allow){String owner=SmartReplyAI.owner();if(contact==null||owner==null)return;android.content.SharedPreferences.Editor edit=prefs(c).edit().putBoolean("chat."+owner+"."+contact,allow);if(!allow)edit.remove("archive."+owner+"."+contact);edit.apply();if(!allow){recentChats.remove(owner+":"+contact);if(contact.equals(autoContact))stopAuto();for(Item i:new ArrayList<>(inbox.values()))if(contact.equals(i.contact)){inbox.remove(i.id);c.getSystemService(NotificationManager.class).cancel(i.id,i.id.hashCode());}}}
  static String hash(String value){try{byte[] data=MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8));StringBuilder out=new StringBuilder();for(byte b:data)out.append(String.format(java.util.Locale.ROOT,"%02x",b&255));return out.toString();}catch(Exception e){return null;}}
- static String contact(StatusBarNotification sbn){String shortcut=sbn.getNotification().getShortcutId();return shortcut==null||shortcut.isEmpty()?null:hash(sbn.getPackageName()+":"+shortcut);}
- static Notification.MessagingStyle.Message latest(Notification n){try{if(n.extras==null||!Notification.MessagingStyle.class.getName().equals(n.extras.getString(Notification.EXTRA_TEMPLATE))||n.extras.getBoolean(Notification.EXTRA_IS_GROUP_CONVERSATION,false))return null;Parcelable[] messages=n.extras.getParcelableArray(Notification.EXTRA_MESSAGES);if(messages==null||messages.length==0||!(messages[messages.length-1] instanceof Bundle))return null;Bundle latest=(Bundle)messages[messages.length-1];Person sender=latest.getParcelable("sender_person");CharSequence body=latest.getCharSequence("text");if(sender==null||sender.getName()==null||body==null||latest.getString("type")!=null)return null;Notification.MessagingStyle.Message m=new Notification.MessagingStyle.Message(body,latest.getLong("time"),sender);if(m.getSenderPerson()==null||m.getText()==null||m.getText().length()==0||m.getText().length()>2000||m.getDataUri()!=null)return null;return m;}catch(Exception e){return null;}}
- static String fingerprint(StatusBarNotification sbn){Notification.MessagingStyle.Message m=latest(sbn.getNotification());if(m==null)return null;return hash(sbn.getKey()+":"+m.getTimestamp()+":"+m.getSenderPerson().getName()+":"+m.getText());}
- static Notification.Action replyAction(StatusBarNotification sbn){
-  if(sbn.getNotification().actions==null)return null;
-  for(Notification.Action a:sbn.getNotification().actions){
-   if(a.actionIntent==null||!sbn.getPackageName().equals(a.actionIntent.getCreatorPackage())||a.getSemanticAction()!=Notification.Action.SEMANTIC_ACTION_REPLY||a.getRemoteInputs()==null)continue;
-   for(RemoteInput input:a.getRemoteInputs())if(input.getAllowFreeFormInput())return a;
-  }return null;
+ static String contact(StatusBarNotification sbn){
+  String shortcut=sbn.getNotification().getShortcutId();
+  if(shortcut!=null&&!shortcut.isEmpty())return hash(sbn.getPackageName()+":"+shortcut);
+  Notification.MessagingStyle.Message m=latest(sbn.getNotification());if(m==null)return null;
+  Person p=m.getSenderPerson();String identity=p.getKey();if(identity==null||identity.isEmpty())identity=p.getUri();
+  // Never approve a contact based on a display name or a reusable notification ID.
+  return identity==null||identity.isEmpty()?null:hash(sbn.getPackageName()+":"+sbn.getUser().getIdentifier()+":person:"+identity);
  }
- @Override public void onListenerConnected(){instance=this;stopAuto();}
+ static Notification.MessagingStyle.Message latest(Notification n){try{if(n.extras==null||!Notification.MessagingStyle.class.getName().equals(n.extras.getString(Notification.EXTRA_TEMPLATE))||n.extras.getBoolean(Notification.EXTRA_IS_GROUP_CONVERSATION,false)||(!n.extras.containsKey(Notification.EXTRA_IS_GROUP_CONVERSATION)&&n.extras.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE)!=null))return null;Parcelable[] messages=n.extras.getParcelableArray(Notification.EXTRA_MESSAGES);if(messages==null||messages.length==0||!(messages[messages.length-1] instanceof Bundle))return null;Bundle latest=(Bundle)messages[messages.length-1];Person sender=latest.getParcelable("sender_person");CharSequence body=latest.getCharSequence("text");if(sender==null||sender.getName()==null||body==null||latest.getString("type")!=null)return null;Person self=n.extras.getParcelable(Notification.EXTRA_MESSAGING_PERSON);if(self!=null&&samePerson(sender,self))return null;Notification.MessagingStyle.Message m=new Notification.MessagingStyle.Message(body,latest.getLong("time"),sender);if(m.getSenderPerson()==null||m.getText()==null||m.getText().length()==0||m.getText().length()>2000||m.getDataUri()!=null)return null;return m;}catch(Exception e){return null;}}
+ static boolean samePerson(Person a,Person b){
+  if(a.getKey()!=null&&!a.getKey().isEmpty()&&a.getKey().equals(b.getKey()))return true;
+  if(a.getUri()!=null&&!a.getUri().isEmpty()&&a.getUri().equals(b.getUri()))return true;
+  return false;
+ }
+ static String fingerprint(StatusBarNotification sbn){Notification.MessagingStyle.Message m=latest(sbn.getNotification());if(m==null)return null;return hash(sbn.getKey()+":"+m.getTimestamp()+":"+m.getSenderPerson().getName()+":"+m.getText());}
+ static Notification.Action replyAction(StatusBarNotification sbn,boolean strict){
+  if(sbn.getNotification().actions==null)return null;
+  ArrayList<Notification.Action> exact=new ArrayList<>(),fallback=new ArrayList<>();
+  for(Notification.Action a:sbn.getNotification().actions){
+   if(a.actionIntent==null||!sbn.getPackageName().equals(a.actionIntent.getCreatorPackage())||a.getRemoteInputs()==null||(Build.VERSION.SDK_INT>=31&&a.actionIntent.isImmutable()))continue;
+   if(Build.VERSION.SDK_INT>=31&&a.isAuthenticationRequired())continue;
+   int free=0;for(RemoteInput input:a.getRemoteInputs())if(input.getAllowFreeFormInput())free++;
+   if(free!=1)continue;
+   if(a.getSemanticAction()==Notification.Action.SEMANTIC_ACTION_REPLY)exact.add(a);
+   else if(!strict&&a.getSemanticAction()==Notification.Action.SEMANTIC_ACTION_NONE&&ReplyRules.replyLabel(String.valueOf(a.title)))fallback.add(a);
+  }
+  if(exact.size()==1)return exact.get(0);if(!exact.isEmpty())return null;
+  return fallback.size()==1?fallback.get(0):null;
+ }
+ static void scan(){
+  SmartReplyService svc=instance;if(svc==null)return;
+  try{StatusBarNotification[] all=svc.getActiveNotifications();if(all!=null)for(StatusBarNotification sbn:all)if(ReplyRules.whatsApp(sbn.getPackageName()))svc.onNotificationPosted(sbn);}catch(Exception ignored){}
+ }
+ static void approveCurrent(Context c,Item item){
+  approve(c,item.contact,true);seen.remove(item.key);scan();
+ }
+ @Override public void onListenerConnected(){instance=this;stopAuto();scan();}
  @Override public void onListenerDisconnected(){if(instance==this)instance=null;clear(this);}
  @Override public void onDestroy(){if(instance==this)instance=null;clear(this);super.onDestroy();}
  @Override public void onNotificationPosted(StatusBarNotification sbn){
   if(!enabled(this)||!SmartReplyAI.connected()||!notificationsAllowed(this)||!ReplyRules.whatsApp(sbn.getPackageName()))return;
   if((sbn.getNotification().flags&Notification.FLAG_GROUP_SUMMARY)!=0)return;
-  Notification.MessagingStyle.Message m=latest(sbn.getNotification());if(m==null||!ReplyRules.fresh(System.currentTimeMillis(),m.getTimestamp()))return;
-  String fp=fingerprint(sbn),contact=contact(sbn);if(fp==null||contact==null||fp.equals(seen.get(sbn.getKey())))return;
-  Notification.Action action=replyAction(sbn);if(action==null)return;
+  Notification.MessagingStyle.Message m=latest(sbn.getNotification());if(m==null){lastStatus="WhatsApp notification is not a supported private text message.";return;}if(!ReplyRules.fresh(System.currentTimeMillis(),m.getTimestamp())){lastStatus="Waiting for a fresh incoming WhatsApp message.";return;}
+  String fp=fingerprint(sbn),contact=contact(sbn);if(fp==null||contact==null){lastStatus="WhatsApp did not provide a stable private conversation identity.";return;}if(fp.equals(seen.get(sbn.getKey())))return;
+  Notification.Action action=replyAction(sbn,false);lastStatus=action==null?"Message available; direct reply not exposed by WhatsApp. Use the reviewed WhatsApp handoff.":"Compatible WhatsApp message available.";
   seen.put(sbn.getKey(),fp);while(seen.size()>128)seen.remove(seen.keySet().iterator().next());
   String title=String.valueOf(m.getSenderPerson().getName());if(title.length()>100)title=title.substring(0,100);
   for(Item old:new ArrayList<>(inbox.values()))if(old.key.equals(sbn.getKey())){inbox.remove(old.id);getSystemService(NotificationManager.class).cancel(old.id,old.id.hashCode());}
   Item item=new Item(UUID.randomUUID().toString(),sbn.getKey(),contact,title,allowed(this,contact)?m.getText().toString():"",fp,action);
   inbox.put(item.id,item);
   while(inbox.size()>30){Item old=inbox.remove(inbox.keySet().iterator().next());getSystemService(NotificationManager.class).cancel(old.id,old.id.hashCode());}
-  if(!allowed(this,contact))return;
+  if(!allowed(this,contact)){lastStatus="Approve this contact in Smart Replies to continue.";return;}
   item.context=context(sbn.getNotification(),contact);if(background(this))generate(item,true);else notifyItem(item);
  }
  static org.json.JSONArray context(Notification n,String contact){
@@ -126,19 +154,21 @@ public final class SmartReplyService extends NotificationListenerService {
   manager.notify(item.id,item.id.hashCode(),n);
  }
  static boolean send(String id,String text,boolean automatic){
+  sendError="Reply unavailable. Open WhatsApp to confirm and send your draft.";
   SmartReplyService svc=instance;Item item=inbox.get(id);
   if(svc==null||item==null||!enabled(svc)||!notificationsAllowed(svc)||!allowed(svc,item.contact)||item.text.isEmpty()||text==null||text.trim().isEmpty()||text.length()>1000||SystemClock.elapsedRealtime()-item.created>600000)return false;
   if(automatic&&(!background(svc)||SystemClock.elapsedRealtime()>=autoUntil||!item.contact.equals(autoContact)||!text.equals(autoText(item))))return false;
   try{
    StatusBarNotification[] active=svc.getActiveNotifications(new String[]{item.key});
    if(active==null||active.length!=1||!ReplyRules.whatsApp(active[0].getPackageName())||!item.fingerprint.equals(fingerprint(active[0]))||!item.contact.equals(contact(active[0])))return false;
-   Notification.Action action=replyAction(active[0]);if(action==null)return false;
+   if(automatic&&(!active[0].getNotification().extras.containsKey(Notification.EXTRA_IS_GROUP_CONVERSATION)||active[0].getNotification().extras.getBoolean(Notification.EXTRA_IS_GROUP_CONVERSATION)||active[0].getNotification().getShortcutId()==null))return false;
+   Notification.Action action=replyAction(active[0],automatic);if(action==null){sendError="WhatsApp has not exposed a usable direct-reply action. Use Open WhatsApp with draft.";return false;}
    RemoteInput selected=null;for(RemoteInput input:action.getRemoteInputs())if(input.getAllowFreeFormInput()){selected=input;break;}if(selected==null)return false;
-   Intent intent=new Intent();Bundle results=new Bundle();results.putCharSequence(selected.getResultKey(),text.trim());RemoteInput.addResultsToIntent(new RemoteInput[]{selected},intent,results);
-   inbox.remove(id);svc.getSystemService(NotificationManager.class).cancel(item.id,item.id.hashCode());
+   Intent intent=new Intent();Bundle results=new Bundle();results.putCharSequence(selected.getResultKey(),text.trim());RemoteInput.addResultsToIntent(new RemoteInput[]{selected},intent,results);RemoteInput.setResultsSource(intent,RemoteInput.SOURCE_FREE_FORM_INPUT);
    action.actionIntent.send(svc,0,intent);
+   inbox.remove(id);svc.getSystemService(NotificationManager.class).cancel(item.id,item.id.hashCode());sendError="";
    history.addFirst((automatic?"Automatic: ":"Approved: ")+item.title+" — "+text.trim()+" (submitted to WhatsApp; delivery not confirmed)");while(history.size()>30)history.removeLast();
    return true;
-  }catch(Exception e){return false;}
+  }catch(Exception e){sendError="Android did not accept the reply request. Your draft is preserved.";return false;}
  }
 }

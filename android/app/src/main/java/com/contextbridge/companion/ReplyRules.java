@@ -3,6 +3,7 @@ import java.util.Locale;
 final class ReplyRules {
  static boolean whatsApp(String p){return "com.whatsapp".equals(p)||"com.whatsapp.w4b".equals(p);}
  static String clean(String input){return input==null?"":input.trim().replaceAll("\\s+"," ").toLowerCase(Locale.ROOT);}
+ static boolean replyLabel(String label){return clean(label).matches("reply|quick reply|respond");}
  static boolean greeting(String text){return clean(text).matches("(hi|hey|hello|good morning|good afternoon|good evening)[!.]?");}
  static boolean thanks(String text){return clean(text).matches("(thank you|thanks|thank you so much)[!.]?");}
  static String[] suggestions(String text){
