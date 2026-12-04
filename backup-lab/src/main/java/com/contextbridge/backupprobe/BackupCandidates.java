@@ -14,7 +14,7 @@ public final class BackupCandidates {
         List<Entry> result=new ArrayList<>();
         Set<String> ids=new HashSet<>();
         for(Entry e:entries)if(e.id!=null&&e.name!=null&&FULL.matcher(e.name).matches()&&(e.size==-1||e.size>=64&&e.size<=Crypt15Probe.MAX_BYTES)&&ids.add(e.id))result.add(e);
-        result.sort(Comparator.comparingLong((Entry e)->e.modified).reversed().thenComparing(e->e.name).thenComparing(e->e.id));
+        result.sort(Comparator.comparingLong((Entry e)->e.modified).reversed().thenComparingInt(e->e.name.equals("msgstore.db.crypt15")?0:1).thenComparing(e->e.name,Comparator.reverseOrder()).thenComparing(e->e.id));
         return result.size()>100?new ArrayList<>(result.subList(0,100)):result;
     }
 }
