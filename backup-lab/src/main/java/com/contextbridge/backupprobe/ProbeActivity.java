@@ -43,7 +43,7 @@ public final class ProbeActivity extends Activity {
     private Thread worker;
     private final BackupSessionKey sessionKey=new BackupSessionKey();
     private final android.os.Handler sessionHandler=new android.os.Handler(android.os.Looper.getMainLooper());
-    private final Runnable expireSession=()->{sessionKey.clear();if(this.preview!=null){this.preview.setText("Preview selected chats");refreshLayout();}};
+    private final Runnable expireSession=()->{sessionKey.clear();if(this.preview!=null){this.preview.setText("Import selected chats");refreshLayout();}};
     private volatile boolean foreground,cancelRequested;
     private File unlockedSnapshot;
     private static final int MAX_SELECTED=50;
@@ -51,7 +51,10 @@ public final class ProbeActivity extends Activity {
     private CheckBox consent;
     private boolean busy;
     private String previewSource="";
-    private boolean integrated=false,scopedRefresh=false;
+    private boolean integrated=false,scopedRefresh=false,automatic=false,addOnly=false;
+    private final java.util.Set<String> existingIds=new java.util.HashSet<>();
+    private CheckBox autoRefresh;
+    private String autoFingerprint="";
     private final java.util.Set<String> approvedIds=new java.util.HashSet<>();
     private final List<BackupReader.Chat> selectedChats=new ArrayList<>();
     private List<BackupReader.Chat> discovered=new ArrayList<>();
@@ -61,11 +64,14 @@ public final class ProbeActivity extends Activity {
     private File privateDir;
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
-        integrated=getCallingActivity()!=null&&(getPackageName().equals("com.contextbridge.companion")||getPackageName().equals("com.contextbridge.companion.backuptrial")||getPackageName().equals("com.contextbridge.companion.backuptrial2")||getPackageName().equals("com.contextbridge.companion.backuptrial3")||getPackageName().equals("com.contextbridge.companion.backuptrial4")||getPackageName().equals("com.contextbridge.companion.backuptrial5")||getPackageName().equals("com.contextbridge.companion.backuptrial6")||getPackageName().equals("com.contextbridge.companion.backuptrial7"))&&getCallingActivity().getPackageName().equals(getPackageName());
+        integrated=getCallingActivity()!=null&&(getPackageName().equals("com.contextbridge.companion")||getPackageName().equals("com.contextbridge.companion.backuptrial")||getPackageName().equals("com.contextbridge.companion.backuptrial2")||getPackageName().equals("com.contextbridge.companion.backuptrial3")||getPackageName().equals("com.contextbridge.companion.backuptrial4")||getPackageName().equals("com.contextbridge.companion.backuptrial5")||getPackageName().equals("com.contextbridge.companion.backuptrial6")||getPackageName().equals("com.contextbridge.companion.backuptrial7")||getPackageName().equals("com.contextbridge.companion.backuptrial8"))&&getCallingActivity().getPackageName().equals(getPackageName());
         if(integrated&&getIntent().hasExtra("approved_backup_ids")){
             scopedRefresh=true;String[] ids=getIntent().getStringArrayExtra("approved_backup_ids");
             if(ids!=null&&ids.length<=200)for(String id:ids)if(id!=null&&id.matches("[a-f0-9]{64}"))approvedIds.add(id);
         }
+        automatic=integrated&&scopedRefresh&&getIntent().getBooleanExtra("automatic_refresh",false)&&AutoRefresh.enabled(this);
+        addOnly=integrated&&!scopedRefresh&&getIntent().hasExtra("existing_backup_ids");
+        if(addOnly){String[] ids=getIntent().getStringArrayExtra("existing_backup_ids");if(ids!=null&&ids.length<=200)for(String id:ids)if(id!=null&&id.matches("[a-f0-9]{64}"))existingIds.add(id);}
         privateDir=new File(getCacheDir(),"backup-preview");
         privateDir.mkdirs();
         // Cleanup runs under the same lock as decryption, not while another reader is active.
@@ -73,15 +79,15 @@ public final class ProbeActivity extends Activity {
         ScrollView scroll=new ScrollView(this);LinearLayout body=new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);int p=(int)(20*getResources().getDisplayMetrics().density);body.setPadding(p,p*2,p,p);
         scroll.addView(body);setContentView(scroll);
-        TextView title=new TextView(this);title.setText(integrated?"Import WhatsApp backup":"Bubbli Backup Lab");title.setTextSize(26);title.setTextColor(0xff7547a8);body.addView(title);
-        TextView desc=new TextView(this);desc.setText("Connect once, unlock your backup, then choose your chats. Everything is processed on your phone.");desc.setTextSize(16);body.addView(desc);
+        TextView title=new TextView(this);title.setText(automatic?"Updating your chats":scopedRefresh?"Refresh chats":integrated?"Add WhatsApp chats":"Bubbli Backup Lab");title.setTextSize(26);title.setTextColor(0xff7547a8);body.addView(title);
+        TextView desc=new TextView(this);desc.setText(automatic?"Checking the latest backup for your previously approved conversations.":scopedRefresh?"Refresh your existing chats from the latest backup.":"Choose contacts and groups to add. Everything is processed on your phone.");desc.setTextSize(16);body.addView(desc);
         rememberFolder=new CheckBox(this);rememberFolder.setText("Remember this folder for future imports");rememberFolder.setChecked(true);rememberFolder.setSaveEnabled(false);body.addView(rememberFolder);
         folder=new Button(this);folder.setText("Connect WhatsApp backup folder");body.addView(folder);
         folder.setOnClickListener(v->requestFolder());
         savedFolder=new Button(this);savedFolder.setText("Find latest backup again");body.addView(savedFolder);savedFolder.setOnClickListener(v->{Uri uri=BackupFolderGrant.saved(this);if(uri==null){status.setText("Folder access is unavailable. Choose the folder again.");updateFolderButtons();}else scanFolder(uri);});
         status=new TextView(this);status.setTextSize(18);status.setTypeface(null,android.graphics.Typeface.BOLD);status.setPadding(0,18,0,18);status.setAccessibilityLiveRegion(android.view.View.ACCESSIBILITY_LIVE_REGION_POLITE);status.setText("Connect your WhatsApp Databases folder to begin.");body.addView(status);
         olderBackups=new Button(this);olderBackups.setText("Choose another available backup");olderBackups.setEnabled(false);body.addView(olderBackups);olderBackups.setOnClickListener(v->showBackupChoices());
-        forgetFolder=new Button(this);forgetFolder.setText("Forget backup folder access");body.addView(forgetFolder);forgetFolder.setOnClickListener(v->{if(busy||authPending)return;BackupWatch.disable(this);if(!BackupFolderGrant.forget(this)){status.setText("Could not revoke folder access. Retry.");return;}chosen=null;listedTree=null;availableBackups.clear();resetPreview();key.getText().clear();clearSession();consent.setChecked(false);rememberFolder.setChecked(true);updateFolderButtons();updateKeyButtons();status.setText("Remembered folder access revoked. Previously imported chats are unchanged.");});
+        forgetFolder=new Button(this);forgetFolder.setText("Forget backup folder access");body.addView(forgetFolder);forgetFolder.setOnClickListener(v->{if(busy||authPending)return;AutoRefresh.disable(this);BackupWatch.disable(this);if(!BackupFolderGrant.forget(this)){status.setText("Could not revoke folder access. Retry.");return;}chosen=null;listedTree=null;availableBackups.clear();resetPreview();key.getText().clear();clearSession();consent.setChecked(false);rememberFolder.setChecked(true);updateFolderButtons();updateKeyButtons();status.setText("Remembered folder access revoked. Previously imported chats are unchanged.");});
         watchToggle=new Button(this);body.addView(watchToggle);watchToggle.setOnClickListener(v->{
             if(busy||authPending)return;
             if(BackupWatch.enabled(this)){BackupWatch.disable(this);status.setText("Periodic checks disabled.");updateFolderButtons();return;}
@@ -99,7 +105,7 @@ public final class ProbeActivity extends Activity {
         useSavedKey=new CheckBox(this);useSavedKey.setText("Use saved key");useSavedKey.setSaveEnabled(false);body.addView(useSavedKey);
         useSavedKey.setOnCheckedChangeListener((v,on)->{if(on){key.getText().clear();rememberKey.setChecked(false);}key.setEnabled(!on&&!busy&&!authPending);rememberKey.setEnabled(!on&&!busy&&!authPending);refreshLayout();});
         rememberKey=new CheckBox(this);rememberKey.setText("Save key for next time (optional)");rememberKey.setSaveEnabled(false);body.addView(rememberKey);
-        forgetKey=new Button(this);forgetKey.setText("Forget saved encryption key");body.addView(forgetKey);forgetKey.setOnClickListener(v->{if(busy||authPending)return;useSavedKey.setChecked(false);rememberKey.setChecked(false);key.getText().clear();clearSession();status.setText(BackupKeyVault.forget(this)?"Saved encryption key removed.":"Could not remove saved key. Retry.");updateKeyButtons();});
+        forgetKey=new Button(this);forgetKey.setText("Forget saved encryption key");body.addView(forgetKey);forgetKey.setOnClickListener(v->{if(busy||authPending)return;useSavedKey.setChecked(false);rememberKey.setChecked(false);key.getText().clear();clearSession();AutoRefresh.disable(this);status.setText(BackupKeyVault.forget(this)?"Saved encryption key removed.":"Could not remove saved key. Retry.");updateKeyButtons();});
         consent=new CheckBox(this);consent.setText("I authorize Bubbli to read my backup.");consent.setSaveEnabled(false);body.addView(consent);consent.setOnCheckedChangeListener((v,on)->{if(!on){clearSession();if(worker!=null){cancelRequested=true;worker.interrupt();}else if(snapshotAvailable()){resetPreview();updateKeyButtons();}}});
         refreshOnly=new CheckBox(this);refreshOnly.setText("Refresh previously imported chats only (do not create new chats)");refreshOnly.setSaveEnabled(false);refreshOnly.setChecked(scopedRefresh);body.addView(refreshOnly);
         historyPage=new EditText(this);historyPage.setHint("History page (1 = newest, 2 = older)");historyPage.setInputType(InputType.TYPE_CLASS_NUMBER);historyPage.setText("1");historyPage.setSaveEnabled(false);body.addView(historyPage);
@@ -117,8 +123,11 @@ public final class ProbeActivity extends Activity {
         choose=new Button(this);choose.setText("Advanced: select an individual backup file");body.addView(choose);
         choose.setOnClickListener(v->{if(busy||authPending)return;Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("*/*");i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);i.putExtra(DocumentsContract.EXTRA_INITIAL_URI,initialFolder());try{startActivityForResult(i,PICK);}catch(Exception e){status.setText("File picker unavailable.");}});
         verify.setOnClickListener(v->runProbe(false));
+        autoRefresh=new CheckBox(this);autoRefresh.setSaveEnabled(false);autoRefresh.setText("Automatically refresh my saved chats when I open Bubbli");autoRefresh.setChecked(AutoRefresh.enabled(this));body.addView(autoRefresh);
+        autoRefresh.setOnCheckedChangeListener((v,on)->{if(!on)AutoRefresh.disable(this);});
         buildGuidedLayout(body,title,desc);
         updateFolderButtons();updateKeyButtons();
+        if(automatic){autoRefresh.setVisibility(android.view.View.GONE);consent.setChecked(true);}
         if(scopedRefresh&&approvedIds.isEmpty()){status.setText("No approved backup chats. Return to Bubbli.");verify.setEnabled(false);}
     }
     private void move(LinearLayout target,android.view.View v){
@@ -138,7 +147,7 @@ public final class ProbeActivity extends Activity {
         showKey.setChecked(false);setKeyVisibility(false);showKey.setOnCheckedChangeListener((v,on)->setKeyVisibility(on));
         matchNames=new Button(this);matchNames.setAllCaps(false);matchNames.setText("Use phone contact names");matchNames.setOnClickListener(v->requestContactNames());move(unlockPanel,matchNames);
         move(unlockPanel,rememberKey);move(unlockPanel,consent);move(unlockPanel,verify);
-        move(body,reselect);move(body,preview);move(body,cancelWork);
+        move(body,reselect);move(body,preview);move(body,cancelWork);move(body,autoRefresh);
         advancedToggle=new Button(this);advancedToggle.setText("More options");advancedToggle.setAllCaps(false);body.addView(advancedToggle);
         advancedPanel=new LinearLayout(this);advancedPanel.setOrientation(LinearLayout.VERTICAL);advancedPanel.setVisibility(android.view.View.GONE);body.addView(advancedPanel);
         advancedToggle.setOnClickListener(v->{boolean open=advancedPanel.getVisibility()!=android.view.View.VISIBLE;advancedPanel.setVisibility(open?android.view.View.VISIBLE:android.view.View.GONE);advancedToggle.setText(open?"Hide options":"More options");});
@@ -214,7 +223,7 @@ public final class ProbeActivity extends Activity {
         if(req==AUTH_KEY){
             if(!authPending)return;
             authPending=false;updateKeyButtons();updateFolderButtons();
-            if(result!=RESULT_OK){key.getText().clear();status.setText("Device unlock cancelled. Nothing imported.");return;}
+            if(result!=RESULT_OK){key.getText().clear();if(automatic){finish();return;}status.setText("Device unlock cancelled. Nothing imported.");return;}
             authAccepted=true;if(foreground){authAccepted=false;startProbe(authRead,authUseSaved,authRemember);}return;
         }
         if(result!=RESULT_OK||data==null)return;
@@ -252,6 +261,7 @@ public final class ProbeActivity extends Activity {
         if(BackupKeyVault.has(this))useSavedKey.setChecked(true);
         updateKeyButtons();updateFolderButtons();
         String date=entry.modified>0?java.text.DateFormat.getDateTimeInstance().format(new java.util.Date(entry.modified)):"Date unavailable";
+        if(automatic){if(!AutoRefresh.enabled(this)||approvedIds.isEmpty()||approvedIds.size()>MAX_SELECTED){finish();return;}autoFingerprint=AutoRefresh.fingerprint(tree,entry,approvedIds.toArray(new String[0]));if(AutoRefresh.completed(this,autoFingerprint)){finish();return;}useSavedKey.setChecked(true);consent.setChecked(true);runProbe(false);return;}
         status.setText("Backup found ✓\n"+entry.name+" · "+(entry.size<0?"Size unknown":String.format(java.util.Locale.ROOT,"%.1f MB",entry.size/1048576.0))+"\n"+date+"\nNot imported yet. Enter the matching key and tap Unlock backup.");
     }
     private void showBackupChoices(){
@@ -272,6 +282,7 @@ public final class ProbeActivity extends Activity {
                 if(isDestroyed()||isFinishing())return;
                 busy=false;worker=null;choose.setEnabled(true);folder.setEnabled(true);updateFolderButtons();updateKeyButtons();
                 if(cancelRequested||!foreground){status.setText("Backup check cancelled. Tap Find latest backup again.");return;}
+                if(automatic&&(found==null||found.isEmpty())){finish();return;}
                 if(found==null){showProblem("Folder access unavailable","FOLDER-01: Reconnect the WhatsApp Databases folder.");return;}
                 if(found.isEmpty()){showProblem("No compatible backup found","FILE-01: No supported full CRYPT15 backup (up to 64 MiB) was found in this folder. Check that WhatsApp has finished creating a new local backup and that you selected its Databases folder.");return;}
                 availableBackups=new ArrayList<>(found);listedTree=tree;selectBackup(tree,availableBackups.get(0));
@@ -295,24 +306,43 @@ public final class ProbeActivity extends Activity {
     }
     private void pickChat(){
         if(scopedRefresh&&selectedChats.isEmpty()&&discovered.size()<=MAX_SELECTED&&!discovered.isEmpty()){selectedChats.clear();selectedChats.addAll(discovered);preview.setEnabled(true);updateKeyButtons();status.setText("Selected "+selectedChats.size()+" previously imported chats.");runProbe(true);return;}
-        String[] labels=new String[discovered.size()];boolean[] checks=new boolean[labels.length];
-        for(int i=0;i<labels.length;i++){BackupReader.Chat c=discovered.get(i);String label=aliases.getOrDefault(c.id,c.label);if(label.equals("Unnamed contact")||label.equals("Unnamed group"))label+=" "+(i+1);labels[i]=label+"\n"+java.text.NumberFormat.getIntegerInstance().format(c.count)+" text messages";checks[i]=selectedChats.contains(c);}
-        new AlertDialog.Builder(this).setTitle("Choose chats to import (up to 50)").setMultiChoiceItems(labels,checks,(dialog,i,on)->checks[i]=on)
-            .setPositiveButton("Continue",(dialog,which)->{
-                selectedChats.clear();for(int i=0;i<checks.length;i++)if(checks[i])selectedChats.add(discovered.get(i));
-                if(selectedChats.isEmpty()||selectedChats.size()>MAX_SELECTED){selectedChats.clear();preview.setEnabled(false);status.setText("Select one to fifty conversations.");pickChat();return;}
-                preview.setEnabled(true);updateKeyButtons();status.setText("Selected "+selectedChats.size()+" chats.");runProbe(true);
-            }).setNegativeButton("Cancel",null).show();
+        // Search filters the displayed candidates without resetting earlier choices.
+        final java.util.Set<String> chosenIds=new java.util.LinkedHashSet<>();
+        for(BackupReader.Chat c:selectedChats)chosenIds.add(c.id);
+        LinearLayout panel=new LinearLayout(this);panel.setOrientation(LinearLayout.VERTICAL);int pad=(int)(12*getResources().getDisplayMetrics().density);panel.setPadding(pad,0,pad,0);
+        EditText search=new EditText(this);search.setSingleLine(true);search.setHint("Search contacts and groups");panel.addView(search);
+        TextView count=new TextView(this);panel.addView(count);
+        android.widget.ListView list=new android.widget.ListView(this);list.setChoiceMode(android.widget.ListView.CHOICE_MODE_MULTIPLE);
+        panel.addView(list,new LinearLayout.LayoutParams(-1,(int)(320*getResources().getDisplayMetrics().density)));
+        final List<BackupReader.Chat> visible=new ArrayList<>();
+        final android.widget.ArrayAdapter<String> adapter=new android.widget.ArrayAdapter<>(this,android.R.layout.simple_list_item_multiple_choice,new ArrayList<String>());list.setAdapter(adapter);
+        Runnable render=()->{String q=search.getText().toString().trim().toLowerCase(java.util.Locale.ROOT);visible.clear();adapter.clear();list.clearChoices();int idx=0;
+            for(BackupReader.Chat c:discovered){String label=aliases.getOrDefault(c.id,c.label);if(label.equals("Unnamed contact")||label.equals("Unnamed group"))label+=" "+(discovered.indexOf(c)+1);if(!label.toLowerCase(java.util.Locale.ROOT).contains(q))continue;visible.add(c);adapter.add(label+"\n"+java.text.NumberFormat.getIntegerInstance().format(c.count)+" text messages");list.setItemChecked(idx++,chosenIds.contains(c.id));}
+            count.setText(chosenIds.size()+" selected · up to 50");adapter.notifyDataSetChanged();};
+        list.setOnItemClickListener((parent,view,i,id)->{BackupReader.Chat c=visible.get(i);if(chosenIds.contains(c.id))chosenIds.remove(c.id);else if(chosenIds.size()<MAX_SELECTED)chosenIds.add(c.id);else list.setItemChecked(i,false);count.setText(chosenIds.size()+" selected · up to 50");});
+        search.addTextChangedListener(new android.text.TextWatcher(){public void beforeTextChanged(CharSequence x,int a,int n,int f){}public void onTextChanged(CharSequence x,int a,int b,int c){render.run();}public void afterTextChanged(android.text.Editable e){}});
+        render.run();
+        AlertDialog dialog=new AlertDialog.Builder(this).setTitle(addOnly?"Add new chats":"Choose chats").setView(panel).setNegativeButton("Cancel",null).setPositiveButton("Add selected",null).create();
+        dialog.setOnShowListener(d->dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{if(chosenIds.isEmpty()){count.setText("Choose at least one conversation.");return;}selectedChats.clear();for(BackupReader.Chat c:discovered)if(chosenIds.contains(c.id))selectedChats.add(c);dialog.dismiss();preview.setEnabled(true);updateKeyButtons();runProbe(true);}));
+        dialog.show();
+        return;
     }
+
     private void reviewBatch(List<BackupReader.Chat> targets,List<List<BackupReader.Message>> batches){
         try{
             ReviewedBackupBatch batch=ReviewedBackupBatch.fit(targets,batches,aliases,scopedRefresh||refreshOnly.isChecked());
+            if(automatic&&scopedRefresh&&AutoRefresh.enabled(this)&&consent.isChecked()){completeImport(batch);return;}
             AlertDialog.Builder dialog=new AlertDialog.Builder(this).setTitle("Import "+batch.chats+" chats?").setMessage(batch.messages+" text messages are ready. Your key is already accepted. This imports the selected recent message page, not the entire backup.\n\n"+batch.preview).setNegativeButton("Discard",null);
-            if(integrated)dialog.setPositiveButton("Approve and import",(d,w)->{if(!consent.isChecked()){status.setText("Confirm permission first.");return;}discardSnapshot();clearSession();Intent result=new Intent();result.putExtra("bubbli_backup_batch",batch.payload);setResult(RESULT_OK,result);finish();});
+            if(integrated)dialog.setPositiveButton("Approve and import",(d,w)->{if(!consent.isChecked()){status.setText("Confirm permission first.");return;}if(autoRefresh.isChecked()){if(!AutoRefresh.enabled(this)&&!AutoRefresh.setEnabled(this,true)){showProblem("Save your key first","Automatic refresh requires a remembered backup folder and a saved encryption key.");return;}}else AutoRefresh.disable(this);completeImport(batch);});
             else dialog.setPositiveButton("Close",null);
             dialog.show();
         }catch(IOException e){status.setText(e.getMessage()+" Nothing imported.");}
         catch(Exception e){status.setText("Unable to prepare reviewed selection. Nothing imported.");}
+    }
+    private void completeImport(ReviewedBackupBatch batch){
+        discardSnapshot();clearSession();Intent result=new Intent();result.putExtra("bubbli_backup_batch",batch.payload);
+        if(automatic&&scopedRefresh&&!autoFingerprint.isEmpty())result.putExtra("auto_refresh_fingerprint",autoFingerprint);
+        setResult(RESULT_OK,result);finish();
     }
     private void showProblem(String title,String detail){
         status.setText(detail);
@@ -353,6 +383,7 @@ public final class ProbeActivity extends Activity {
         if(readMessages){if(snapshotAvailable())readUnlockedSelection();else{resetPreview();updateKeyButtons();showProblem("Backup session closed","Unlock the backup again only if you left the app or cancelled the import.");}return;}
         boolean saved=useSavedKey.isChecked(),remember=rememberKey.isChecked();
         if(!saved){byte[] validated=null;try{validated=Crypt15Probe.parseKey(key.getText());}catch(IOException e){showProblem("Check your encryption key","Enter all 64 characters (0–9 and A–F). Spaces and lowercase letters are accepted.");return;}finally{if(validated!=null)Arrays.fill(validated,(byte)0);}}
+        if(automatic&&saved&&!remember){try{byte[] existing=BackupKeyVault.load(this);Arrays.fill(existing,(byte)0);startProbe(false,true,false);return;}catch(Exception ignored){/* device credential required */}}
         if(saved||remember){
             if(!BackupKeyVault.secure(this)){status.setText("Set a secure device lock or enter the key without saving it.");return;}
             android.app.KeyguardManager km=getSystemService(android.app.KeyguardManager.class);
@@ -430,7 +461,7 @@ public final class ProbeActivity extends Activity {
                 authenticated=true;stage="DATABASE";runOnUiThread(()->{if(busy&&!cancelRequested)status.setText("Key accepted ✓ Finding conversations…");});
                 try(BackupReader reader=new BackupReader(temp)){
                     if(readMessages){messages=new ArrayList<>();for(BackupReader.Chat target:targets){if(scopedRefresh&&!approvedIds.contains(target.id))throw new IOException("Unapproved chat");messages.add(reader.messages(target,source,offset,PAGE_SIZE));}result="Review selected text messages. Nothing imported yet.";}
-                    else{chats=reader.chats(source,scopedRefresh?approvedIds:null);result=chats.isEmpty()?"Backup unlocked, but no supported text conversations were found.":"Backup unlocked ✓ "+chats.size()+" conversations found. Choose chats to import.";}
+                    else{chats=reader.chats(source,scopedRefresh?approvedIds:null);if(addOnly)chats.removeIf(chat->existingIds.contains(chat.id));result=chats.isEmpty()?"Backup unlocked, but no supported text conversations were found.":"Backup unlocked ✓ "+chats.size()+" conversations found. Choose chats to import.";}
                 }
                 if(!readMessages&&chats!=null&&!chats.isEmpty()&&foreground&&!cancelRequested&&!Thread.currentThread().isInterrupted())retained=temp;
                 if(remember&&!Thread.currentThread().isInterrupted()){
@@ -450,6 +481,8 @@ public final class ProbeActivity extends Activity {
                 busy=false;worker=null;choose.setEnabled(true);folder.setEnabled(true);
                 if(cancelRequested||!foreground||!consent.isChecked()){if(readySnapshot!=null)readySnapshot.delete();resetPreview();updateFolderButtons();updateKeyButtons();status.setText("Operation cancelled. Nothing imported.");return;}
                 unlockedSnapshot=readySnapshot;updateFolderButtons();updateKeyButtons();status.setText(message);
+                if(automatic&&(found==null||found.isEmpty())){discardSnapshot();finish();return;}
+                if(addOnly&&found!=null&&found.isEmpty()){showProblem("No new chats","No additional conversations were found in this backup.");return;}
                 if(found!=null&&!found.isEmpty()&&snapshotAvailable()){discovered=new ArrayList<>(found);aliases.putAll(resolved);snapshotDigest=hash;previewSource=scope;updateKeyButtons();pickChat();}
                 if(rows!=null)reviewBatch(targets,rows);
                 else if(found==null||found.isEmpty())showProblem(keyAccepted?"Backup unlocked, but import not completed":"Backup could not be unlocked",message+"\nNo conversations were imported.");

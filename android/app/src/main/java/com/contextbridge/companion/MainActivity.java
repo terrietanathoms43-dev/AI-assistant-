@@ -21,6 +21,8 @@ public final class MainActivity extends Activity {
     private Intent deferredIntent;
     private String reviewedBackupBatch;
     private boolean autoTransfer;
+    private String autoRefreshFingerprint;
+    private boolean automaticAttempted;
     private TextView backupStatus;
     private Button retryTransfer,discardTransfer;
     private int PURPLE,INK,MUTED,BG,CARD,BORDER,SOFT,HERO_END,PRIMARY_TEXT;
@@ -58,12 +60,12 @@ public final class MainActivity extends Activity {
         scroll.addView(root);host=new FrameLayout(this);host.addView(scroll,new FrameLayout.LayoutParams(-1,-1));setContentView(host);
         root.setOnApplyWindowInsetsListener((v,insets)->{if(android.os.Build.VERSION.SDK_INT>=30){android.graphics.Insets bars=insets.getInsets(android.view.WindowInsets.Type.systemBars());v.setPadding(dp(16)+bars.left,dp(16)+bars.top,dp(16)+bars.right,dp(24)+bars.bottom);}return insets;});
         heading(root,"Bubbli",26);welcomeHero();
-        if(getPackageName().endsWith(".backuptrial7"))text(root,"Device test installation. Separate local workspace; not a production upgrade. Keep your existing Bubbli installed.",14,MUTED);
+        if(getPackageName().endsWith(".backuptrial8"))text(root,"Device test installation. Separate local workspace; not a production upgrade. Keep your existing Bubbli installed.",14,MUTED);
         button(root,"Import from WhatsApp backup",()->openReader(null));
         button(root,"Open Bubbli workspace",this::openSavedWorkspace);
         backupStatus=text(root,"Select an encrypted backup and review permitted conversations. Your existing saved chats are unchanged.",14,MUTED);
         Button retry=button(root,"Retry import",this::openBackupInWeb);retry.setVisibility(android.view.View.GONE);
-        Button discard=button(root,"Discard review",()->{reviewedBackupBatch=null;if(webWorkspace!=null)webWorkspace.cancelTransfer();backupStatus.setText("Reviewed backup cleared.");refreshTransferControls();});discard.setVisibility(android.view.View.GONE);retryTransfer=retry;discardTransfer=discard;
+        Button discard=button(root,"Discard review",()->{reviewedBackupBatch=null;autoRefreshFingerprint=null;if(webWorkspace!=null)webWorkspace.cancelTransfer();backupStatus.setText("Reviewed backup cleared.");refreshTransferControls();});discard.setVisibility(android.view.View.GONE);retryTransfer=retry;discardTransfer=discard;
         deferredIntent=getIntent();
         updateGate=new UpdateGate(this,host,()->{Intent next=deferredIntent;deferredIntent=null;if(autoTransfer&&reviewedBackupBatch!=null){autoTransfer=false;openBackupInWeb();}else if(next!=null)receiveCurrentIntent(next);});
     }
@@ -73,11 +75,14 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);deferredIntent=intent;if(updateGate!=null)updateGate.check();}
     private boolean blocked(){return updateGate==null||updateGate.blocked();}
-    private void openReader(String[] approved){
+    private void openReader(String[] approved){openReader(approved,null,false);}
+    private void openReader(String[] approved,String[] existing,boolean automatic){
         if(blocked())return;
         if(reviewedBackupBatch!=null){backupStatus.setText("Retry or discard your previous reviewed backup before starting another.");return;}
         Intent intent=new Intent(this,com.contextbridge.backupprobe.ProbeActivity.class);
         if(approved!=null)intent.putExtra("approved_backup_ids",approved);
+        if(existing!=null)intent.putExtra("existing_backup_ids",existing);
+        if(automatic)intent.putExtra("automatic_refresh",true);
         startActivityForResult(intent,PICK_BACKUP);
     }
     @Override protected void onActivityResult(int request,int result,Intent data){
@@ -85,17 +90,17 @@ public final class MainActivity extends Activity {
         if(request!=PICK_BACKUP||result!=RESULT_OK||data==null||backupStatus==null)return;
         String batch=data.getStringExtra("bubbli_backup_batch");
         if(batch==null||batch.length()>200000){backupStatus.setText("No valid reviewed backup batch received.");return;}
-        reviewedBackupBatch=batch;autoTransfer=true;backupStatus.setText("Review approved. Saving conversations in Bubbli…");refreshTransferControls();
+        reviewedBackupBatch=batch;autoRefreshFingerprint=data.getStringExtra("auto_refresh_fingerprint");autoTransfer=true;backupStatus.setText("Review approved. Saving conversations in Bubbli…");refreshTransferControls();
     }
     private WebWorkspace workspace(){
-        if(webWorkspace==null)webWorkspace=new WebWorkspace(this,host,scroll,()->openReader(null),this::openReader);
+        if(webWorkspace==null)webWorkspace=new WebWorkspace(this,host,scroll,()->openReader(null),ids->openReader(ids),ids->openReader(null,ids,false),ids->{if(!automaticAttempted&&!blocked()&&reviewedBackupBatch==null&&com.contextbridge.backupprobe.AutoRefresh.enabled(this)&&ids.length>0&&ids.length<=50){automaticAttempted=true;openReader(ids,null,true);}});
         return webWorkspace;
     }
     private void refreshTransferControls(){if(retryTransfer!=null)retryTransfer.setVisibility(reviewedBackupBatch==null?android.view.View.GONE:android.view.View.VISIBLE);if(discardTransfer!=null)discardTransfer.setVisibility(reviewedBackupBatch==null?android.view.View.GONE:android.view.View.VISIBLE);}
     private void openBackupInWeb(){
         if(blocked()){backupStatus.setText("Complete the update check, then retry the reviewed transfer.");return;}
         if(reviewedBackupBatch==null){backupStatus.setText("No reviewed backup to transfer.");return;}autoTransfer=false;
-        try{workspace().open(reviewedBackupBatch,backupStatus,()->{reviewedBackupBatch=null;refreshTransferControls();Toast.makeText(this,"Import complete. Chats saved in Bubbli.",Toast.LENGTH_LONG).show();});}
+        try{workspace().open(reviewedBackupBatch,backupStatus,()->{com.contextbridge.backupprobe.AutoRefresh.acknowledge(this,autoRefreshFingerprint);autoRefreshFingerprint=null;reviewedBackupBatch=null;refreshTransferControls();Toast.makeText(this,"Import complete. Chats saved in Bubbli.",Toast.LENGTH_LONG).show();});}
         catch(Exception e){backupStatus.setText("Unable to open Bubbli. Retry the reviewed backup transfer.");}
     }
     private void openSavedWorkspace(){if(blocked())return;try{workspace().openSaved();}catch(Exception e){Toast.makeText(this,"Could not open Bubbli. Please try again.",Toast.LENGTH_LONG).show();}}
@@ -114,7 +119,7 @@ public final class MainActivity extends Activity {
         LinearLayout copy=new LinearLayout(this);copy.setOrientation(LinearLayout.VERTICAL);hero.addView(copy,new LinearLayout.LayoutParams(0,-2,1));
         heading(copy,"Stay in the loop",21);
         text(copy,"Bring your approved WhatsApp backup into Bubbli and find your context.",14,INK);
-        TextView badge=text(copy,"Backup preview 0.1.22",12,PURPLE);badge.setBackground(rounded(CARD,18,0));badge.setPadding(dp(10),dp(5),dp(10),dp(5));
+        TextView badge=text(copy,"Backup preview 0.1.23",12,PURPLE);badge.setBackground(rounded(CARD,18,0));badge.setPadding(dp(10),dp(5),dp(10),dp(5));
         android.widget.ImageView art=new android.widget.ImageView(this);art.setImageResource(R.drawable.hero_girl);art.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);art.setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         hero.addView(art,new LinearLayout.LayoutParams(dp(116),dp(134)));
     }

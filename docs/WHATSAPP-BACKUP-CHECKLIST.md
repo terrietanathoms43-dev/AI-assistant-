@@ -85,3 +85,8 @@ Do not mark a test complete merely because code has been committed.
 - [x] Reuse foreground authenticated private SQLite snapshot; never reread encrypted backup for selection. Clear on stop, cancellation, import and process startup.
 - [x] Raise selection to 50 chats; size-bound actual reviewed page and improve exact country-aware saved-name matching.
 - [ ] Verify real-device selection and completed import; unmatched names may remain. Full history and unlimited chats still require storage architecture work.
+
+## Saved-key refresh and Add Chats
+- [x] Searchable new-chat picker, excluding existing selected IDs when added from the workspace.
+- [x] Opt-in automatic foreground refresh after app opening with saved credential-protected key, scoped to up to 50 currently selected chats; acknowledge only after web storage accepts the batch.
+- [ ] Real-device verification. Android may require PIN; closed-app background detection is still metadata-only. Latest bounded text page only, not full history.

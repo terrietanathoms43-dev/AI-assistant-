@@ -21,7 +21,7 @@ final class WebWorkspace {
  private final FrameLayout host;
  private final View nativeView;
  private final Runnable openImport;
- private final java.util.function.Consumer<String[]> openBackupRefresh;
+ private final java.util.function.Consumer<String[]> openBackupRefresh,openAddChats,autoRefresh;
  private final Handler handler=new Handler(Looper.getMainLooper());
  private FrameLayout screen;
  private WebView web;
@@ -30,12 +30,12 @@ final class WebWorkspace {
  private TextView feedback;
  private String payload;
  private Runnable onImported;
- private boolean loaded=false,showing=false,delivering=false,openingSaved=false;
+ private boolean loaded=false,showing=false,delivering=false,openingSaved=false,autoChecked=false;
  private int generation=0;
  private long deadline;
  private final Runnable poll=this::deliver;
- WebWorkspace(Activity activity,FrameLayout host,View nativeView,Runnable openImport,java.util.function.Consumer<String[]> openBackupRefresh){
-  this.activity=activity;this.host=host;this.nativeView=nativeView;this.openImport=openImport;this.openBackupRefresh=openBackupRefresh;
+ WebWorkspace(Activity activity,FrameLayout host,View nativeView,Runnable openImport,java.util.function.Consumer<String[]> openBackupRefresh,java.util.function.Consumer<String[]> openAddChats,java.util.function.Consumer<String[]> autoRefresh){
+  this.activity=activity;this.host=host;this.nativeView=nativeView;this.openImport=openImport;this.openBackupRefresh=openBackupRefresh;this.openAddChats=openAddChats;this.autoRefresh=autoRefresh;
  }
  boolean visible(){return showing;}
  private static boolean trusted(Uri uri){
@@ -56,7 +56,7 @@ final class WebWorkspace {
   s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
   s.setJavaScriptCanOpenWindowsAutomatically(false);s.setSupportMultipleWindows(false);
   s.setSafeBrowsingEnabled(true);
-  s.setUserAgentString(s.getUserAgentString()+" BubbliCompanion/0.1.22");
+  s.setUserAgentString(s.getUserAgentString()+" BubbliCompanion/0.1.23");
   CookieManager.getInstance().setAcceptThirdPartyCookies(web,false);
   web.setWebChromeClient(new WebChromeClient(){
    @Override public void onPermissionRequest(PermissionRequest request){request.deny();}
@@ -68,6 +68,7 @@ final class WebWorkspace {
     if(request.isForMainFrame()&&request.hasGesture()&&"intent".equals(uri.getScheme())&&"backup-import".equals(uri.getHost())&&"/".equals(uri.getPath())){
      hide();openImport.run();return true;
     }
+    if(request.isForMainFrame()&&request.hasGesture()&&"intent".equals(uri.getScheme())&&"backup-add".equals(uri.getHost())&&"/".equals(uri.getPath())){readScope(openAddChats,true,0);return true;}
     if(request.isForMainFrame()&&request.hasGesture()&&"intent".equals(uri.getScheme())&&"backup-refresh".equals(uri.getHost())&&"/".equals(uri.getPath())){
      refreshApproved();return true;
     }
@@ -82,7 +83,7 @@ final class WebWorkspace {
    @Override public void onPageFinished(WebView view,String url){
     loaded=trusted(Uri.parse(url));
     if(showing&&payload!=null)schedule(0);
-    else if(showing&&openingSaved&&loaded){openingSaved=false;handler.removeCallbacks(poll);progress.setVisibility(View.GONE);}
+    else if(showing&&openingSaved&&loaded){openingSaved=false;handler.removeCallbacks(poll);progress.setVisibility(View.GONE);checkAuto();}
    }
    @Override public void onReceivedSslError(WebView view,SslErrorHandler handler,android.net.http.SslError error){handler.cancel();fail("Bubbli web could not establish a secure connection. Return and retry.");}
    @Override public void onReceivedError(WebView view,WebResourceRequest request,WebResourceError error){if(request.isForMainFrame())fail("Bubbli web could not load. Your reviewed chat is still available. Return and retry.");}
@@ -98,6 +99,16 @@ final class WebWorkspace {
   Button back=new Button(activity);back.setText("Back to backup options");back.setAllCaps(false);back.setOnClickListener(v->hide());progress.addView(back,new LinearLayout.LayoutParams(-1,-2));
   screen.addView(progress,new FrameLayout.LayoutParams(-1,-1));screen.setVisibility(View.GONE);host.addView(screen,new FrameLayout.LayoutParams(-1,-1));
   web.loadUrl(START);
+ }
+ private void checkAuto(){if(autoChecked||!com.contextbridge.backupprobe.AutoRefresh.enabled(activity))return;autoChecked=true;readScope(autoRefresh,true,0);}
+ private void readScope(java.util.function.Consumer<String[]> action,boolean allowEmpty,int tries){
+  if(!showing||!loaded||web==null||payload!=null||!trusted(Uri.parse(web.getUrl()==null?"":web.getUrl())))return;
+  int attempt=generation;
+  web.evaluateJavascript("(function(){if(location.origin!==\'"+ORIGIN+"\'||window!==window.top||typeof window.__bubbliBackupRefreshScope!==\'function\')return null;return window.__bubbliBackupRefreshScope();})()",value->{
+   if(attempt!=generation||!showing||!loaded||web==null||!trusted(Uri.parse(web.getUrl()==null?"":web.getUrl())))return;
+   if("null".equals(value)&&tries<20){handler.postDelayed(()->readScope(action,allowEmpty,tries+1),250);return;}
+   try{org.json.JSONArray arr=new org.json.JSONArray(value);if(arr.length()>200||(!allowEmpty&&arr.length()==0))throw new IllegalArgumentException();java.util.LinkedHashSet<String> ids=new java.util.LinkedHashSet<>();for(int i=0;i<arr.length();i++){String id=arr.getString(i);if(!id.matches("[a-f0-9]{64}"))throw new IllegalArgumentException();ids.add(id);}action.accept(ids.toArray(new String[0]));}catch(Exception ignored){}
+  });
  }
  private void refreshApproved(){
   if(!showing||!loaded||web==null||payload!=null||!trusted(Uri.parse(web.getUrl()==null?"":web.getUrl())))return;
@@ -119,7 +130,7 @@ final class WebWorkspace {
   showing=true;openingSaved=!loaded;deadline=android.os.SystemClock.elapsedRealtime()+45000;
   nativeView.setVisibility(View.GONE);screen.setVisibility(View.VISIBLE);screen.requestApplyInsets();
   progress.setVisibility(loaded?View.GONE:View.VISIBLE);status.setText("Opening your saved Bubbli workspace…");
-  if(!loaded){if(web.getProgress()==100)web.loadUrl(START);schedule(400);}
+  if(!loaded){if(web.getProgress()==100)web.loadUrl(START);schedule(400);}else checkAuto();
  }
  void open(String raw,TextView feedback){open(raw,feedback,null);}
  void open(String raw,TextView feedback,Runnable onImported){
