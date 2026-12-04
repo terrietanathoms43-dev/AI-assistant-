@@ -63,6 +63,7 @@ public final class MainActivity extends Activity {
         if(getPackageName().endsWith(".backuptrial8"))text(root,"Device test installation. Separate local workspace; not a production upgrade. Keep your existing Bubbli installed.",14,MUTED);
         button(root,"Import from WhatsApp backup",()->openReader(null));
         button(root,"Open Bubbli workspace",this::openSavedWorkspace);
+        button(root,"WhatsApp smart replies",()->{if(!blocked())startActivity(new Intent(this,SmartReplyActivity.class));});
         backupStatus=text(root,"Select an encrypted backup and review permitted conversations. Your existing saved chats are unchanged.",14,MUTED);
         Button retry=button(root,"Retry import",this::openBackupInWeb);retry.setVisibility(android.view.View.GONE);
         Button discard=button(root,"Discard review",()->{reviewedBackupBatch=null;autoRefreshFingerprint=null;if(webWorkspace!=null)webWorkspace.cancelTransfer();backupStatus.setText("Reviewed backup cleared.");refreshTransferControls();});discard.setVisibility(android.view.View.GONE);retryTransfer=retry;discardTransfer=discard;
@@ -71,6 +72,7 @@ public final class MainActivity extends Activity {
     }
     private void receiveCurrentIntent(Intent intent){
         if(backupLink(intent)){if(applyTheme(intent))return;openReader(null);}
+        else if(Intent.ACTION_VIEW.equals(intent.getAction())&&intent.getData()!=null&&"contextbridge".equals(intent.getData().getScheme())&&"smart-replies".equals(intent.getData().getHost())&&"/".equals(intent.getData().getPath()))startActivity(new Intent(this,SmartReplyActivity.class));
         else if(Intent.ACTION_MAIN.equals(intent.getAction()))openSavedWorkspace();
     }
     @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);deferredIntent=intent;if(updateGate!=null)updateGate.check();}
@@ -120,7 +122,7 @@ public final class MainActivity extends Activity {
         LinearLayout copy=new LinearLayout(this);copy.setOrientation(LinearLayout.VERTICAL);hero.addView(copy,new LinearLayout.LayoutParams(0,-2,1));
         heading(copy,"Stay in the loop",21);
         text(copy,"Bring your approved WhatsApp backup into Bubbli and find your context.",14,INK);
-        TextView badge=text(copy,"Backup preview 0.1.23",12,PURPLE);badge.setBackground(rounded(CARD,18,0));badge.setPadding(dp(10),dp(5),dp(10),dp(5));
+        TextView badge=text(copy,"Backup preview 0.1.25",12,PURPLE);badge.setBackground(rounded(CARD,18,0));badge.setPadding(dp(10),dp(5),dp(10),dp(5));
         android.widget.ImageView art=new android.widget.ImageView(this);art.setImageResource(R.drawable.hero_girl);art.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);art.setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         hero.addView(art,new LinearLayout.LayoutParams(dp(116),dp(134)));
     }

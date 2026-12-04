@@ -34,15 +34,23 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.11.1'
-      - name: Verify backup-only manifest
+      - name: Verify scoped reply and backup manifest
         run: |
           python3 - <<'PY'
           import xml.etree.ElementTree as E
           root=E.parse('android/app/src/main/AndroidManifest.xml').getroot()
           ns='{http://schemas.android.com/apk/res/android}'
-          assert not any(x.get(ns+'name') in ('android.intent.action.SEND','android.intent.action.SEND_MULTIPLE','android.service.notification.NotificationListenerService') for x in root.iter('action'))
+          assert not any(x.get(ns+'name') in ('android.intent.action.SEND','android.intent.action.SEND_MULTIPLE') for x in root.iter('action'))
           assert any(x.get(ns+'host')=='backup-import' for x in root.iter('data'))
+          listeners=[x for x in root.iter('service') if any(a.get(ns+'name')=='android.service.notification.NotificationListenerService' for a in x.iter('action'))]
+          assert len(listeners)==1 and listeners[0].get(ns+'permission')=='android.permission.BIND_NOTIFICATION_LISTENER_SERVICE'
+          assert not any(x.get(ns+'name')=='android.permission.BIND_ACCESSIBILITY_SERVICE' for x in root.iter('uses-permission'))
           PY
+      - name: Smart reply safety unit tests
+        run: |
+          mkdir -p /tmp/bubbli-reply-test
+          javac -d /tmp/bubbli-reply-test android/app/src/main/java/com/contextbridge/companion/ReplyRules.java android/tests/ReplyRulesTest.java
+          java -cp /tmp/bubbli-reply-test com.contextbridge.companion.ReplyRulesTest
       - name: Build companion APK
         working-directory: android
         run: gradle --no-daemon :app:assembleDebug :app:lintDebug :app:assembleRelease

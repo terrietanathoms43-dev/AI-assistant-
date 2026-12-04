@@ -57,7 +57,7 @@ final class WebWorkspace {
   s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
   s.setJavaScriptCanOpenWindowsAutomatically(false);s.setSupportMultipleWindows(false);
   s.setSafeBrowsingEnabled(true);
-  s.setUserAgentString(s.getUserAgentString()+" BubbliCompanion/0.1.24");
+  s.setUserAgentString(s.getUserAgentString()+" BubbliCompanion/0.1.25");
   CookieManager.getInstance().setAcceptThirdPartyCookies(web,false);
   web.setWebChromeClient(new WebChromeClient(){
    @Override public void onPermissionRequest(PermissionRequest request){request.deny();}
@@ -66,6 +66,7 @@ final class WebWorkspace {
    @Override public boolean shouldOverrideUrlLoading(WebView view,WebResourceRequest request){
     Uri uri=request.getUrl();
     if(trusted(uri))return false;
+    if(request.isForMainFrame()&&request.hasGesture()&&"intent".equals(uri.getScheme())&&"smart-replies".equals(uri.getHost())&&"/".equals(uri.getPath())&&web.getUrl()!=null&&trusted(Uri.parse(web.getUrl()))&&"/settings".equals(Uri.parse(web.getUrl()).getPath())){activity.startActivity(new Intent(activity,SmartReplyActivity.class));return true;}
     if(request.isForMainFrame()&&request.hasGesture()&&"intent".equals(uri.getScheme())&&"profile-photo".equals(uri.getHost())&&"/".equals(uri.getPath())&&profileVisible()){
      try{Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT);pick.addCategory(Intent.CATEGORY_OPENABLE);pick.setType("image/*");pick.putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"image/jpeg","image/png","image/webp"});activity.startActivityForResult(pick,PICK_PROFILE_PHOTO);}catch(Exception e){Toast.makeText(activity,"Photo picker unavailable.",Toast.LENGTH_LONG).show();}return true;
     }

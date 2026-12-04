@@ -18,7 +18,10 @@
                 <category android:name="android.intent.category.BROWSABLE"/>
                 <data android:scheme="contextbridge" android:host="backup-import" android:path="/"/>
             </intent-filter>
+            <intent-filter><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><category android:name="android.intent.category.BROWSABLE"/><data android:scheme="contextbridge" android:host="smart-replies" android:path="/"/></intent-filter>
         </activity>
+        <activity android:name=".SmartReplyActivity" android:exported="false"/>
+        <service android:name=".SmartReplyService" android:label="Bubbli smart replies" android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE" android:exported="true"><intent-filter><action android:name="android.service.notification.NotificationListenerService"/></intent-filter></service>
         <activity android:name="com.contextbridge.backupprobe.ProbeActivity" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden"/>
         <provider android:name=".UpdateApkProvider" android:authorities="${applicationId}.update" android:exported="false" android:grantUriPermissions="true"/>
         <service android:name="com.contextbridge.backupprobe.BackupWatchJob" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="true"/>
