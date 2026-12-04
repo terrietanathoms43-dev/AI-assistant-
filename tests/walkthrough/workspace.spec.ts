@@ -398,7 +398,7 @@ test("approved backup text powers local search, topics and assistant; deletion r
  await page.getByPlaceholder("Workshop planning").fill("Lavender plans");
  await page.getByPlaceholder("venue").fill("lavender");
  await page.getByRole("button",{name:"Create topic"}).click();
- await expect(page.getByText(body,{exact:true})).toBeVisible();
+ await expect(page.getByRole("region",{name:"Lavender plans"}).getByText(body,{exact:true})).toBeVisible();
  await page.goto("/assistant");
  await page.getByRole("textbox",{name:"Message assistant"}).fill("Show conversation Backup planning");
  await page.getByRole("button",{name:"Send message",exact:true}).click();
