@@ -49,7 +49,7 @@ final class WebWorkspace {
    if(android.os.Build.VERSION.SDK_INT>=30){android.graphics.Insets bars=insets.getInsets(WindowInsets.Type.systemBars());v.setPadding(bars.left,bars.top,bars.right,bars.bottom);}
    return insets;
   });
-  web=new WebView(activity);
+  web=new WebView(activity);SmartReplyArchive.attach(web);
   WebView.setWebContentsDebuggingEnabled(false);
   WebSettings s=web.getSettings();
   s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);
@@ -57,7 +57,7 @@ final class WebWorkspace {
   s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
   s.setJavaScriptCanOpenWindowsAutomatically(false);s.setSupportMultipleWindows(false);
   s.setSafeBrowsingEnabled(true);
-  s.setUserAgentString(s.getUserAgentString()+" BubbliCompanion/0.1.27");
+  s.setUserAgentString(s.getUserAgentString()+" BubbliCompanion/0.1.28");
   CookieManager.getInstance().setAcceptThirdPartyCookies(web,false);
   web.setWebChromeClient(new WebChromeClient(){
    @Override public void onPermissionRequest(PermissionRequest request){request.deny();}
@@ -234,5 +234,5 @@ final class WebWorkspace {
  }
  void cancelTransfer(){onImported=null;generation++;openingSaved=false;payload=null;delivering=false;handler.removeCallbacks(poll);}
  void hide(){cancelTransfer();showing=false;if(screen!=null)screen.setVisibility(View.GONE);nativeView.setVisibility(View.VISIBLE);}
- void destroy(){cancelTransfer();showing=false;if(web!=null){screen.removeView(web);web.stopLoading();web.destroy();web=null;}if(screen!=null){host.removeView(screen);screen=null;}feedback=null;}
+ void destroy(){cancelTransfer();showing=false;if(web!=null){SmartReplyArchive.detach(web);screen.removeView(web);web.stopLoading();web.destroy();web=null;}if(screen!=null){host.removeView(screen);screen=null;}feedback=null;}
 }

@@ -44,6 +44,9 @@ public final class SmartReplyActivity extends Activity{
    boolean approved=SmartReplyService.allowed(this,i.contact);text(i.title+(approved?" • Approved":" • Not approved"));
    if(!approved)button("Approve "+i.title,()->new AlertDialog.Builder(this).setTitle("Allow suggestions for "+i.title+"?").setMessage("Only future supported messages from this conversation will receive suggestions. Their text and recent notification context may be sent to OpenAI for generating replies.").setNegativeButton("Cancel",null).setPositiveButton("Approve",(d,w)->{SmartReplyService.approve(this,i.contact,true);render();}).show());
    else{
+    text(SmartReplyService.linked(this,i.contact)==null?"Imported history: not linked":"Imported history: linked");
+    button("Link imported conversation",()->link(i));
+    if(SmartReplyService.linked(this,i.contact)!=null)button("Unlink imported conversation",()->{SmartReplyService.link(this,i.contact,null);render();});
     if(!i.text.isEmpty())button("Review reply",()->{selected=i.id;render();});
     button("Stop suggestions for this chat",()->{SmartReplyService.approve(this,i.contact,false);selected=null;render();});
     if(background)button("Enable temporary auto-reply for this chat",()->auto(i));
@@ -53,11 +56,21 @@ public final class SmartReplyActivity extends Activity{
   button("Back",this::finish);
  }
  void review(SmartReplyService.Item i){
-  text("Message from "+i.title+": "+i.text);text(i.context.length()+" earlier messages available for AI context (up to 250).");EditText edit=new EditText(this);edit.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE);edit.setText(i.drafts==null?"":i.drafts[0]);root.addView(edit);
+  text("Message from "+i.title+": "+i.text);text(i.context.length()+" recent notification messages. "+(SmartReplyService.linked(this,i.contact)==null?"Link imported history for older context.":i.drafts==null?"Linked imported history will be read for this request.":"Imported history: "+i.archiveIncluded+" of "+i.archiveTotal+" messages included, selected across the whole archive."));EditText edit=new EditText(this);edit.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE);edit.setText(i.drafts==null?"":i.drafts[0]);root.addView(edit);
   if(i.drafts!=null)for(String draft:i.drafts)button(draft,()->edit.setText(draft));else{text(i.generating?"Generating AI replies…":i.error==null?"Tap Generate to create AI suggestions.":i.error);button("Generate / retry AI suggestions",()->{SmartReplyService.retry(i.id);render();});}
   button("Refresh suggestions",this::render);
   button("Send approved reply",()->new AlertDialog.Builder(this).setTitle("Send to "+i.title+"?").setMessage(edit.getText().toString()).setNegativeButton("Cancel",null).setPositiveButton("Send",(d,w)->{boolean sent=SmartReplyService.send(i.id,edit.getText().toString(),false);Toast.makeText(this,sent?"Reply submitted to WhatsApp.":"Reply expired or unavailable. Open WhatsApp to respond.",Toast.LENGTH_LONG).show();selected=null;render();}).show());
   button("Dismiss suggestion",()->{SmartReplyService.inbox.remove(i.id);getSystemService(NotificationManager.class).cancel(i.id,i.id.hashCode());selected=null;render();});
+ }
+ void link(SmartReplyService.Item i){
+  SmartReplyArchive.request(null,(raw,error)->{
+   if(isFinishing()||isDestroyed())return;
+   if(error!=null){Toast.makeText(this,error,Toast.LENGTH_LONG).show();return;}
+   try{org.json.JSONArray list=new org.json.JSONArray(raw);if(list.length()==0){Toast.makeText(this,"No individual imported chats in this signed-in workspace. Restore or import your chats first.",Toast.LENGTH_LONG).show();return;}
+    String[] labels=new String[list.length()],ids=new String[list.length()];for(int j=0;j<list.length();j++){org.json.JSONObject row=list.getJSONObject(j);ids[j]=row.getString("id");labels[j]=row.getString("label")+" ("+row.getInt("count")+" messages, "+ids[j].substring(Math.max(0,ids[j].length()-6))+")";}
+    new AlertDialog.Builder(this).setTitle("Link the exact conversation for "+i.title).setItems(labels,(d,w)->new AlertDialog.Builder(this).setTitle("Confirm chat link").setMessage("You are linking "+labels[w]+" to WhatsApp chat "+i.title+". Its imported history may be sent to OpenAI when generating replies. Verify the contact before continuing.").setNegativeButton("Cancel",null).setPositiveButton("Link",(dialog,which)->{SmartReplyService.link(this,i.contact,ids[w]);render();}).show()).setNegativeButton("Cancel",null).show();
+   }catch(Exception e){Toast.makeText(this,"Could not read imported chats.",Toast.LENGTH_LONG).show();}
+  });
  }
  void auto(SmartReplyService.Item i){
   EditText name=new EditText(this);name.setHint("Your display name");

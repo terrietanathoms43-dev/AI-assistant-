@@ -2,10 +2,11 @@
 import {useEffect} from "react";
 import {usePathname,useRouter} from "next/navigation";
 import {useWorkspace} from "./provider";
+import {archiveCatalog,archiveForChat} from "@/lib/smart-reply-archive";
 type Receiver=(raw:string)=>"pending"|"imported"|"rejected";
-declare global {interface Window{__bubbliDirectImport?:Receiver;__bubbliBackupRefreshScope?:()=>string[]}}
+declare global {interface Window{__bubbliDirectImport?:Receiver;__bubbliBackupRefreshScope?:()=>string[];__bubbliReplyArchive?:(owner:string,chatId:string|null)=>unknown}}
 export function DirectAndroidImport(){
- const {importBackup,backupRefreshScope}=useWorkspace();
+ const {importBackup,backupRefreshScope,accountScope,readBackupSource}=useWorkspace();
  const router=useRouter(),pathname=usePathname();
  useEffect(()=>{
   if(!navigator.userAgent.includes("BubbliCompanion/"))return;
@@ -19,9 +20,14 @@ export function DirectAndroidImport(){
     return importBackup(envelope.batch,true,"refreshOnly" in envelope&&envelope.refreshOnly===true)?"imported":"rejected";
    }catch{return "rejected";}
   };
+  const archive=(owner:string,chatId:string|null)=>{
+   if(!accountScope||owner!==accountScope)return null;
+   try{const state=readBackupSource(false);if(!state)return null;return chatId===null?archiveCatalog(state.selectedChats,state.messages):archiveForChat(state.selectedChats,state.messages,chatId);}catch{return null;}
+  };
+  window.__bubbliReplyArchive=archive;
   window.__bubbliDirectImport=receive;
   window.__bubbliBackupRefreshScope=backupRefreshScope;
-  return ()=>{if(window.__bubbliDirectImport===receive)delete window.__bubbliDirectImport;if(window.__bubbliBackupRefreshScope===backupRefreshScope)delete window.__bubbliBackupRefreshScope;};
- },[importBackup,backupRefreshScope,pathname,router]);
+  return ()=>{if(window.__bubbliReplyArchive===archive)delete window.__bubbliReplyArchive;if(window.__bubbliDirectImport===receive)delete window.__bubbliDirectImport;if(window.__bubbliBackupRefreshScope===backupRefreshScope)delete window.__bubbliBackupRefreshScope;};
+ },[importBackup,backupRefreshScope,accountScope,readBackupSource,pathname,router]);
  return null;
 }
