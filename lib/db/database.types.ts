@@ -14,6 +14,12 @@ export type Database = {
   }
   public: {
     Tables: {
+      account_backups: {
+        Row: { owner_id: string; revision: string; envelope: string; updated_at: string }
+        Insert: { owner_id: string; revision: string; envelope: string; updated_at?: string }
+        Update: { owner_id?: string; revision?: string; envelope?: string; updated_at?: string }
+        Relationships: []
+      }
       user_profiles: {
         Row: {
           avatar_color: string

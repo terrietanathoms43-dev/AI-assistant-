@@ -5,6 +5,7 @@ import {useTheme} from "next-themes";
 import {Sun,Moon,Monitor,Check,Smartphone,ShieldCheck,Sparkles,Trash2,ArrowRight,HelpCircle,Download,Pencil} from "lucide-react";
 import {Button} from "@/components/ui/button";
 import {useWorkspace} from "./provider";
+import {AccountBackup} from "./account-backup";
 import {BubbleMascot} from "@/components/shell/brand-mark";
 import {CloudArt} from "./welcome-art";
 const themes=[{id:"light",label:"Light",Icon:Sun},{id:"dark",label:"Dark",Icon:Moon},{id:"system",label:"System",Icon:Monitor}] as const;
@@ -40,8 +41,9 @@ export function SettingsView(){
  {nameFeedback&&<p role="status" className="text-sm text-muted-foreground">{nameFeedback}</p>}
  <Link className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-link" href="/assistant">Open assistant<ArrowRight className="size-4" aria-hidden/></Link>
  </SettingCard>
+ <AccountBackup/>
  <SettingCard title="Privacy and data" icon={<ShieldCheck className="size-5"/>} tone="mint">
- <p className="text-sm leading-relaxed text-muted-foreground">Your approved conversations, topics and assistant history are saved locally on this device and restored when you reopen Bubbli. They are not encrypted by Bubbli or synchronized to another browser or device. Clear them before sharing this device. Optional periodic checks inspect authorized backup metadata only. No server conversation storage.</p>
+ <p className="text-sm leading-relaxed text-muted-foreground">Your approved conversations, topics and assistant history are saved locally on this device and restored when you reopen Bubbli. Local copies are not encrypted by Bubbli. Signed-in users can explicitly save an encrypted cloud backup and restore it on another device. Clear them before sharing this device. Optional periodic checks inspect authorized backup metadata only. No plaintext server conversation storage.</p>
  <div className="grid grid-cols-2 gap-2"><div className="rounded-2xl bg-mint-soft p-3"><p className="text-xl font-semibold tabular-nums text-mint-ink">{selectedChats.length}</p><p className="text-xs text-mint-ink">Selected chats</p></div><div className="rounded-2xl bg-violet-soft p-3"><p className="text-xl font-semibold tabular-nums text-violet-ink">{localCount}</p><p className="text-xs text-violet-ink">Shared messages</p></div></div>
  <p className="text-sm leading-relaxed text-muted-foreground">Clearing local data also resets assistant threads. This does not delete messages from WhatsApp or the Android companion.</p>
  {!confirmClear?<Button disabled={!hasLocalData} className="bubbli-clear-button min-h-11 justify-self-start rounded-full" onClick={()=>{setConfirmClear(true);setClearFeedback("");}}><Trash2 className="size-4" aria-hidden/>Clear saved chats and messages</Button>:<div className="grid gap-3 rounded-xl border bg-card p-3"><p className="text-sm font-medium">Remove all saved conversations, topics and assistant history from this device?</p><div className="flex flex-wrap gap-2"><Button className="bubbli-clear-button min-h-11 rounded-full" onClick={()=>{if(clearExcerpts()){setConfirmClear(false);setClearFeedback("Local chats, messages, topics and assistant threads cleared.");}else setClearFeedback("Could not clear saved data. Try again.");}}>Confirm clear</Button><Button className="min-h-11 rounded-full" onClick={()=>setConfirmClear(false)}>Cancel</Button></div></div>}

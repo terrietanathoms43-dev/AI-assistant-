@@ -35,3 +35,6 @@ Bubbli is the approved display brand. The Android package and deployment URL rem
 The update endpoint requires APK version, SHA-256 and signing certificate metadata generated from a verified build. Compatible in-place updates require the same privately managed signing key on every release. Preview debug signing is not a production signing solution. A physical Android upgrade and saved-chat retention test is required before production approval.
 
 The active main branch is backup-only. The previous implementation is recoverable from `whatsapp-export-version`. Version 0.1.16 requires a compatible full CRYPT15 file and its matching key; no unattended message import. The older APK is not offered for new downloads.
+
+## Encrypted account backups
+Signed-in users can explicitly save or restore an encrypted workspace snapshot in Settings, including a copy of their existing device workspace. Backups use browser AES-GCM and a separate PBKDF2-derived passphrase, account-specific authenticated data, owner-scoped RLS, and revision checks. No WhatsApp keys, folder grants, or plaintext conversation data are uploaded. A backup is manual, not automatic sync. Apply `db/account-backups.sql` to the dedicated account database before use. Test with synthetic data before production use. Never uninstall an existing APK until a compatible upgrade or recovery has been verified.
