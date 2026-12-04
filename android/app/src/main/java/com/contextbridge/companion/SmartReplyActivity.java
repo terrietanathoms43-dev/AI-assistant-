@@ -28,6 +28,9 @@ public final class SmartReplyActivity extends Activity{
   text(SmartReplyService.instance==null?"Notification access: not connected":"Notification access: connected");
   button("Manage Android notification access",()->startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)));
   if(!SmartReplyService.notificationsAllowed(this))button("Allow Bubbli notifications",()->{if(Build.VERSION.SDK_INT>=33)requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},1);else startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE,getPackageName()));});
+  boolean background=SmartReplyService.background(this);
+  text(background?"Background AI: On — generate suggestions as messages arrive.":"Background AI: Off — receive message alerts and generate suggestions when you choose.");
+  button(background?"Turn background AI off":"Enable background AI",()->{if(background){SmartReplyService.setBackground(this,false);render();}else new AlertDialog.Builder(this).setTitle("Enable background AI?").setMessage("Bubbli will send approved incoming messages and available recent chat context to OpenAI even while you are using another app. Automatic sending remains off unless separately authorized.").setNegativeButton("Cancel",null).setPositiveButton("Enable",(d,w)->{SmartReplyService.setBackground(this,true);render();}).show();});
   if(SystemClock.elapsedRealtime()<SmartReplyService.autoUntil){text("Automatic replies: temporarily ON for one approved chat.");button("Stop automatic replies now",()->{SmartReplyService.stopAuto();render();});}else{text("Automatic replies: OFF");SmartReplyService.stopAuto();}
   if(!on||!SmartReplyAI.connected()){button("Back",this::finish);return;}
   button("Refresh recent chats",this::render);
@@ -43,21 +46,21 @@ public final class SmartReplyActivity extends Activity{
    else{
     if(!i.text.isEmpty())button("Review reply",()->{selected=i.id;render();});
     button("Stop suggestions for this chat",()->{SmartReplyService.approve(this,i.contact,false);selected=null;render();});
-    button("Enable temporary auto-reply for this chat",()->auto(i));
+    if(background)button("Enable temporary auto-reply for this chat",()->auto(i));
    }
   }
   text("Recent submitted replies (this app session only)");for(String line:SmartReplyService.history)text(line);
   button("Back",this::finish);
  }
  void review(SmartReplyService.Item i){
-  text("Message from "+i.title+": "+i.text);EditText edit=new EditText(this);edit.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE);edit.setText(i.drafts==null?"":i.drafts[0]);root.addView(edit);
-  if(i.drafts!=null)for(String draft:i.drafts)button(draft,()->edit.setText(draft));else{text(i.generating?"Generating AI replies…":i.error==null?"AI suggestions unavailable.":i.error);button("Generate / retry AI suggestions",()->{SmartReplyService.retry(i.id);render();});}
+  text("Message from "+i.title+": "+i.text);text(i.context.length()+" earlier messages available for AI context (up to 250).");EditText edit=new EditText(this);edit.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE);edit.setText(i.drafts==null?"":i.drafts[0]);root.addView(edit);
+  if(i.drafts!=null)for(String draft:i.drafts)button(draft,()->edit.setText(draft));else{text(i.generating?"Generating AI replies…":i.error==null?"Tap Generate to create AI suggestions.":i.error);button("Generate / retry AI suggestions",()->{SmartReplyService.retry(i.id);render();});}
   button("Refresh suggestions",this::render);
   button("Send approved reply",()->new AlertDialog.Builder(this).setTitle("Send to "+i.title+"?").setMessage(edit.getText().toString()).setNegativeButton("Cancel",null).setPositiveButton("Send",(d,w)->{boolean sent=SmartReplyService.send(i.id,edit.getText().toString(),false);Toast.makeText(this,sent?"Reply submitted to WhatsApp.":"Reply expired or unavailable. Open WhatsApp to respond.",Toast.LENGTH_LONG).show();selected=null;render();}).show());
   button("Dismiss suggestion",()->{SmartReplyService.inbox.remove(i.id);getSystemService(NotificationManager.class).cancel(i.id,i.id.hashCode());selected=null;render();});
  }
  void auto(SmartReplyService.Item i){
   EditText name=new EditText(this);name.setHint("Your display name");
-  new AlertDialog.Builder(this).setTitle("Auto-reply to "+i.title+" for 30 minutes?").setMessage("Only simple greetings and thanks can receive an AI-selected, safety-checked Bubbli acknowledgement. All other messages still require approval. Automatic replies stop when notification access disconnects or the process closes.").setView(name).setNegativeButton("Cancel",null).setPositiveButton("Enable",(d,w)->{String n=name.getText().toString().trim();if(n.isEmpty()||n.length()>60||!SmartReplyService.allowed(this,i.contact)||!SmartReplyService.enabled(this)||SmartReplyService.instance==null){Toast.makeText(this,"Enter your name and connect notification access.",Toast.LENGTH_LONG).show();return;}SmartReplyService.ownerName=n;SmartReplyService.autoContact=i.contact;SmartReplyService.autoUntil=SystemClock.elapsedRealtime()+1800000;render();}).show();
+  new AlertDialog.Builder(this).setTitle("Auto-reply to "+i.title+" for 30 minutes?").setMessage("Only simple greetings and thanks can receive an AI-selected, safety-checked Bubbli acknowledgement. All other messages still require approval. Automatic replies stop when notification access disconnects or the process closes.").setView(name).setNegativeButton("Cancel",null).setPositiveButton("Enable",(d,w)->{String n=name.getText().toString().trim();if(n.isEmpty()||n.length()>60||!SmartReplyService.background(this)||!SmartReplyService.allowed(this,i.contact)||!SmartReplyService.enabled(this)||SmartReplyService.instance==null){Toast.makeText(this,"Enter your name and connect notification access.",Toast.LENGTH_LONG).show();return;}SmartReplyService.ownerName=n;SmartReplyService.autoContact=i.contact;SmartReplyService.autoUntil=SystemClock.elapsedRealtime()+1800000;render();}).show();
  }
 }
