@@ -75,3 +75,8 @@ Do not mark a test complete merely because code has been committed.
 - [x] User confirmed key authentication and successful decryption on a real backup.
 - [x] Check relevant ordinary tables, tolerate absent optional sender metadata, and report fixed schema/connection/integrity/query codes without private content.
 - [ ] Confirm real-device conversation listing and approved import with the updated reader; precise cause of DB-01 not established.
+
+## Real-device conversation discovery
+- [x] User confirmed actual backup conversation list and group subjects displayed.
+- [x] Remove raw IDs from chat picker; use group subjects, available linked display names, optional explicit phone-contact lookup and a readable fallback. Correct password input variation and apply masking after single-line configuration.
+- [ ] Confirm actual contact matches, hidden-by-default key and full import on device.

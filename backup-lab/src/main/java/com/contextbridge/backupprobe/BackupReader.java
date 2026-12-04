@@ -8,16 +8,19 @@ import java.util.*;
 public final class BackupReader implements AutoCloseable {
     public static final int MAX_CHATS=200,MAX_MESSAGES=500;
     private final SQLiteDatabase db;
-    private final boolean subject,sender;
+    private final boolean subject,sender,linkedNames,linkedNumbers;
     static final class ReaderFailure extends IllegalArgumentException {
         final String code;
         ReaderFailure(String code,Throwable cause){super(code,cause);this.code=code;}
     }
     public static final class Chat {
-        public final long rowId,count; public final String address,id,label;
-        Chat(long rowId,String address,long count,String source,String subject){
+        public final long rowId,count; public final String address,id,label,phone;
+        Chat(long rowId,String address,long count,String source,String subject){this(rowId,address,count,source,subject,null,null);}
+        Chat(long rowId,String address,long count,String source,String subject,String linkedName,String mappedPhone){
             this.rowId=rowId;this.address=address;this.count=count;this.id=BackupIdentity.stable("wa-backup-chat-v1",source,address);
-            this.label=subject!=null&&!subject.trim().isEmpty()?subject.trim().substring(0,Math.min(80,subject.trim().length())):address.endsWith("@g.us")?"Group "+id.substring(0,8):"Individual "+id.substring(0,8);
+            this.phone=phoneFrom(address)!=null?phoneFrom(address):phoneFrom(mappedPhone);
+            String name=address.endsWith("@g.us")?subject:linkedName!=null&&!linkedName.trim().isEmpty()?linkedName:subject;
+            this.label=name!=null&&!name.trim().isEmpty()?name.trim().substring(0,Math.min(80,name.trim().length())):address.endsWith("@g.us")?"Unnamed group":phone!=null?"+"+phone:"Unnamed contact";
         }
     }
     public static final class Message {
@@ -37,6 +40,8 @@ public final class BackupReader implements AutoCloseable {
             require(jid,"jid","_id","raw_string");
             require(message,"message","_id","chat_row_id","key_id","from_me","timestamp","text_data","message_type");
             subject=chat.contains("subject");sender=message.contains("sender_jid_row_id");
+            linkedNames=optionalColumns("lid_display_name","lid_row_id","display_name");
+            linkedNumbers=optionalColumns("jid_map","lid_row_id","jid_row_id");
             // Check the required tables, not unrelated WhatsApp feature tables.
             try{
                 boolean partial=false;
@@ -69,6 +74,9 @@ public final class BackupReader implements AutoCloseable {
     private void require(Set<String> names,String table,String... required){
         for(String column:required)if(!names.contains(column))throw new ReaderFailure("DB-06-"+table+"-"+column,null);
     }
+    private static String phoneFrom(String address){return address!=null&&address.matches("[0-9]{7,15}@s\\.whatsapp\\.net")?address.substring(0,address.indexOf('@')):null;}
+    private boolean optionalColumns(String table,String... required){try{return columns(table).containsAll(Arrays.asList(required));}catch(RuntimeException e){return false;}}
+    private String linkedValue(String sql,long chatId){try(Cursor c=db.rawQuery(sql,new String[]{Long.toString(chatId)})){String value=null;while(c.moveToNext()){String next=c.getString(0);if(next==null||next.trim().isEmpty())continue;if(value!=null&&!value.equals(next))return null;value=next;}return value;}catch(RuntimeException e){return null;}}
     public List<Chat> chats(String source){return chats(source,null);}
     public List<Chat> chats(String source,Set<String> approved){
         List<Chat> result=new ArrayList<>();
@@ -81,7 +89,12 @@ public final class BackupReader implements AutoCloseable {
                 if(Thread.currentThread().isInterrupted())throw new IllegalStateException("Cancelled");
                 if(++inspected>10000)throw new IllegalArgumentException("Too many chat candidates; use individual import");
                 if(result.size()==MAX_CHATS)break;
-                Chat chat=new Chat(c.getLong(0),c.getString(1),c.getLong(2),source,c.getColumnCount()>3?c.getString(3):null);
+                long chatId=c.getLong(0);String address=c.getString(1),name=null,phone=null;
+                if(address.endsWith("@lid")){
+                    if(linkedNames)name=linkedValue("SELECT DISTINCT d.display_name FROM chat c JOIN lid_display_name d ON d.lid_row_id=c.jid_row_id WHERE c._id=? LIMIT 2",chatId);
+                    if(linkedNumbers)phone=linkedValue("SELECT DISTINCT j.raw_string FROM chat c JOIN jid_map m ON m.lid_row_id=c.jid_row_id JOIN jid j ON j._id=m.jid_row_id WHERE c._id=? AND j.raw_string LIKE '%@s.whatsapp.net' LIMIT 2",chatId);
+                }
+                Chat chat=new Chat(chatId,address,c.getLong(2),source,c.getColumnCount()>3?c.getString(3):null,name,phone);
                 if(approved==null||approved.contains(chat.id))result.add(chat);
                 if(approved!=null&&result.size()==approved.size())break;
             }
