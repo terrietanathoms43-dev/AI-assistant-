@@ -93,6 +93,8 @@ public final class BackupReader implements AutoCloseable {
                 if(address.endsWith("@lid")){
                     if(linkedNames)name=linkedValue("SELECT DISTINCT d.display_name FROM chat c JOIN lid_display_name d ON d.lid_row_id=c.jid_row_id WHERE c._id=? LIMIT 2",chatId);
                     if(linkedNumbers)phone=linkedValue("SELECT DISTINCT j.raw_string FROM chat c JOIN jid_map m ON m.lid_row_id=c.jid_row_id JOIN jid j ON j._id=m.jid_row_id WHERE c._id=? AND j.raw_string LIKE '%@s.whatsapp.net' LIMIT 2",chatId);
+                }else if(linkedNames&&linkedNumbers&&address.endsWith("@s.whatsapp.net")){
+                    name=linkedValue("SELECT DISTINCT d.display_name FROM chat c JOIN jid_map m ON m.jid_row_id=c.jid_row_id JOIN lid_display_name d ON d.lid_row_id=m.lid_row_id WHERE c._id=? LIMIT 2",chatId);
                 }
                 Chat chat=new Chat(chatId,address,c.getLong(2),source,c.getColumnCount()>3?c.getString(3):null,name,phone);
                 if(approved==null||approved.contains(chat.id))result.add(chat);

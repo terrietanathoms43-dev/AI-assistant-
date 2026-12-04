@@ -80,3 +80,8 @@ Do not mark a test complete merely because code has been committed.
 - [x] User confirmed actual backup conversation list and group subjects displayed.
 - [x] Remove raw IDs from chat picker; use group subjects, available linked display names, optional explicit phone-contact lookup and a readable fallback. Correct password input variation and apply masking after single-line configuration.
 - [ ] Confirm actual contact matches, hidden-by-default key and full import on device.
+
+## Device-reported SIZE-01 after conversation selection
+- [x] Reuse foreground authenticated private SQLite snapshot; never reread encrypted backup for selection. Clear on stop, cancellation, import and process startup.
+- [x] Raise selection to 50 chats; size-bound actual reviewed page and improve exact country-aware saved-name matching.
+- [ ] Verify real-device selection and completed import; unmatched names may remain. Full history and unlimited chats still require storage architecture work.

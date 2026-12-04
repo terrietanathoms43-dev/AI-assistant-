@@ -44,7 +44,9 @@ public final class ProbeActivity extends Activity {
     private final BackupSessionKey sessionKey=new BackupSessionKey();
     private final android.os.Handler sessionHandler=new android.os.Handler(android.os.Looper.getMainLooper());
     private final Runnable expireSession=()->{sessionKey.clear();if(this.preview!=null){this.preview.setText("Preview selected chats");refreshLayout();}};
-    private boolean foreground,cancelRequested;
+    private volatile boolean foreground,cancelRequested;
+    private File unlockedSnapshot;
+    private static final int MAX_SELECTED=50;
     private Button reselect,cancelWork;
     private CheckBox consent;
     private boolean busy;
@@ -59,7 +61,7 @@ public final class ProbeActivity extends Activity {
     private File privateDir;
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
-        integrated=getCallingActivity()!=null&&(getPackageName().equals("com.contextbridge.companion")||getPackageName().equals("com.contextbridge.companion.backuptrial")||getPackageName().equals("com.contextbridge.companion.backuptrial2")||getPackageName().equals("com.contextbridge.companion.backuptrial3")||getPackageName().equals("com.contextbridge.companion.backuptrial4")||getPackageName().equals("com.contextbridge.companion.backuptrial5")||getPackageName().equals("com.contextbridge.companion.backuptrial6"))&&getCallingActivity().getPackageName().equals(getPackageName());
+        integrated=getCallingActivity()!=null&&(getPackageName().equals("com.contextbridge.companion")||getPackageName().equals("com.contextbridge.companion.backuptrial")||getPackageName().equals("com.contextbridge.companion.backuptrial2")||getPackageName().equals("com.contextbridge.companion.backuptrial3")||getPackageName().equals("com.contextbridge.companion.backuptrial4")||getPackageName().equals("com.contextbridge.companion.backuptrial5")||getPackageName().equals("com.contextbridge.companion.backuptrial6")||getPackageName().equals("com.contextbridge.companion.backuptrial7"))&&getCallingActivity().getPackageName().equals(getPackageName());
         if(integrated&&getIntent().hasExtra("approved_backup_ids")){
             scopedRefresh=true;String[] ids=getIntent().getStringArrayExtra("approved_backup_ids");
             if(ids!=null&&ids.length<=200)for(String id:ids)if(id!=null&&id.matches("[a-f0-9]{64}"))approvedIds.add(id);
@@ -98,7 +100,7 @@ public final class ProbeActivity extends Activity {
         useSavedKey.setOnCheckedChangeListener((v,on)->{if(on){key.getText().clear();rememberKey.setChecked(false);}key.setEnabled(!on&&!busy&&!authPending);rememberKey.setEnabled(!on&&!busy&&!authPending);refreshLayout();});
         rememberKey=new CheckBox(this);rememberKey.setText("Save key for next time (optional)");rememberKey.setSaveEnabled(false);body.addView(rememberKey);
         forgetKey=new Button(this);forgetKey.setText("Forget saved encryption key");body.addView(forgetKey);forgetKey.setOnClickListener(v->{if(busy||authPending)return;useSavedKey.setChecked(false);rememberKey.setChecked(false);key.getText().clear();clearSession();status.setText(BackupKeyVault.forget(this)?"Saved encryption key removed.":"Could not remove saved key. Retry.");updateKeyButtons();});
-        consent=new CheckBox(this);consent.setText("I authorize Bubbli to read my backup.");consent.setSaveEnabled(false);body.addView(consent);consent.setOnCheckedChangeListener((v,on)->{if(!on){clearSession();if(worker!=null)worker.interrupt();}});
+        consent=new CheckBox(this);consent.setText("I authorize Bubbli to read my backup.");consent.setSaveEnabled(false);body.addView(consent);consent.setOnCheckedChangeListener((v,on)->{if(!on){clearSession();if(worker!=null){cancelRequested=true;worker.interrupt();}else if(snapshotAvailable()){resetPreview();updateKeyButtons();}}});
         refreshOnly=new CheckBox(this);refreshOnly.setText("Refresh previously imported chats only (do not create new chats)");refreshOnly.setSaveEnabled(false);refreshOnly.setChecked(scopedRefresh);body.addView(refreshOnly);
         historyPage=new EditText(this);historyPage.setHint("History page (1 = newest, 2 = older)");historyPage.setInputType(InputType.TYPE_CLASS_NUMBER);historyPage.setText("1");historyPage.setSaveEnabled(false);body.addView(historyPage);
         contactName=new Button(this);contactName.setText("Name selected individual from Contacts");contactName.setEnabled(false);body.addView(contactName);
@@ -155,12 +157,20 @@ public final class ProbeActivity extends Activity {
         if(hasContacts()){status.setText("Contact names enabled. Unlock your backup to continue.");return;}
         new AlertDialog.Builder(this).setTitle("Match your contacts?").setMessage("Allow Bubbli to match phone numbers from this backup with saved phone contacts. Lookup is local; only approved chat names are imported. You can decline and still import.").setNegativeButton("Not now",null).setPositiveButton("Allow",(d,w)->requestPermissions(new String[]{android.Manifest.permission.READ_CONTACTS},CONTACT_PERMISSION)).show();
     }
+    private boolean matchesPhone(String expected,String raw){
+        if(expected.equals(raw.replaceAll("[^0-9]","")))return true;
+        java.util.Set<String> regions=new java.util.HashSet<>();
+        try{android.telephony.TelephonyManager tm=getSystemService(android.telephony.TelephonyManager.class);if(tm!=null){regions.add(tm.getSimCountryIso());regions.add(tm.getNetworkCountryIso());}}catch(RuntimeException ignored){}
+        regions.add(java.util.Locale.getDefault().getCountry());
+        for(String region:regions){if(region==null||region.length()!=2)continue;try{String normalized=android.telephony.PhoneNumberUtils.formatNumberToE164(raw,region.toUpperCase(java.util.Locale.ROOT));if(("+"+expected).equals(normalized))return true;}catch(RuntimeException ignored){}}
+        return false;
+    }
     private String contactLabel(BackupReader.Chat chat){
         if(chat.phone==null||!hasContacts())return null;
         Uri uri=Uri.withAppendedPath(android.provider.ContactsContract.PhoneLookup.CONTENT_FILTER_URI,Uri.encode("+"+chat.phone));
         try(Cursor c=getContentResolver().query(uri,new String[]{android.provider.ContactsContract.PhoneLookup.DISPLAY_NAME,android.provider.ContactsContract.PhoneLookup.NORMALIZED_NUMBER,android.provider.ContactsContract.PhoneLookup.NUMBER},null,null,null)){
             String match=null;if(c==null)return null;
-            while(c.moveToNext()){String name=c.getString(0),number=c.getString(1);if(number==null)number=c.getString(2);if(number==null||name==null||!chat.phone.equals(number.replaceAll("[^0-9]",""))||name.trim().isEmpty())continue;
+            while(c.moveToNext()){String name=c.getString(0),number=c.getString(1);if(number==null)number=c.getString(2);if(number==null||name==null||!matchesPhone(chat.phone,number)||name.trim().isEmpty())continue;
                 name=name.trim();if(match!=null&&!match.equals(name))return null;match=name;
             }
             return match==null?null:match.substring(0,Math.min(80,match.length()));
@@ -168,7 +178,7 @@ public final class ProbeActivity extends Activity {
     }
     private void refreshLayout(){
         if(unlockPanel==null)return;
-        boolean ready=chosen!=null, selected=!selectedChats.isEmpty(), found=!discovered.isEmpty(), cached=sessionKey.available(android.os.SystemClock.elapsedRealtime()), saved=BackupKeyVault.has(this), locked=!useSavedKey.isChecked()&&!cached;
+        boolean ready=chosen!=null, selected=!selectedChats.isEmpty(), found=!discovered.isEmpty(), cached=snapshotAvailable(), saved=BackupKeyVault.has(this), locked=!useSavedKey.isChecked()&&!cached;
         stepLabel.setText(busy?"Working securely…":!ready?"1 of 3 · Connect backup":!found?"2 of 3 · Unlock backup":"3 of 3 · Choose chats");
         folder.setVisibility(!ready&&!busy?android.view.View.VISIBLE:android.view.View.GONE);
         savedFolder.setVisibility(!ready&&!busy&&BackupFolderGrant.saved(this)!=null?android.view.View.VISIBLE:android.view.View.GONE);
@@ -268,7 +278,7 @@ public final class ProbeActivity extends Activity {
             });
         },"backup-folder");worker.start();
     }
-    private void resetPreview(){clearSession();discovered.clear();reselect.setEnabled(false);snapshotDigest="";previewSource="";selectedChats.clear();aliases.clear();historyPage.setText("1");contactName.setEnabled(false);preview.setEnabled(false);}
+    private void resetPreview(){discardSnapshot();clearSession();discovered.clear();reselect.setEnabled(false);snapshotDigest="";previewSource="";selectedChats.clear();aliases.clear();historyPage.setText("1");contactName.setEnabled(false);preview.setEnabled(false);}
     private String sourceScope(byte[] root)throws java.security.GeneralSecurityException {
         // A random installation salt prevents sharing source identity across installations.
         android.content.SharedPreferences prefs=getSharedPreferences("backup-source-v1",MODE_PRIVATE);
@@ -278,22 +288,27 @@ public final class ProbeActivity extends Activity {
         mac.init(new javax.crypto.spec.SecretKeySpec(root,"HmacSHA256"));
         return java.util.Base64.getEncoder().encodeToString(mac.doFinal(("bubbli-source-v1:"+salt).getBytes(java.nio.charset.StandardCharsets.UTF_8)));
     }
+    private boolean snapshotAvailable(){return unlockedSnapshot!=null&&unlockedSnapshot.isFile();}
+    private void discardSnapshot(){
+        File old=unlockedSnapshot;unlockedSnapshot=null;
+        if(old!=null){old.delete();new File(old.getPath()+"-wal").delete();new File(old.getPath()+"-shm").delete();new File(old.getPath()+"-journal").delete();}
+    }
     private void pickChat(){
-        if(scopedRefresh&&selectedChats.isEmpty()&&discovered.size()<=5&&!discovered.isEmpty()){selectedChats.clear();selectedChats.addAll(discovered);preview.setEnabled(true);updateKeyButtons();status.setText("Selected "+selectedChats.size()+" previously imported chats.");if(sessionKey.available(android.os.SystemClock.elapsedRealtime()))runProbe(true);return;}
+        if(scopedRefresh&&selectedChats.isEmpty()&&discovered.size()<=MAX_SELECTED&&!discovered.isEmpty()){selectedChats.clear();selectedChats.addAll(discovered);preview.setEnabled(true);updateKeyButtons();status.setText("Selected "+selectedChats.size()+" previously imported chats.");runProbe(true);return;}
         String[] labels=new String[discovered.size()];boolean[] checks=new boolean[labels.length];
         for(int i=0;i<labels.length;i++){BackupReader.Chat c=discovered.get(i);String label=aliases.getOrDefault(c.id,c.label);if(label.equals("Unnamed contact")||label.equals("Unnamed group"))label+=" "+(i+1);labels[i]=label+"\n"+java.text.NumberFormat.getIntegerInstance().format(c.count)+" text messages";checks[i]=selectedChats.contains(c);}
-        new AlertDialog.Builder(this).setTitle("Choose your chats (up to 5)").setMultiChoiceItems(labels,checks,(dialog,i,on)->checks[i]=on)
+        new AlertDialog.Builder(this).setTitle("Choose chats to import (up to 50)").setMultiChoiceItems(labels,checks,(dialog,i,on)->checks[i]=on)
             .setPositiveButton("Continue",(dialog,which)->{
                 selectedChats.clear();for(int i=0;i<checks.length;i++)if(checks[i])selectedChats.add(discovered.get(i));
-                if(selectedChats.isEmpty()||selectedChats.size()>5){selectedChats.clear();preview.setEnabled(false);status.setText("Select one to five conversations.");pickChat();return;}
-                preview.setEnabled(true);updateKeyButtons();status.setText("Selected "+selectedChats.size()+" chats.");if(sessionKey.available(android.os.SystemClock.elapsedRealtime()))runProbe(true);else status.setText("Unlock again to review your selected chats.");
+                if(selectedChats.isEmpty()||selectedChats.size()>MAX_SELECTED){selectedChats.clear();preview.setEnabled(false);status.setText("Select one to fifty conversations.");pickChat();return;}
+                preview.setEnabled(true);updateKeyButtons();status.setText("Selected "+selectedChats.size()+" chats.");runProbe(true);
             }).setNegativeButton("Cancel",null).show();
     }
     private void reviewBatch(List<BackupReader.Chat> targets,List<List<BackupReader.Message>> batches){
         try{
-            ReviewedBackupBatch batch=ReviewedBackupBatch.create(targets,batches,aliases,scopedRefresh||refreshOnly.isChecked());
-            AlertDialog.Builder dialog=new AlertDialog.Builder(this).setTitle("Review "+batch.messages+" messages ("+batch.chats+" chats)").setMessage("Review these messages before importing. Older pages are available under More options.\n\n"+batch.preview).setNegativeButton("Discard",null);
-            if(integrated)dialog.setPositiveButton("Approve and import",(d,w)->{if(!consent.isChecked()){status.setText("Confirm permission first.");return;}clearSession();Intent result=new Intent();result.putExtra("bubbli_backup_batch",batch.payload);setResult(RESULT_OK,result);finish();});
+            ReviewedBackupBatch batch=ReviewedBackupBatch.fit(targets,batches,aliases,scopedRefresh||refreshOnly.isChecked());
+            AlertDialog.Builder dialog=new AlertDialog.Builder(this).setTitle("Import "+batch.chats+" chats?").setMessage(batch.messages+" text messages are ready. Your key is already accepted. This imports the selected recent message page, not the entire backup.\n\n"+batch.preview).setNegativeButton("Discard",null);
+            if(integrated)dialog.setPositiveButton("Approve and import",(d,w)->{if(!consent.isChecked()){status.setText("Confirm permission first.");return;}discardSnapshot();clearSession();Intent result=new Intent();result.putExtra("bubbli_backup_batch",batch.payload);setResult(RESULT_OK,result);finish();});
             else dialog.setPositiveButton("Close",null);
             dialog.show();
         }catch(IOException e){status.setText(e.getMessage()+" Nothing imported.");}
@@ -335,7 +350,7 @@ public final class ProbeActivity extends Activity {
         if(busy||authPending)return;
         if((scopedRefresh&&approvedIds.isEmpty())||chosen==null||(readMessages&&selectedChats.isEmpty())){showProblem("Backup not selected","Connect your WhatsApp backup and select chats first.");return;}
         if(!consent.isChecked()){new AlertDialog.Builder(this).setTitle("Allow backup import?").setMessage("Bubbli will read your selected backup locally. Only messages you review and approve will be imported.").setNegativeButton("Cancel",null).setPositiveButton("Allow and continue",(d,w)->{consent.setChecked(true);runProbe(readMessages);}).show();return;}
-        if(readMessages&&sessionKey.available(android.os.SystemClock.elapsedRealtime())){startProbe(true,false,false);return;}
+        if(readMessages){if(snapshotAvailable())readUnlockedSelection();else{resetPreview();updateKeyButtons();showProblem("Backup session closed","Unlock the backup again only if you left the app or cancelled the import.");}return;}
         boolean saved=useSavedKey.isChecked(),remember=rememberKey.isChecked();
         if(!saved){byte[] validated=null;try{validated=Crypt15Probe.parseKey(key.getText());}catch(IOException e){showProblem("Check your encryption key","Enter all 64 characters (0–9 and A–F). Spaces and lowercase letters are accepted.");return;}finally{if(validated!=null)Arrays.fill(validated,(byte)0);}}
         if(saved||remember){
@@ -349,6 +364,38 @@ public final class ProbeActivity extends Activity {
         }
         startProbe(readMessages,false,false);
     }
+    // Reuse the authenticated private snapshot only while this activity is foreground.
+    // No second encrypted backup allocation, key entry, or decryption.
+    private void readUnlockedSelection(){
+        if(busy||!foreground||!snapshotAvailable()||!consent.isChecked()||selectedChats.isEmpty())return;
+        final File snapshot=unlockedSnapshot;final String source=previewSource;final List<BackupReader.Chat> targets=new ArrayList<>(selectedChats);
+        final int offset;try{int page=Integer.parseInt(historyPage.getText().toString().trim());if(page<1||page>MAX_PAGE)throw new NumberFormatException();offset=(page-1)*PAGE_SIZE;}catch(NumberFormatException e){showProblem("Invalid history page","Choose a valid history page.");return;}
+        busy=true;cancelRequested=false;updateFolderButtons();updateKeyButtons();status.setText("Preparing selected conversations…");
+        worker=new Thread(()->{
+            List<List<BackupReader.Message>> rows=null;String problem=null;
+            synchronized(BackupCache.LOCK){
+                try(BackupReader reader=new BackupReader(snapshot)){
+                    rows=new ArrayList<>();
+                    for(BackupReader.Chat chat:targets){
+                        if(!foreground||cancelRequested||Thread.currentThread().isInterrupted())throw new IOException("Cancelled");
+                        if(scopedRefresh&&!approvedIds.contains(chat.id))throw new IOException("Unapproved conversation");
+                        rows.add(reader.messages(chat,source,offset,PAGE_SIZE));
+                    }
+                }catch(Exception e){rows=null;problem=diagnostic("DATABASE",e);}
+                catch(OutOfMemoryError e){rows=null;problem="SIZE-03: The selected message page is too large. Try fewer conversations.";}
+                finally{if(!foreground||cancelRequested){snapshot.delete();new File(snapshot.getPath()+"-wal").delete();new File(snapshot.getPath()+"-shm").delete();}}
+            }
+            final List<List<BackupReader.Message>> result=rows;final String failure=problem;
+            runOnUiThread(()->{
+                if(isDestroyed()||isFinishing())return;
+                busy=false;worker=null;
+                if(!foreground||cancelRequested||!consent.isChecked()){resetPreview();updateFolderButtons();updateKeyButtons();status.setText("Import cancelled. Nothing imported.");return;}
+                updateFolderButtons();updateKeyButtons();
+                if(result==null){showProblem("Could not prepare selected chats",failure);return;}
+                reviewBatch(targets,result);
+            });
+        },"backup-selection");worker.start();
+    }
     private void startProbe(boolean readMessages,boolean saved,boolean remember){
         if(busy||(scopedRefresh&&approvedIds.isEmpty())||chosen==null||!consent.isChecked()||(readMessages&&selectedChats.isEmpty()))return;
         final byte[] root;
@@ -358,10 +405,10 @@ public final class ProbeActivity extends Activity {
         final int offset;
         try{int page=Integer.parseInt(historyPage.getText().toString().trim());if(page<1||page>MAX_PAGE)throw new NumberFormatException();offset=(page-1)*PAGE_SIZE;}catch(NumberFormatException e){Arrays.fill(root,(byte)0);status.setText("Enter a history page from 1 to "+MAX_PAGE+".");return;}
         final Uri uri=chosen;final List<BackupReader.Chat> targets=new ArrayList<>(selectedChats);final String expected=snapshotDigest,expectedSource=previewSource;
-        if(!readMessages)resetPreview();
+        resetPreview();
         busy=true;cancelRequested=false;updateFolderButtons();updateKeyButtons();choose.setEnabled(false);folder.setEnabled(false);verify.setEnabled(false);preview.setEnabled(false);status.setText("Reading encrypted backup…");
         worker=new Thread(()->{
-            String result="Backup processing failed.";String stage="READ";boolean authenticated=false;byte[] file=null;File temp=null,encrypted=null;List<BackupReader.Chat> chats=null;List<List<BackupReader.Message>> messages=null;String digest="",source="";byte[] nextSession=null;
+            String result="Backup processing failed.";String stage="READ";boolean authenticated=false;byte[] file=null;File temp=null,encrypted=null;List<BackupReader.Chat> chats=null;List<List<BackupReader.Message>> messages=null;String digest="",source="";File retained=null;
             synchronized(BackupCache.LOCK){
             try(InputStream in=getContentResolver().openInputStream(uri)){
                 if(in==null||Thread.currentThread().isInterrupted())throw new IOException("No file stream or cancelled");
@@ -385,7 +432,7 @@ public final class ProbeActivity extends Activity {
                     if(readMessages){messages=new ArrayList<>();for(BackupReader.Chat target:targets){if(scopedRefresh&&!approvedIds.contains(target.id))throw new IOException("Unapproved chat");messages.add(reader.messages(target,source,offset,PAGE_SIZE));}result="Review selected text messages. Nothing imported yet.";}
                     else{chats=reader.chats(source,scopedRefresh?approvedIds:null);result=chats.isEmpty()?"Backup unlocked, but no supported text conversations were found.":"Backup unlocked ✓ "+chats.size()+" conversations found. Choose chats to import.";}
                 }
-                if(!readMessages&&chats!=null&&!chats.isEmpty()&&!Thread.currentThread().isInterrupted())nextSession=root.clone();
+                if(!readMessages&&chats!=null&&!chats.isEmpty()&&foreground&&!cancelRequested&&!Thread.currentThread().isInterrupted())retained=temp;
                 if(remember&&!Thread.currentThread().isInterrupted()){
                     try{BackupKeyVault.save(this,root);result+=" Key saved with device credential protection.";}
                     catch(Exception e){result+=" Key was not saved. Retry device unlock if needed.";}
@@ -394,18 +441,22 @@ public final class ProbeActivity extends Activity {
             catch(SecurityException e){result="Backup access was denied or revoked. Select the file or folder again. No messages imported.";messages=null;chats=null;}
             catch(Exception e){result=Thread.currentThread().isInterrupted()?"Operation cancelled. Nothing imported.":diagnostic(stage,e);messages=null;chats=null;}
             catch(OutOfMemoryError e){result="Not enough memory for this backup. Try a smaller file. Nothing imported.";messages=null;chats=null;}
-            finally{Arrays.fill(root,(byte)0);if(file!=null)Arrays.fill(file,(byte)0);try{BackupCache.clean(privateDir);}catch(IOException e){result="Temporary backup cleanup failed. Close and reopen to retry cleanup.";chats=null;messages=null;}}
+            finally{Arrays.fill(root,(byte)0);if(file!=null)Arrays.fill(file,(byte)0);try{if(retained==null||!foreground||cancelRequested){retained=null;BackupCache.clean(privateDir);}}catch(IOException e){result="Temporary backup cleanup failed. Close and reopen to retry cleanup.";chats=null;messages=null;retained=null;}}
             }
             final java.util.Map<String,String> resolved=new java.util.HashMap<>();if(chats!=null&&hasContacts()&&!Thread.currentThread().isInterrupted())for(BackupReader.Chat chat:chats){if(Thread.currentThread().isInterrupted())break;String name=contactLabel(chat);if(name!=null)resolved.put(chat.id,name);}
-            final boolean keyAccepted=authenticated;final String message=result,hash=digest,scope=source;final List<BackupReader.Chat> found=chats;final List<List<BackupReader.Message>> rows=messages;final byte[] reusable=nextSession;
-            runOnUiThread(()->{if(isDestroyed()||isFinishing()){if(reusable!=null)Arrays.fill(reusable,(byte)0);return;}busy=false;worker=null;if(reusable!=null){try{if(!cancelRequested&&foreground&&found!=null&&consent.isChecked()){sessionKey.keep(reusable,android.os.SystemClock.elapsedRealtime());sessionHandler.removeCallbacks(expireSession);sessionHandler.postDelayed(expireSession,BackupSessionKey.TTL_MS);preview.setText("Preview selected chats (unlocked)");}}finally{Arrays.fill(reusable,(byte)0);}}if(found==null&&rows==null)clearSession();updateFolderButtons();updateKeyButtons();choose.setEnabled(true);folder.setEnabled(true);verify.setEnabled(chosen!=null&&(!scopedRefresh||!approvedIds.isEmpty()));preview.setEnabled(!selectedChats.isEmpty());if(cancelRequested||!foreground||!consent.isChecked()){clearSession();status.setText("Operation cancelled. Nothing imported.");return;}status.setText(message);
-                if(found!=null&&!found.isEmpty()){discovered=new ArrayList<>(found);aliases.putAll(resolved);snapshotDigest=hash;previewSource=scope;updateKeyButtons();pickChat();}
+            final boolean keyAccepted=authenticated;final String message=result,hash=digest,scope=source;final List<BackupReader.Chat> found=chats;final List<List<BackupReader.Message>> rows=messages;final File readySnapshot=retained;
+            runOnUiThread(()->{
+                if(isDestroyed()||isFinishing()){if(readySnapshot!=null)readySnapshot.delete();return;}
+                busy=false;worker=null;choose.setEnabled(true);folder.setEnabled(true);
+                if(cancelRequested||!foreground||!consent.isChecked()){if(readySnapshot!=null)readySnapshot.delete();resetPreview();updateFolderButtons();updateKeyButtons();status.setText("Operation cancelled. Nothing imported.");return;}
+                unlockedSnapshot=readySnapshot;updateFolderButtons();updateKeyButtons();status.setText(message);
+                if(found!=null&&!found.isEmpty()&&snapshotAvailable()){discovered=new ArrayList<>(found);aliases.putAll(resolved);snapshotDigest=hash;previewSource=scope;updateKeyButtons();pickChat();}
                 if(rows!=null)reviewBatch(targets,rows);
                 else if(found==null||found.isEmpty())showProblem(keyAccepted?"Backup unlocked, but import not completed":"Backup could not be unlocked",message+"\nNo conversations were imported.");
             });
         },"backup-probe");worker.start();
     }
     @Override protected void onResume(){super.onResume();foreground=true;if(authPending)return;if(authAccepted){authAccepted=false;startProbe(authRead,authUseSaved,authRemember);return;}if(pendingTree!=null){Uri tree=pendingTree;pendingTree=null;scanFolder(tree);}else if(initialScan){initialScan=false;Uri tree=BackupFolderGrant.saved(this);if(tree!=null&&(!scopedRefresh||!approvedIds.isEmpty()))scanFolder(tree);}}
-    @Override protected void onStop(){foreground=false;clearSession();if(!authPending&&!authAccepted&&key!=null)key.getText().clear();if(showKey!=null){showKey.setChecked(false);setKeyVisibility(false);}if(busy&&worker!=null){cancelRequested=true;worker.interrupt();}super.onStop();}
-    @Override protected void onDestroy(){clearSession();if(worker!=null)worker.interrupt();if(key!=null)key.getText().clear();super.onDestroy();}
+    @Override protected void onStop(){foreground=false;clearSession();if(!authPending&&!authAccepted&&key!=null)key.getText().clear();if(showKey!=null){showKey.setChecked(false);setKeyVisibility(false);}if(busy&&worker!=null){cancelRequested=true;worker.interrupt();}else if(snapshotAvailable()){resetPreview();updateFolderButtons();updateKeyButtons();}super.onStop();}
+    @Override protected void onDestroy(){clearSession();if(worker!=null){cancelRequested=true;worker.interrupt();}else discardSnapshot();if(key!=null)key.getText().clear();super.onDestroy();}
 }
