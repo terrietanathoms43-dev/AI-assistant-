@@ -17,3 +17,6 @@ Product scope correction: Overview, Chats, Assistant, Connections. No task manag
 
 ## Mandatory brand direction
 Read docs/DESIGN.md before any UI changes. Use the approved Bubbli mascot, subtle decorative wallpaper and soft playful surfaces, retaining Apex type, spacing, responsive rules and accessible controls. Use natural punctuation, not unnecessary dashes. Do not modify integration or data behavior for visual styling. Preserve technical identifiers.
+
+## User-approved regression guard
+Preserve the approved compact mobile header, bottom navigation and assistant composer, simplified Chats inbox, and all previously corrected behavior unless the user specifically requests a change. Review the "Approved layout corrections" section in docs/DESIGN.md and run its browser regressions on every UI release. Do not publish a disposable new APK merely for a web UI change. Preserve the installed package, signer and storage on compatible upgrades; never clear saved data as an update workaround.

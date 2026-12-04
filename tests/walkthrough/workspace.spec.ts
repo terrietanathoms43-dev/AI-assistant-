@@ -432,3 +432,26 @@ test("approved backup text powers local search, topics and assistant; deletion r
  await expect(page.getByText("No matching messages yet.",{exact:true})).toBeVisible();
  expect(requests).toEqual([]);
 });
+
+
+test("native companion preserves compact approved chrome and does not double-pad safe areas",async({page},info)=>{
+ test.skip(!info.project.name.startsWith("phone"));
+ await page.addInitScript(()=>Object.defineProperty(navigator,"userAgent",{configurable:true,get:()=> "BubbliCompanion/0.1.23"}));
+ await page.goto("/conversations");
+ const canvas=page.locator(".bubbli-canvas");
+ await expect(canvas).toHaveAttribute("data-native-companion","true");
+ const nav=page.locator(".bubbli-mobile-nav");
+ await expect(nav).toBeVisible();
+ expect((await nav.boundingBox())!.height).toBeLessThanOrEqual(46);
+ expect((await page.locator(".bubbli-mobile-header").boundingBox())!.height).toBeLessThanOrEqual(50);
+ expect(await nav.evaluate(n=>getComputedStyle(n).paddingBottom)).toBe("0px");
+ await nav.getByRole("link",{name:"Assistant",exact:true}).click();
+ await expect(nav).toBeHidden();
+ await expect(page.getByRole("textbox",{name:"Message assistant"})).toBeVisible();
+ const header=page.locator(".bubbli-assistant-header"),composer=page.locator(".bubbli-assistant-composer");
+ expect((await header.boundingBox())!.height).toBeLessThanOrEqual(50);
+ expect((await composer.boundingBox())!.height).toBeLessThanOrEqual(54);
+ expect(await composer.evaluate(n=>getComputedStyle(n).paddingBottom)).toBe("3px");
+ await page.screenshot({path:info.outputPath("native-compact-assistant.png"),fullPage:true});
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
+});

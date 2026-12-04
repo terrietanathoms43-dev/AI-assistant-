@@ -90,3 +90,10 @@ Do not mark a test complete merely because code has been committed.
 - [x] Searchable new-chat picker, excluding existing selected IDs when added from the workspace.
 - [x] Opt-in automatic foreground refresh after app opening with saved credential-protected key, scoped to up to 50 currently selected chats; acknowledge only after web storage accepts the batch.
 - [ ] Real-device verification. Android may require PIN; closed-app background detection is still metadata-only. Latest bounded text page only, not full history.
+
+## Retain information during updates
+- [x] Preserve app data on normal Android upgrades by retaining application ID, signer, WebView origin, local storage keys and Android Keystore aliases; no data clearing during UI releases.
+- [ ] Provision a permanent release signing certificate in repository secrets BUBBLI_SIGNING_KEYSTORE_BASE64, BUBBLI_SIGNING_STORE_PASSWORD, BUBBLI_SIGNING_KEY_ALIAS and BUBBLI_SIGNING_KEY_PASSWORD through the owner's private settings. Do not expose private keys or use a public/debug key.
+- [ ] Verify exact package and signer against the intended update channel; test in-place update with synthetic saved chats, assistant history, preferences, backup folder grant and key. Prior isolated trial builds cannot be upgraded with a newly generated signer. Keep them installed.
+- [ ] Consider explicit encrypted portable recovery for moving between incompatible installations; never sync WhatsApp key or chat data automatically to a server.
+- Web-only layout releases require no APK reinstall.

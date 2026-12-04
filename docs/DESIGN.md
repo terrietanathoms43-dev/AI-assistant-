@@ -84,3 +84,9 @@ Start with no conversations or topics; examples live on /tutorial and sample-onl
 
 ## Reopen saved workspace (Android 0.1.14)
 Normal launcher entry opens the saved first-party web workspace after the existing version gate, except while awaiting a WhatsApp share/review. Native back returns to the companion, where Open Bubbli workspace reopens the persistent web profile. Removing a companion copy is distinct from deleting saved web messages; saved data can be removed in web Settings. A stale tab cannot silently overwrite newer local data. New regression scenarios use explicit synthetic fixtures, verify an empty workspace and isolated tutorial, greeting context, refresh retention and direct-transfer idempotence across reload. The update/signing prerequisites remain unchanged; no cloud data or new paid services.
+
+## Approved layout corrections — preserve in subsequent changes
+- Mobile top header: 48 CSS px; main bottom navigation: 48 CSS px in normal browsers, 44 CSS px inside the Android companion, exclusive of necessary system bars.
+- Assistant: one compact header with context selector, no redundant composer context row or permanent footer. Empty composer should remain a single line, expanding only as needed. Native WebView owns system-bar insets; web chrome must not apply them a second time.
+- Chats: focused inbox; filters, backup help, management and summaries revealed on request. No regression to stacked management panels.
+- Changes to these user-approved defaults require explicit user direction. Automated checks cover compact native-UA and browser layout; review real-device rendering independently.

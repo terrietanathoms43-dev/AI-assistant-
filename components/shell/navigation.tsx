@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import {useSyncExternalStore} from "react";
 import {usePathname} from "next/navigation";
 import {House,MessagesSquare,Plug,Sparkles,Settings} from "lucide-react";
 import {BrandMark} from "./brand-mark";
@@ -20,9 +21,14 @@ function NavLink({item,mobile=false}:{item:typeof destinations[number];mobile?:b
  const Icon=item.icon;
  return <Link href={item.href} aria-current={current?"page":active?"location":undefined} className={(mobile?"flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-md px-1 py-1 text-[11px] leading-tight":"flex min-h-10 items-center gap-3 rounded-md px-3 text-sm font-medium")+" "+(active?"bg-sidebar-accent text-link":"text-muted-foreground hover:bg-accent hover:text-foreground")}><Icon className={mobile?"size-[18px]":"size-4"} aria-hidden/><span className="truncate">{item.label}</span></Link>;
 }
+// Native WebWorkspace already consumes Android system-bar insets.
+function subscribeNative(){return ()=>{};}
+function nativeClient(){return /BubbliCompanion\/\d+\.\d+\.\d+/.test(navigator.userAgent);}
+function nativeServer(){return false;}
 export function Navigation({children,workspaceLabel="Demo workspace",accountMode=false,profilesEnabled=false,profile=null}:{children:React.ReactNode;workspaceLabel?:string;accountMode?:boolean;profilesEnabled?:boolean;profile?:ProfileAppearance|null}){
  const immersive=usePathname()==="/assistant";
- return <div className={"bubbli-canvas min-h-dvh md:flex"+(immersive?" bubbli-immersive-chat":"")}>
+ const native=useSyncExternalStore(subscribeNative,nativeClient,nativeServer);
+ return <div data-native-companion={native?"true":undefined} className={"bubbli-canvas min-h-dvh md:flex"+(immersive?" bubbli-immersive-chat":"")}>
   <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r bg-sidebar px-3 py-5 md:flex">
    <Link href="/" className="mb-8 flex items-center gap-3 px-2 text-xl bubbli-brand"><BrandMark/>Bubbli</Link>
    <div className="mb-2 px-3 text-xs text-muted-foreground">Workspace</div>

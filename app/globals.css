@@ -230,3 +230,16 @@
  .bubbli-assistant-composer .bubbli-message-input{padding-block:8px;}
 }
 @media(max-width:360px){.bubbli-assistant-header .bubbli-header-mascot{display:none;}}
+
+/* Approved compact chrome: the native WebView already fits Android system bars.
+   Never add a second safe-area inset inside it. Standalone browsers keep theirs. */
+@media(max-width:767px){
+ .bubbli-canvas[data-native-companion="true"] .bubbli-mobile-nav{padding-bottom:0;}
+ .bubbli-canvas[data-native-companion="true"] .bubbli-workspace-main{padding-bottom:3.25rem;}
+ .bubbli-canvas[data-native-companion="true"] .bubbli-mobile-nav>div{min-height:44px;height:44px;}
+ .bubbli-canvas[data-native-companion="true"] .bubbli-mobile-nav a{min-height:44px;padding-block:2px;}
+ .bubbli-canvas[data-native-companion="true"].bubbli-immersive-chat .bubbli-workspace-main{padding:0;}
+ .bubbli-canvas[data-native-companion="true"].bubbli-immersive-chat .bubbli-assistant-header{padding:2px 4px;}
+ .bubbli-canvas[data-native-companion="true"].bubbli-immersive-chat .bubbli-assistant-composer{padding:3px 8px;}
+ .bubbli-canvas[data-native-companion="true"] .bubbli-message-input{padding-block:7px;}
+}
