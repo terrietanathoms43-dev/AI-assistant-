@@ -90,3 +90,6 @@ Normal launcher entry opens the saved first-party web workspace after the existi
 - Assistant: one compact header with context selector, no redundant composer context row or permanent footer. Empty composer should remain a single line, expanding only as needed. Native WebView owns system-bar insets; web chrome must not apply them a second time.
 - Chats: focused inbox; filters, backup help, management and summaries revealed on request. No regression to stacked management panels.
 - Changes to these user-approved defaults require explicit user direction. Automated checks cover compact native-UA and browser layout; review real-device rendering independently.
+
+## Approved profile correction
+Use a clean neutral profile page and preview in both themes. Use illustrated human portraits with varied hair, skin tones and clothing, plus optional initials. Each portrait has a coordinated background; no separate circle color picker or fixed purple preview panel. Keep the existing persisted avatar IDs and color column for backward compatibility; the old color no longer controls the portrait. Preserve account names, navigation dimensions, backups, and all other approved screens.
