@@ -1,4 +1,5 @@
 import type {Message,SelectedChat} from "./types";
+import {backupSender,resolveBackupSenders} from "./intelligence.ts";
 import {MAX_STORAGE_CHARS,readWorkspace,type SavedWorkspace} from "./workspace-storage.ts";
 
 // Prepared on the native side from explicitly approved conversations only.
@@ -15,7 +16,7 @@ const validTime=(v:unknown):v is number=>typeof v==="number"&&Number.isSafeInteg
 /** No write, no transfer, no implicit approval. A caller commits the entire returned state once. */
 export function planBackupImport(current:SavedWorkspace,batch:unknown,consent:boolean,refreshOnly=false):{state:SavedWorkspace;added:number;skipped:number}|null{
  if(!consent||!isRecord(batch)||batch.version!==1||!Array.isArray(batch.chats)||!batch.chats.length||batch.chats.length>50)return null;
- const selectedChats=[...current.selectedChats],messages=[...current.messages];
+ const selectedChats=[...current.selectedChats],messages=resolveBackupSenders(current.messages,current.selectedChats);
  const existingChats=new Map(selectedChats.map(c=>[c.id,c]));
  const existingMessages=new Map(messages.map(m=>[m.id,m]));
  let added=0,skipped=0,total=0,last=current.lastImportedId;
@@ -33,10 +34,10 @@ export function planBackupImport(current:SavedWorkspace,batch:unknown,consent:bo
   for(const row of c.rows){
    if(!isRecord(row)||typeof row.id!=="string"||!HASH.test(row.id)||!goodText(row.sender,80)||!goodText(row.body,2000)||!validTime(row.timestamp))return null;
    const messageId=PREFIX+row.id,time=new Date(row.timestamp).toISOString();
-   const before=existingMessages.get(messageId);
+   const before=existingMessages.get(messageId),sender=backupSender(chat,row.sender);
    // An ID collision with a different conversation is invalid; never merge by display label.
-   if(before){if(before.chatId!==id||before.body!==row.body||before.time!==time||before.sender!==row.sender)return null;skipped++;continue;}
-   const next:Message={id:messageId,chatId:id,conversation:chat.label,sender:row.sender,body:row.body,time,source:"excerpt",imported:true};
+   if(before){if(before.chatId!==id||before.body!==row.body||before.time!==time||before.sender!==sender)return null;skipped++;continue;}
+   const next:Message={id:messageId,chatId:id,conversation:chat.label,sender,body:row.body,time,source:"excerpt",imported:true};
    fresh.push(next);existingMessages.set(messageId,next);added++;
   }
   fresh.sort((a,b)=>a.time.localeCompare(b.time));messages.push(...fresh);last=id;

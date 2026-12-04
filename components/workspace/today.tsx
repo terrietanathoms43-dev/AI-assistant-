@@ -6,12 +6,12 @@ import {Panel} from "@/components/panel";
 import {EmptyState} from "@/components/empty-state";
 import {useWorkspace} from "./provider";
 import {recentConversations,conversationKey} from "@/lib/intelligence";
-import {deriveContext} from "@/lib/conversation-context";
 export function Today(){
- const {messages,topics,selectedChats}=useWorkspace();
+ const {messages,topics,selectedChats,conversationIndex}=useWorkspace();
  const recent=recentConversations(messages);
  const actual=messages.filter(m=>m.source==="excerpt");
- const recap=recent.map(m=>deriveContext(messages.filter(row=>conversationKey(row)===conversationKey(m))));
+ const recentKeys=new Set(recent.map(conversationKey));
+ const recap=conversationIndex.contexts.filter(c=>recentKeys.has(c.key));
  return <div className="grid gap-6">
  <section aria-label="Welcome to Bubbli" className="bubbli-overview-welcome min-w-0">
  <div className="bubbli-reference-hero relative isolate overflow-hidden rounded-[28px] px-5 pt-6 pb-10 sm:px-8 sm:pt-8 sm:pb-12">
@@ -33,6 +33,7 @@ export function Today(){
  </section>
  <div className="grid items-start gap-6 lg:grid-cols-2"><Panel title="Recent conversations" action={<Link className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-link" href="/conversations">View all<ArrowRight className="size-4" aria-hidden/></Link>}>{recent.length?<div className="grid gap-2 p-2">{recent.map((m,i)=><Link key={conversationKey(m)} href="/conversations" className="bubbli-recent-card flex min-h-[76px] items-center gap-3 rounded-2xl px-3 py-3 hover:bg-accent"><span className={"grid size-10 shrink-0 place-items-center rounded-full text-sm font-medium "+["bg-violet-soft text-violet-ink","bg-mint-soft text-mint-ink","bg-peach-soft text-peach-ink"][i%3]}>{m.conversation.slice(0,1).toUpperCase()}</span><div className="min-w-0 flex-1"><div className="flex flex-wrap items-baseline justify-between gap-x-2"><p className="text-sm font-semibold [overflow-wrap:anywhere]">{m.conversation}</p><span className="text-xs text-muted-foreground">{m.time}</span></div><p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{m.body}</p></div><ChevronRight className="size-4 shrink-0 text-violet-ink" aria-hidden/></Link>)}</div>:<EmptyState message="Import a permitted conversation to get started."/>}</Panel>
  <Panel title="Conversation highlights" action={<Link className="text-xs font-medium text-link" href="/assistant">View recap</Link>}>{recap.length?<div className="divide-y">{recap.map((g,i)=><div key={i} className="px-4 py-3"><p className="text-sm font-semibold">{g.label}</p><p className="mt-1 text-sm">{g.summary}</p><p className="mt-2 text-xs text-violet-ink">{g.tags.join(" · ")}</p></div>)}</div>:<EmptyState message="Conversation context appears automatically after your first import."/>}</Panel></div>
+ {conversationIndex.topics.length>0&&<Panel title="Automatically detected topics" action={<Link href="/topics" className="text-xs font-medium text-link">View context</Link>}><div className="flex flex-wrap gap-2 p-3">{conversationIndex.topics.slice(0,6).map(t=><Link key={t.name} href="/topics" className="rounded-full bg-violet-soft px-3 py-2 text-xs text-violet-ink">{t.name} · {t.count}</Link>)}</div></Panel>}
  <div className="flex flex-wrap items-center gap-x-5 gap-y-3 border-b pb-4"><Link href="/conversations" className="flex items-center gap-2 text-sm hover:text-link"><MessagesSquare className="size-4 text-mint-ink" aria-hidden/>{selectedChats.length} selected chats</Link><Link href="/topics" className="flex items-center gap-2 text-sm hover:text-link"><Hash className="size-4 text-violet-ink" aria-hidden/>{topics.filter(t=>t.following).length} followed topics</Link><Link href="/connections" className="flex items-center gap-2 text-sm hover:text-link"><Plug className="size-4 text-peach-ink" aria-hidden/>Connections</Link></div>
  <p className="text-xs text-muted-foreground">{actual.length} messages saved on this device. No live WhatsApp or external agent is connected. <Link href="/tutorial" className="text-link underline">Learn with a tutorial</Link></p>
  </div>;

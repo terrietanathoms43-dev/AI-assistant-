@@ -19,7 +19,7 @@ function subscribeDesktop(onChange:()=>void){
 function getDesktop(){return window.matchMedia(desktopQuery).matches;}
 function getServerDesktop(){return false;}
 export function Assistant({initialQuery="",initialScope=""}:{initialQuery?:string;initialScope?:string}){
- const {messages,selectedChats,assistantName,setAssistantName,threads,activeThread,setActiveThread,newThread,deleteThread,updateThread}=useWorkspace();
+ const {messages,conversationIndex,selectedChats,assistantName,setAssistantName,threads,activeThread,setActiveThread,newThread,deleteThread,updateThread}=useWorkspace();
  const thread=threads.find(t=>t.id===activeThread)??threads[0];
  const [query,setQuery]=useState(initialQuery);const [history,setHistory]=useState(false);
  const desktop=useSyncExternalStore(subscribeDesktop,getDesktop,getServerDesktop);
@@ -58,7 +58,7 @@ export function Assistant({initialQuery="",initialScope=""}:{initialQuery?:strin
 
  function submit(){
   const text=query.trim();if(!text||text.length>2000||!safeScope||thread.turns.length>=100)return;
-  const reply=replyToQuestion(messages,{...thread,scope:safeScope},text);
+  const reply=replyToQuestion(messages,{...thread,scope:safeScope},text,conversationIndex);
   const next:AssistantThread={...thread,scope:reply.scope,title:thread.turns.length?thread.title:text.slice(0,48),turns:[...thread.turns,{id:crypto.randomUUID(),role:"user",text},{id:crypto.randomUUID(),role:"assistant",text:reply.text,sourceIds:reply.sourceIds,draft:reply.draft}]};
   updateThread(next);setQuery("");setFeedback("");
  }

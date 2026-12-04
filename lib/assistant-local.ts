@@ -1,6 +1,6 @@
 import type {Message,AssistantThread} from "./types";
 import {conversationKey,findContext} from "./intelligence.ts";
-import {deriveContext} from "./conversation-context.ts";
+import {deriveContext,buildConversationIndex,type ConversationIndex} from "./conversation-context.ts";
 export type LocalReply={text:string;sourceIds:string[];draft?:string;scope:string};
 const recentIntent=/\b(?:last|latest|most recent|recently)\b/;
 const conversationalIntent=/\b(?:discuss(?:ed|ion)?|talk(?:ed)?|conversation|chat|message|said|tell|thing|topic|happen(?:ed)?)\b/;
@@ -15,9 +15,9 @@ function latestReply(rows:readonly Message[],scope:string,exactMessage:boolean):
  if(!latest)return {text:"I don’t have any imported messages to answer that yet.",sourceIds:[],scope};
  const chosen=exactMessage?latest:ordered.slice(-12).reverse().find(m=>!filler.test(m.body.trim())&&/[\p{L}\p{N}]/u.test(m.body))??latest;
  const intro=exactMessage?"The latest imported message in "+chosen.conversation+" is:":"The most recent substantive message I have in "+chosen.conversation+" is:";
- return {text:intro+"\n\n“"+brief(chosen.body)+"”"+(chosen.id!==latest.id?"\n\nThere are newer short replies in the imported chat.":"")+"\n\nThis is based on imported messages, not a live WhatsApp feed.",sourceIds:[chosen.id,...(chosen.id!==latest.id?[latest.id]:[])],scope};
+ return {text:intro+"\n\n"+chosen.sender+": “"+brief(chosen.body)+"”"+(chosen.id!==latest.id?"\n\nThere are newer short replies in the imported chat.":"")+"\n\nThis is based on imported messages, not a live WhatsApp feed.",sourceIds:[chosen.id,...(chosen.id!==latest.id?[latest.id]:[])],scope};
 }
-export function replyToQuestion(messages:readonly Message[],thread:AssistantThread,question:string):LocalReply{
+export function replyToQuestion(messages:readonly Message[],thread:AssistantThread,question:string,index?:ConversationIndex):LocalReply{
  const q=question.trim().toLowerCase();
  const labels=[...new Map(messages.map(m=>[conversationKey(m),m.conversation]))];
  const matched=labels.filter(([,label])=>q.includes(label.toLowerCase()));
@@ -26,7 +26,8 @@ export function replyToQuestion(messages:readonly Message[],thread:AssistantThre
  const empty=(text:string):LocalReply=>({text,sourceIds:[],scope});
  if(matched.length>1)return empty("More than one conversation matches that name. Please use the conversation picker to choose one.");
  if(/\bsend\b/.test(q)&&!/\b(draft|compose|write|create|prepare)\b/.test(q))return empty("I cannot send directly to a personal WhatsApp conversation. Use the share action on your reviewed draft, select WhatsApp and confirm the recipient and message there.");
- const scoped=messages.filter(m=>scope==="all"||conversationKey(m)===scope);
+ const contextIndex=index??buildConversationIndex(messages);
+ const scoped=scope==="all"?messages:contextIndex.byKey.get(scope)??[];
  if(!messages.length)return empty("Your workspace is empty. Import a conversation first and I can help you explore its context.");
  if(scope!=="all"&&!scoped.length)return empty("There is no available evidence in this conversation. Import it or choose a different conversation.");
  const preceding=[...thread.turns].reverse().find(t=>t.role==="assistant"&&t.sourceIds?.length);
@@ -49,7 +50,8 @@ export function replyToQuestion(messages:readonly Message[],thread:AssistantThre
   const evidence=chronological(scope!=="all"?scoped:found.length?found:scoped);
   const keys=[...new Set(evidence.map(conversationKey))].slice(-5);
   const latest=keys.map(key=>evidence.filter(m=>conversationKey(m)===key).at(-1)!).filter(Boolean);
-  return {text:"Here are the latest messages in your imported conversations:\n\n"+latest.map(m=>(keys.length>1?m.conversation+": ":"")+"“"+brief(m.body,250)+"”").join("\n\n")+"\n\nI can extract messages locally, but I don’t yet have a live AI model for a full semantic recap.",sourceIds:latest.map(m=>m.id),scope};
+  const signals=buildConversationIndex(evidence).topics.slice(0,4).map(t=>t.name);
+  return {text:"Here are the latest messages in your imported conversations:\n\n"+latest.map(m=>(keys.length>1?m.conversation+": ":"")+"“"+brief(m.body,250)+"”").join("\n\n")+(signals.length?"\n\nDetected topics: "+signals.join(", ")+".":"")+"\n\nBased on your saved messages.",sourceIds:latest.map(m=>m.id),scope};
  }
  const results=matched.length===1&&/\b(show|see)\b/.test(q)&&/\b(chat|conversation)\b/.test(q)?chronological(scoped).slice(-5):found.length?found:previous.length&&/\b(that|this|it|them|those)\b/.test(q)?previous:[];
  if(!results.length&&scope!=="all"&&scoped.length)return empty("I couldn’t find a direct answer in this imported conversation. Try a specific topic or ask for the latest message.");

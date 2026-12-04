@@ -23,8 +23,22 @@ export function validTopic(name:string,query:string):boolean{return name.trim().
 
 export function conversationKey(message:Message):string{return message.chatId?"selected:"+message.chatId:"local:"+message.conversation;}
 export function validChatLabel(label:string):boolean{return label.trim().length>0&&label.trim().length<=80;}
+/** Native individual backup rows use "You" for outgoing messages.
+ * A single remote participant can use the saved contact label. Never apply this to groups. */
+export function backupSender(chat:SelectedChat|undefined,sender:string):string{
+ return chat?.kind==="individual"&&chat.id.startsWith("backup:")&&sender!=="You"?chat.label:sender;
+}
+export function resolveBackupSenders(messages:readonly Message[],chats:readonly SelectedChat[]):Message[]{
+ const byId=new Map(chats.map(c=>[c.id,c]));
+ return messages.map(m=>{
+  if(!m.imported||!m.id.startsWith("backup:")||!m.chatId)return m;
+  const chat=byId.get(m.chatId);if(!chat)return m;
+  const sender=backupSender(chat,m.sender);
+  return m.sender===sender&&m.conversation===chat.label?m:{...m,sender,conversation:chat.label};
+ });
+}
 export function renameSelectedChat(messages:readonly Message[],chat:SelectedChat,label:string):Message[]{
- return messages.map(m=>m.chatId===chat.id?{...m,conversation:label,sender:!m.imported&&chat.kind==="individual"&&m.sender===chat.label?label:m.sender}:m);
+ return messages.map(m=>m.chatId===chat.id?{...m,conversation:label,sender:m.imported&&m.id.startsWith("backup:")?backupSender({...chat,label},m.sender):!m.imported&&chat.kind==="individual"&&m.sender===chat.label?label:m.sender}:m);
 }
 export function removeSelectedEvidence(messages:readonly Message[],chatId:string):Message[]{return messages.filter(m=>m.chatId!==chatId);}
 

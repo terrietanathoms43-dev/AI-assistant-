@@ -1,6 +1,5 @@
 "use client";
 import {useState} from "react";
-import {deriveContext} from "@/lib/conversation-context";
 import Link from "next/link";
 import {Search,Plus,ChevronDown} from "lucide-react";
 import {Panel} from "@/components/panel";
@@ -14,7 +13,7 @@ import type {SelectedChat,ChatCategory} from "@/lib/types";
 import {ChatInbox,categories} from "./chat-inbox";
 const inputClass="w-full min-w-0 min-h-11 rounded-md border bg-background px-3 py-2 text-sm sm:min-h-9";
 export function Conversations(){
- const {messages,selectedChats,lastImportedId,addChat,renameChat,setChatCategory,removeChat,addExcerpt,clearExcerpts}=useWorkspace();
+ const {messages,conversationIndex,selectedChats,lastImportedId,addChat,renameChat,setChatCategory,removeChat,addExcerpt,clearExcerpts}=useWorkspace();
  const [query,setQuery]=useState("");
  const [source,setSource]=useState(lastImportedId?"selected:"+lastImportedId:"all");
  const [previousImportId,setPreviousImportId]=useState(lastImportedId);
@@ -36,12 +35,12 @@ export function Conversations(){
  const safeChatId=selectedChats.some(c=>c.id===chatId)?chatId:"";
  const scoped=messages.filter(m=>safeSource==="all"||conversationKey(m)===safeSource);
  const found=searchMessages(scoped,query);
- const contexts=[...new Set(scoped.map(conversationKey))].map(key=>deriveContext(scoped.filter(m=>conversationKey(m)===key)));
+ const contexts=conversationIndex.contexts.filter(c=>safeSource==="all"||c.key===safeSource);
  return <div className="grid gap-4">
  <WhatsAppImport>
  <ChatInbox messages={messages} selectedChats={selectedChats} source={safeSource} onSelect={key=>{setSource(key);setQuery("");requestAnimationFrame(()=>document.getElementById("conversation-evidence")?.scrollIntoView({block:"start"}));}}/>
  </WhatsAppImport>
- {contexts.length>0&&<Panel title="Conversation context"><div className="divide-y">{contexts.map((context,i)=><article key={i} className="grid gap-2 p-4"><h3 className="font-semibold">{context.label}</h3><p className="text-sm leading-relaxed">{context.summary}</p><div className="flex flex-wrap gap-2">{context.tags.map(tag=><span key={tag} className="rounded-full bg-violet-soft px-2 py-1 text-xs text-violet-ink">{tag}</span>)}</div><p className="text-xs text-muted-foreground">Based on {context.count} saved {context.count===1?"message":"messages"} · Local context extraction</p><Link href={"/assistant?chat="+encodeURIComponent(context.key)} className="text-sm font-medium text-link">Ask Bubbli about this chat</Link></article>)}</div></Panel>}
+ {contexts.length>0&&<Panel title="Conversation context"><div className="divide-y">{contexts.map((context,i)=><article key={i} className="grid gap-2 p-4"><h3 className="font-semibold">{context.label}</h3><p className="text-sm leading-relaxed">{context.summary}</p><div className="flex flex-wrap gap-2">{context.tags.map(tag=><span key={tag} className="rounded-full bg-violet-soft px-2 py-1 text-xs text-violet-ink">{tag}</span>)}</div><p className="text-xs text-muted-foreground">Automatically updated from {context.count} imported or shared {context.count===1?"message":"messages"}</p><Link href={"/assistant?chat="+encodeURIComponent(context.key)} className="text-sm font-medium text-link">Ask Bubbli about this chat</Link></article>)}</div></Panel>}
  {!messages.length&&<p className="text-sm text-muted-foreground">No conversations yet. Import your first chat, or <Link href="/tutorial" className="text-link underline">try the separate tutorial</Link>.</p>}
  <Panel title="Selected chats"><div className="grid gap-3 p-4"><p className="text-sm text-muted-foreground">Choose only chats you have permission to share. Enter the name as saved on your phone, using a fictional alias for this test. WhatsApp is not connected; this does not grant access to your phone.</p><Button variant="primary" className="justify-self-start" aria-expanded={chatForm} onClick={()=>{setChatForm(v=>!v);setLabel("");setChatConsent(false);setFeedback("");}}>{chatForm?"Cancel":"Add chat"}</Button>
  {chatForm&&<form className="grid max-w-lg gap-3 border-t pt-4" onSubmit={e=>{e.preventDefault();const id=addChat(label,kind,chatConsent);if(id){setChatId(id);setSource("selected:"+id);setQuery("");setChatForm(false);setLabel("");setChatConsent(false);setFeedback("Chat saved on this device. Add an excerpt when ready.");}else setFeedback("Enter a chat name and confirm permission.");}}><label className="grid gap-2 text-sm font-medium">Saved contact or group name<input className={inputClass} maxLength={80} required value={label} onChange={e=>setLabel(e.target.value)} placeholder="e.g. Study group"/></label><label className="grid gap-2 text-sm font-medium">Chat type<select className={inputClass} value={kind} onChange={e=>setKind(e.target.value==="group"?"group":"individual")}><option value="individual">Individual</option><option value="group">Group</option></select></label><label className="flex items-start gap-3 text-sm"><input type="checkbox" checked={chatConsent} onChange={e=>setChatConsent(e.target.checked)} className="mt-1 size-4 shrink-0 accent-primary"/>This is a fictional or permission-based, redacted test chat.</label><Button type="submit" variant="primary" disabled={!chatConsent||!label.trim()} className="justify-self-start">Save chat</Button></form>}

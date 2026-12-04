@@ -1,4 +1,5 @@
 import type {Message,SelectedChat,Topic,AssistantThread} from "./types";
+import {resolveBackupSenders} from "./intelligence.ts";
 export type SavedWorkspace={version:1;messages:Message[];selectedChats:SelectedChat[];topics:Topic[];assistantName:string;threads:AssistantThread[];activeThread:string;lastImportedId:string};
 export const MAX_STORAGE_CHARS=2_000_000;
 export function emptyWorkspace():SavedWorkspace{return {version:1,messages:[],selectedChats:[],topics:[],assistantName:"Bubbli",threads:[{id:"initial",title:"New chat",turns:[],scope:"all"}],activeThread:"initial",lastImportedId:""};}
@@ -17,6 +18,6 @@ export function readWorkspace(raw:string|null):SavedWorkspace{
  const topics=s.topics.filter(t=>record(t)&&str(t.id,80)&&str(t.name,60)&&str(t.query,120)&&typeof t.following==="boolean");
  const threads=s.threads.filter(t=>record(t)&&str(t.id,80)&&str(t.title,100)&&str(t.scope,100)&&Array.isArray(t.turns)&&t.turns.length<=100&&t.turns.every(v=>record(v)&&str(v.id,80)&&(v.role==="user"||v.role==="assistant")&&str(v.text,30000)&&(v.draft===undefined||str(v.draft,2000))&&(v.sourceIds===undefined||(Array.isArray(v.sourceIds)&&v.sourceIds.every(id=>str(id,80))))));
  if(topics.length!==s.topics.length||threads.length!==s.threads.length||!threads.some(t=>t.id===s.activeThread))throw Error("Invalid local preferences");
- return {version:1,messages:messages as Message[],selectedChats:chats as SelectedChat[],topics:topics as Topic[],threads:threads as AssistantThread[],assistantName:s.assistantName,activeThread:s.activeThread,lastImportedId:ids.has(s.lastImportedId)?s.lastImportedId:""};
+ return {version:1,messages:resolveBackupSenders(messages as Message[],chats as SelectedChat[]),selectedChats:chats as SelectedChat[],topics:topics as Topic[],threads:threads as AssistantThread[],assistantName:s.assistantName,activeThread:s.activeThread,lastImportedId:ids.has(s.lastImportedId)?s.lastImportedId:""};
 }
 export function writeWorkspace(storage:Pick<Storage,"setItem">,key:string,state:SavedWorkspace){const raw=JSON.stringify(state);if(raw.length>MAX_STORAGE_CHARS)throw Error("Workspace full");readWorkspace(raw);storage.setItem(key,raw);}

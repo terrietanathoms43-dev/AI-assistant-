@@ -17,3 +17,11 @@ test("last discussion prioritizes recent substantive imported text",()=>{
  assert.deepEqual(replyToQuestion([older,ack,recent],t,"What was the latest message?").sourceIds,["ack"]);
 });
 test("ambiguous latest question does not mix unrelated chats",()=>{assert.match(replyToQuestion([m,other],t,"What was my last conversation?").text,/Which conversation/);});
+
+
+test("assistant uses the precomputed imported context without asking for manual topic entry",()=>{
+ const rows=[{...m,id:"p",body:"The project deadline is Friday.",time:"2026-12-02T10:00:00Z"}];
+ const r=replyToQuestion(rows,t,"Give me a recap");
+ assert.match(r.text,/Projects and work/);
+ assert.deepEqual(r.sourceIds,["p"]);
+});

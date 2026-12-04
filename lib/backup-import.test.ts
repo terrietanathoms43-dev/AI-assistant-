@@ -50,3 +50,15 @@ test("older history pages do not replace the latest message or reorder legacy ro
  assert.deepEqual(next.state.messages.map(m=>m.body),["Older page","Hello","Hello"]);
  assert.equal(next.state.messages.at(-1)?.id,"backup:"+hash("d"));
 });
+
+
+test("individual backup names resolve, group attribution stays separate, repeated imports remain idempotent",()=>{
+ const individual={...batch.chats[1],label:"Saved contact",rows:[{...batch.chats[1].rows[0],sender:"Unknown sender"},{...batch.chats[1].rows[0],id:hash("f"),sender:"You"}]};
+ const group={...batch.chats[0],rows:[{...batch.chats[0].rows[0],sender:"Unknown sender"}]};
+ const incoming={version:1 as const,chats:[group,individual]};
+ const first=planBackupImport(emptyWorkspace(),incoming,true)!;
+ assert.equal(first.state.messages.find(m=>m.id==="backup:"+hash("d"))?.sender,"Saved contact");
+ assert.equal(first.state.messages.find(m=>m.id==="backup:"+hash("f"))?.sender,"You");
+ assert.equal(first.state.messages.find(m=>m.id==="backup:"+hash("b"))?.sender,"Unknown sender");
+ assert.equal(planBackupImport(first.state,incoming,true)?.skipped,3);
+});
