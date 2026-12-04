@@ -6,20 +6,13 @@ import org.json.*;
 
 /** One reviewed batch. The same rows are used for preview and transfer, with no hidden rows. */
 final class ReviewedBackupBatch {
-    static final int MAX_BYTES=200000,MAX_REVIEW_CHARS=80000;
+    static final int MAX_BYTES=500000,MAX_REVIEW_CHARS=350000;
     final String payload,preview;
     final int chats,messages;
     private ReviewedBackupBatch(String payload,String preview,int chats,int messages){this.payload=payload;this.preview=preview;this.chats=chats;this.messages=messages;}
-    // Preserve every selected chat when possible; reduce each recent page uniformly
-    // to fit the existing atomic web transfer budget. Preview always shows actual rows.
+    // Never silently shorten a page; reject oversize selections and let the user retry.
     static ReviewedBackupBatch fit(List<BackupReader.Chat> targets,List<List<BackupReader.Message>> batches,Map<String,String> aliases,boolean refreshOnly)throws Exception{
-        for(int limit=20;limit>=1;limit--){
-            List<List<BackupReader.Message>> bounded=new ArrayList<>();
-            for(List<BackupReader.Message> rows:batches)bounded.add(rows.subList(0,Math.min(limit,rows.size())));
-            try{return create(targets,bounded,aliases,refreshOnly);}
-            catch(IOException e){String message=e.getMessage();if(limit==1||message==null||(!message.contains("too large")&&!message.contains("transfer size")))throw e;}
-        }
-        throw new IOException("Select fewer chats to fit the import size.");
+        return create(targets,batches,aliases,refreshOnly);
     }
     static ReviewedBackupBatch create(List<BackupReader.Chat> targets,List<List<BackupReader.Message>> batches,Map<String,String> aliases,boolean refreshOnly)throws Exception{
         if(targets.size()!=batches.size()||targets.isEmpty()||targets.size()>50)throw new IOException("Choose one to fifty chats.");

@@ -57,7 +57,7 @@ final class WebWorkspace {
   s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
   s.setJavaScriptCanOpenWindowsAutomatically(false);s.setSupportMultipleWindows(false);
   s.setSafeBrowsingEnabled(true);
-  s.setUserAgentString(s.getUserAgentString()+" BubbliCompanion/0.1.28");
+  s.setUserAgentString(s.getUserAgentString()+" BubbliCompanion/0.1.29");
   CookieManager.getInstance().setAcceptThirdPartyCookies(web,false);
   web.setWebChromeClient(new WebChromeClient(){
    @Override public void onPermissionRequest(PermissionRequest request){request.deny();}
@@ -151,14 +151,14 @@ final class WebWorkspace {
  void openSaved(){
   cancelTransfer();feedback=null;
   if(web==null){if(screen!=null)host.removeView(screen);initialize();}
-  showing=true;openingSaved=!loaded;deadline=android.os.SystemClock.elapsedRealtime()+45000;
+  showing=true;openingSaved=!loaded;deadline=android.os.SystemClock.elapsedRealtime()+90000;
   nativeView.setVisibility(View.GONE);screen.setVisibility(View.VISIBLE);screen.requestApplyInsets();
   progress.setVisibility(loaded?View.GONE:View.VISIBLE);status.setText("Opening your saved Bubbli workspace…");
   if(!loaded){if(web.getProgress()==100)web.loadUrl(START);schedule(400);}else checkAuto();
  }
  void open(String raw,TextView feedback){open(raw,feedback,null);}
  void open(String raw,TextView feedback,Runnable onImported){
-  if(raw==null||raw.length()>1_300_000){feedback.setText("Local import successful, but the reviewed copy exceeds the web transfer limit.");return;}
+  if(raw==null||raw.length()>500000){feedback.setText("Local import successful, but the reviewed copy exceeds the web transfer limit.");return;}
   this.feedback=feedback;this.onImported=onImported;
   if(web==null){if(screen!=null)host.removeView(screen);initialize();}
   generation++;openingSaved=false;payload=raw;showing=true;delivering=false;deadline=android.os.SystemClock.elapsedRealtime()+45000;

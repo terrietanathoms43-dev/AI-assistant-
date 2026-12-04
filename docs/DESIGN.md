@@ -120,3 +120,5 @@ Explicit per-account, per-notification-shortcut link to exact imported individua
 
 ## Larger workspace storage
 Account-scoped IndexedDB workspace snapshots support up to 50 million serialized characters, subject to actual device quota. Legacy localStorage migrates without deletion. Transactional revision checks prevent stale overwrite; import success only after durable commit. Gzip before AES-GCM encryption increases effective backup capacity; old v1 envelopes remain decryptable. Existing 4 MB encrypted transport cap remains, so incompressible archives may need future chunked backup support.
+
+Native import pages now contain up to 100 messages per chat instead of 20; reviewed batches use bounded private cache files instead of Binder extras, deleted on handoff. No silent page truncation. Signed-in first imports require separate account confirmation; refresh only existing approved IDs. The 500 KB transfer cap and backup reader memory limits remain. APK 0.1.29 requires physical testing.

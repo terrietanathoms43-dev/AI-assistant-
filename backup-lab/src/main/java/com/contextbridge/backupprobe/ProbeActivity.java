@@ -36,8 +36,8 @@ public final class ProbeActivity extends Activity {
     private Button matchNames;
     private EditText historyPage;
     private final java.util.Map<String,String> aliases=new java.util.HashMap<>();
-    private static final int PAGE_SIZE=20;
-    private static final int MAX_PAGE=50000;
+    private static final int PAGE_SIZE=100;
+    private static final int MAX_PAGE=10000;
     private boolean authPending,authRead,authUseSaved,authRemember,authAccepted;
 
     private Thread worker;
@@ -332,7 +332,7 @@ public final class ProbeActivity extends Activity {
         try{
             ReviewedBackupBatch batch=ReviewedBackupBatch.fit(targets,batches,aliases,scopedRefresh||refreshOnly.isChecked());
             if(automatic&&scopedRefresh&&AutoRefresh.enabled(this)&&consent.isChecked()){completeImport(batch);return;}
-            AlertDialog.Builder dialog=new AlertDialog.Builder(this).setTitle("Import "+batch.chats+" chats?").setMessage(batch.messages+" text messages are ready. Your key is already accepted. This imports the selected recent message page, not the entire backup.\n\n"+batch.preview).setNegativeButton("Discard",null);
+            AlertDialog.Builder dialog=new AlertDialog.Builder(this).setTitle("Import "+batch.chats+" chats?").setMessage(batch.messages+" text messages are ready. Your key is already accepted. This imports the selected page of up to 100 messages per chat. Older pages can be imported separately.\n\n"+batch.preview).setNegativeButton("Discard",null);
             if(integrated)dialog.setPositiveButton("Approve and import",(d,w)->{if(!consent.isChecked()){status.setText("Confirm permission first.");return;}if(autoRefresh.isChecked()){if(!AutoRefresh.enabled(this)&&!AutoRefresh.setEnabled(this,true)){showProblem("Save your key first","Automatic refresh requires a remembered backup folder and a saved encryption key.");return;}}else AutoRefresh.disable(this);completeImport(batch);});
             else dialog.setPositiveButton("Close",null);
             dialog.show();
@@ -340,7 +340,13 @@ public final class ProbeActivity extends Activity {
         catch(Exception e){status.setText("Unable to prepare reviewed selection. Nothing imported.");}
     }
     private void completeImport(ReviewedBackupBatch batch){
-        discardSnapshot();clearSession();Intent result=new Intent();result.putExtra("bubbli_backup_batch",batch.payload);
+        Intent result=new Intent();
+        try{
+            java.io.File out=java.io.File.createTempFile("reviewed-import-",".json",getCacheDir());
+            try(java.io.FileOutputStream stream=new java.io.FileOutputStream(out)){stream.write(batch.payload.getBytes(java.nio.charset.StandardCharsets.UTF_8));}
+            result.putExtra("bubbli_backup_file",out.getName());
+        }catch(java.io.IOException e){showProblem("Import not saved","Unable to prepare the reviewed import. Retry without clearing your backup.");return;}
+        discardSnapshot();clearSession();
         if(automatic&&scopedRefresh&&!autoFingerprint.isEmpty())result.putExtra("auto_refresh_fingerprint",autoFingerprint);
         setResult(RESULT_OK,result);finish();
     }

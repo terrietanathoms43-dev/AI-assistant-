@@ -12,13 +12,14 @@ export function DirectAndroidImport(){
   if(!navigator.userAgent.includes("BubbliCompanion/"))return;
   const pending=pendingRef.current;
   const receive:Receiver=raw=>{
-   if(typeof raw!=="string"||raw.length>200000)return "rejected";
+   if(typeof raw!=="string"||raw.length>500000)return "rejected";
    try{
     const envelope:unknown=JSON.parse(raw);
     if(!envelope||typeof envelope!=="object"||!("type" in envelope)||envelope.type!=="bubbli-reviewed-backup"||!("consent" in envelope)||envelope.consent!==true||!("batch" in envelope))return "rejected";
     if("refreshOnly" in envelope&&typeof envelope.refreshOnly!=="boolean")return "rejected";
     if(pathname!=="/conversations"){router.push("/conversations");return "pending";}
     const prior=pending.get(raw);if(prior){if(prior!=="pending")pending.delete(raw);return prior;}
+    if(accountScope&&!("refreshOnly" in envelope&&envelope.refreshOnly===true)&&!window.confirm("Import the reviewed WhatsApp messages into the currently signed-in Bubbli account?"))return "rejected";
     pending.set(raw,"pending");void importBackup(envelope.batch,true,"refreshOnly" in envelope&&envelope.refreshOnly===true).then(result=>pending.set(raw,result?"imported":"rejected")).catch(()=>pending.set(raw,"rejected"));return "pending";
    }catch{return "rejected";}
   };

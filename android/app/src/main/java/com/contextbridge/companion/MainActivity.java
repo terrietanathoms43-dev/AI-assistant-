@@ -92,7 +92,14 @@ public final class MainActivity extends Activity {
         if(request==WebWorkspace.PICK_PROFILE_PHOTO){if(result==RESULT_OK&&data!=null&&webWorkspace!=null)webWorkspace.receiveProfilePhoto(data.getData());return;}
         if(request!=PICK_BACKUP||result!=RESULT_OK||data==null||backupStatus==null)return;
         String batch=data.getStringExtra("bubbli_backup_batch");
-        if(batch==null||batch.length()>200000){backupStatus.setText("No valid reviewed backup batch received.");return;}
+        String filename=data.getStringExtra("bubbli_backup_file");
+        if(filename!=null&&filename.matches("reviewed-import-[A-Za-z0-9_-]+\\.json")){
+            java.io.File file=new java.io.File(getCacheDir(),filename);
+            try{if(!file.getCanonicalFile().getParentFile().equals(getCacheDir().getCanonicalFile())||file.length()>500000||file.length()==0)throw new java.io.IOException();
+                byte[] bytes=java.nio.file.Files.readAllBytes(file.toPath());if(bytes.length>500000)throw new java.io.IOException();batch=new String(bytes,java.nio.charset.StandardCharsets.UTF_8);
+            }catch(Exception e){batch=null;}finally{file.delete();}
+        }
+        if(batch==null||batch.length()>500000){backupStatus.setText("No valid reviewed backup batch received.");return;}
         reviewedBackupBatch=batch;autoRefreshFingerprint=data.getStringExtra("auto_refresh_fingerprint");autoTransfer=true;backupStatus.setText("Review approved. Saving conversations in Bubbli…");refreshTransferControls();
     }
     private WebWorkspace workspace(){
@@ -122,7 +129,7 @@ public final class MainActivity extends Activity {
         LinearLayout copy=new LinearLayout(this);copy.setOrientation(LinearLayout.VERTICAL);hero.addView(copy,new LinearLayout.LayoutParams(0,-2,1));
         heading(copy,"Stay in the loop",21);
         text(copy,"Bring your approved WhatsApp backup into Bubbli and find your context.",14,INK);
-        TextView badge=text(copy,"Backup preview 0.1.28",12,PURPLE);badge.setBackground(rounded(CARD,18,0));badge.setPadding(dp(10),dp(5),dp(10),dp(5));
+        TextView badge=text(copy,"Backup preview 0.1.29",12,PURPLE);badge.setBackground(rounded(CARD,18,0));badge.setPadding(dp(10),dp(5),dp(10),dp(5));
         android.widget.ImageView art=new android.widget.ImageView(this);art.setImageResource(R.drawable.hero_girl);art.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);art.setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         hero.addView(art,new LinearLayout.LayoutParams(dp(116),dp(134)));
     }

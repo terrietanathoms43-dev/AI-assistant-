@@ -89,8 +89,8 @@ export function Assistant({initialQuery="",initialScope=""}:{initialQuery?:strin
    if(response.status===401){setAI({...ai,authorized:false});setAIDialog(true);throw Error("Team access expired. Enable AI again and retry.");}
    const reply=readAIReply(data.reply,prepared.evidence.map(m=>m.id));
    if(!response.ok||!reply)throw Error(typeof data.error==="string"?data.error:"AI unavailable.");
-   updateThread({...next,turns:[...next.turns,{id:crypto.randomUUID(),role:"assistant",text:reply.text,sourceIds:reply.sourceIds,draft:reply.draft}]});
-  }catch(e){setFeedback(e instanceof Error?e.message:"AI request failed. Retry.");setQuery(text);updateThread(currentThread);}
+   await updateThread({...next,turns:[...next.turns,{id:crypto.randomUUID(),role:"assistant",text:reply.text,sourceIds:reply.sourceIds,draft:reply.draft}]});
+  }catch(e){setFeedback(e instanceof Error?e.message:"AI request failed. Retry.");setQuery(text);await updateThread(currentThread);}
   finally{pending.current=false;setThinking(false);}
  }
  function switchThread(id:string){if(pending.current)return;setActiveThread(id);setQuery("");setFeedback("");setDeleting(null);if(!desktop)closeHistory();}
