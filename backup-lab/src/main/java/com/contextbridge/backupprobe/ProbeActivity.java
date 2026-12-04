@@ -26,7 +26,9 @@ public final class ProbeActivity extends Activity {
     private Uri pendingTree,listedTree;
     private List<BackupCandidates.Entry> availableBackups=new ArrayList<>();
     private boolean initialScan=true;
-    private LinearLayout unlockPanel,advancedPanel;
+    private LinearLayout unlockPanel,advancedPanel,protectionPanel;
+    private boolean keyMode;
+    private Button changeProtection;
     private TextView stepLabel,keyHelp;
     private CheckBox showKey;
     private Button advancedToggle;
@@ -93,7 +95,7 @@ public final class ProbeActivity extends Activity {
         dismissNotice=new Button(this);dismissNotice.setText("Dismiss backup change notice");body.addView(dismissNotice);
         dismissNotice.setOnClickListener(v->{BackupWatch.acknowledge(this);status.setText(BackupWatch.status(this));});
         key=new EditText(this);key.setHint("Enter your backup key");key.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD|InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);key.setTransformationMethod(android.text.method.PasswordTransformationMethod.getInstance());key.setSingleLine(true);key.setSaveEnabled(false);key.setImportantForAutofill(android.view.View.IMPORTANT_FOR_AUTOFILL_NO);key.setImeOptions(android.view.inputmethod.EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);body.addView(key);
-        useSavedKey=new CheckBox(this);useSavedKey.setText("Use saved key");useSavedKey.setSaveEnabled(false);body.addView(useSavedKey);
+        useSavedKey=new CheckBox(this);useSavedKey.setText("Unlock saved key with phone PIN");useSavedKey.setSaveEnabled(false);body.addView(useSavedKey);
         useSavedKey.setOnCheckedChangeListener((v,on)->{if(on){key.getText().clear();rememberKey.setChecked(false);}key.setEnabled(!on&&!busy&&!authPending);rememberKey.setEnabled(!on&&!busy&&!authPending);refreshLayout();});
         rememberKey=new CheckBox(this);rememberKey.setText("Remember key securely (optional)");rememberKey.setSaveEnabled(false);body.addView(rememberKey);
         forgetKey=new Button(this);forgetKey.setText("Forget saved encryption key");body.addView(forgetKey);forgetKey.setOnClickListener(v->{if(busy||authPending)return;useSavedKey.setChecked(false);rememberKey.setChecked(false);key.getText().clear();clearSession();status.setText(BackupKeyVault.forget(this)?"Saved encryption key removed.":"Could not remove saved key. Retry.");updateKeyButtons();});
@@ -125,6 +127,14 @@ public final class ProbeActivity extends Activity {
     private void buildGuidedLayout(LinearLayout body,TextView title,TextView desc){
         body.removeAllViews();
         move(body,title);move(body,desc);
+        protectionPanel=new LinearLayout(this);protectionPanel.setOrientation(LinearLayout.VERTICAL);body.addView(protectionPanel);
+        TextView question=new TextView(this);question.setText("How is your WhatsApp backup protected?");question.setTextSize(18);question.setTypeface(null,android.graphics.Typeface.BOLD);protectionPanel.addView(question);
+        for(String label:new String[]{"I use a passkey","I use a backup password","I have an encryption key"}){
+            Button choice=new Button(this);choice.setAllCaps(false);choice.setText(label);protectionPanel.addView(choice);
+            choice.setOnClickListener(v->{if(label.equals("I have an encryption key")){keyMode=true;refreshLayout();if(chosen==null){Uri tree=BackupFolderGrant.saved(this);if(tree!=null)scanFolder(tree);else status.setText("Connect your WhatsApp backup folder once.");}}else showProtectionHelp(label.equals("I use a passkey"));});
+        }
+        changeProtection=new Button(this);changeProtection.setAllCaps(false);changeProtection.setText("Change backup protection type");body.addView(changeProtection);
+        changeProtection.setOnClickListener(v->{if(busy||authPending)return;keyMode=false;key.getText().clear();showKey.setChecked(false);consent.setChecked(false);resetPreview();refreshLayout();});
         stepLabel=new TextView(this);stepLabel.setTextSize(15);stepLabel.setTypeface(null,android.graphics.Typeface.BOLD);body.addView(stepLabel);
         move(body,status);move(body,folder);move(body,savedFolder);
         unlockPanel=new LinearLayout(this);unlockPanel.setOrientation(LinearLayout.VERTICAL);body.addView(unlockPanel);
@@ -142,13 +152,23 @@ public final class ProbeActivity extends Activity {
         for(android.view.View v:new android.view.View[]{rememberFolder,olderBackups,forgetFolder,forgetKey,historyPage,contactName,refreshOnly,watchToggle,noticeToggle,dismissNotice,choose})move(advancedPanel,v);
         for(Button b:new Button[]{folder,savedFolder,verify,preview,reselect,cancelWork,choose,olderBackups,forgetFolder,forgetKey,contactName,watchToggle,noticeToggle,dismissNotice})b.setAllCaps(false);
     }
+    private void showProtectionHelp(boolean passkey){
+        new AlertDialog.Builder(this).setTitle(passkey?"WhatsApp passkey":"WhatsApp backup password")
+            .setMessage(passkey?"You can use your phone PIN, password or pattern inside WhatsApp instead of a fingerprint. Bubbli cannot use WhatsApp’s private passkey to decrypt its backup. No supported connection is available yet. Keep your existing backup protection enabled.":"Bubbli does not yet support WhatsApp backup passwords. Do not enter your password into the encryption-key field or change your backup protection just to test the app.")
+            .setNegativeButton("Back",null).setPositiveButton("WhatsApp help",(d,w)->{try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://faq.whatsapp.com/490592613091019/")));}catch(RuntimeException e){new AlertDialog.Builder(this).setMessage("Open WhatsApp Settings → Chats → Chat backup for help.").setPositiveButton("OK",null).show();}}).show();
+    }
     private void refreshLayout(){
         if(unlockPanel==null)return;
+        protectionPanel.setVisibility(keyMode?android.view.View.GONE:android.view.View.VISIBLE);
+        changeProtection.setVisibility(keyMode&&!busy&&!authPending?android.view.View.VISIBLE:android.view.View.GONE);
+        for(android.view.View v:new android.view.View[]{stepLabel,status,folder,savedFolder,unlockPanel,reselect,preview,cancelWork,advancedToggle,advancedPanel}){if(!keyMode)v.setVisibility(android.view.View.GONE);}
+        if(!keyMode){advancedToggle.setText("More options");return;}
+        stepLabel.setVisibility(android.view.View.VISIBLE);status.setVisibility(android.view.View.VISIBLE);advancedToggle.setVisibility(android.view.View.VISIBLE);
         boolean ready=chosen!=null, selected=!selectedChats.isEmpty(), found=!discovered.isEmpty(), cached=sessionKey.available(android.os.SystemClock.elapsedRealtime()), saved=BackupKeyVault.has(this), locked=!useSavedKey.isChecked()&&!cached;
         stepLabel.setText(busy?"Working securely…":!ready?"1 of 3 · Connect backup":!found?"2 of 3 · Unlock backup":"3 of 3 · Choose chats");
         folder.setVisibility(!ready&&!busy?android.view.View.VISIBLE:android.view.View.GONE);
         savedFolder.setVisibility(!ready&&!busy&&BackupFolderGrant.saved(this)!=null?android.view.View.VISIBLE:android.view.View.GONE);
-        unlockPanel.setVisibility(ready&&!busy?android.view.View.VISIBLE:android.view.View.GONE);
+        unlockPanel.setVisibility(ready&&!busy&&(!found||!cached)?android.view.View.VISIBLE:android.view.View.GONE);
         useSavedKey.setVisibility(saved&&!cached?android.view.View.VISIBLE:android.view.View.GONE);
         keyHelp.setVisibility(locked?android.view.View.VISIBLE:android.view.View.GONE);
         key.setVisibility(locked?android.view.View.VISIBLE:android.view.View.GONE);
@@ -225,7 +245,7 @@ public final class ProbeActivity extends Activity {
         new AlertDialog.Builder(this).setTitle("Available backups").setItems(labels,(d,index)->selectBackup(listedTree,availableBackups.get(index))).setNegativeButton("Cancel",null).show();
     }
     private void scanFolder(Uri tree){
-        if(busy||authPending)return;
+        if(!keyMode||busy||authPending)return;
         busy=true;cancelRequested=false;resetPreview();chosen=null;listedTree=null;availableBackups.clear();updateFolderButtons();updateKeyButtons();choose.setEnabled(false);folder.setEnabled(false);
         status.setText("Finding your latest WhatsApp backup…");
         worker=new Thread(()->{
@@ -274,7 +294,7 @@ public final class ProbeActivity extends Activity {
         catch(Exception e){status.setText("Unable to prepare reviewed selection. Nothing imported.");}
     }
     private void runProbe(boolean readMessages){
-        if(busy||authPending)return;
+        if(!keyMode||busy||authPending)return;
         if((scopedRefresh&&approvedIds.isEmpty())||chosen==null||!consent.isChecked()||(readMessages&&selectedChats.isEmpty())){status.setText("Select a backup and confirm authorization first.");return;}
         if(readMessages&&sessionKey.available(android.os.SystemClock.elapsedRealtime())){startProbe(true,false,false);return;}
         boolean saved=useSavedKey.isChecked(),remember=rememberKey.isChecked();
@@ -341,7 +361,7 @@ public final class ProbeActivity extends Activity {
             });
         },"backup-probe");worker.start();
     }
-    @Override protected void onResume(){super.onResume();foreground=true;if(authPending)return;if(pendingTree!=null){Uri tree=pendingTree;pendingTree=null;scanFolder(tree);}else if(initialScan){initialScan=false;Uri tree=BackupFolderGrant.saved(this);if(tree!=null&&(!scopedRefresh||!approvedIds.isEmpty()))scanFolder(tree);}}
+    @Override protected void onResume(){super.onResume();foreground=true;if(authPending)return;if(pendingTree!=null){Uri tree=pendingTree;pendingTree=null;scanFolder(tree);}else if(initialScan){initialScan=false;Uri tree=BackupFolderGrant.saved(this);if(keyMode&&tree!=null&&(!scopedRefresh||!approvedIds.isEmpty()))scanFolder(tree);}}
     @Override protected void onStop(){foreground=false;clearSession();if(!authPending&&key!=null)key.getText().clear();if(showKey!=null)showKey.setChecked(false);if(busy&&worker!=null){cancelRequested=true;worker.interrupt();}super.onStop();}
     @Override protected void onDestroy(){clearSession();if(worker!=null)worker.interrupt();if(key!=null)key.getText().clear();super.onDestroy();}
 }
