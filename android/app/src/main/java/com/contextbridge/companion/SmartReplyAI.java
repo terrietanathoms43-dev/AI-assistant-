@@ -15,14 +15,14 @@ final class SmartReplyAI {
  static void connect(String value,long expiry){if(value==null||value.length()>512||!value.matches("[A-Za-z0-9_.-]+")||expiry<=System.currentTimeMillis()/1000||expiry>System.currentTimeMillis()/1000+3700)return;token=value;expires=expiry;generation++;}
  static void disconnect(){token="";expires=0;generation++;}
  interface Callback{void done(String[] drafts,String acknowledgement,String error,int total,int included);}
- static void generate(String message,JSONArray context,JSONArray archive,Callback cb){
+ static void generate(String message,JSONArray context,JSONArray archive,int archiveTotal,Callback cb){
   if(!connected()){cb.done(null,null,"Connect AI from Bubbli Settings.",0,0);return;}
   final String credential=token;final long epoch=generation;
   try{pool.execute(()->{
    String[] drafts=null;String ack=null,error=null;int total=0,included=0;
    java.net.HttpURLConnection connection=null;
    try{
-    JSONObject payload=new JSONObject().put("action","suggest").put("consent",true).put("message",message).put("context",context).put("archive",archive);
+    JSONObject payload=new JSONObject().put("action","suggest").put("consent",true).put("message",message).put("context",context).put("archive",archive).put("archiveTotal",archiveTotal);
     byte[] bytes=payload.toString().getBytes(StandardCharsets.UTF_8);
     connection=(HttpURLConnection)new URL(ENDPOINT).openConnection();connection.setInstanceFollowRedirects(false);connection.setConnectTimeout(10000);connection.setReadTimeout(45000);connection.setRequestMethod("POST");connection.setDoOutput(true);connection.setRequestProperty("Content-Type","application/json");connection.setRequestProperty("Authorization","Bearer "+credential);connection.setFixedLengthStreamingMode(bytes.length);
     try(OutputStream out=connection.getOutputStream()){out.write(bytes);}

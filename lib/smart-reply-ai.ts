@@ -6,7 +6,8 @@ export function validateSmartInput(x:unknown){
  if(!x.context.every(v=>rec(v)&&typeof v.text==="string"&&v.text.length<=2000&&(v.role==="incoming"||v.role==="outgoing"||v.role==="unknown")))return null;
  const archive=x.archive??[];
  if(!Array.isArray(archive)||archive.length>30000||JSON.stringify(archive).length>2100000||!archive.every(v=>rec(v)&&v.role==="unknown"&&typeof v.text==="string"&&v.text.length<=2000&&typeof v.sender==="string"&&v.sender.length<=80&&typeof v.time==="string"&&v.time.length<=80))return null;
- return {message:x.message,context:x.context.map(v=>({role:v.role,text:v.text})),archive:archive.map(v=>({role:v.role,text:v.text,sender:v.sender,time:v.time}))};
+ const archiveTotal=x.archiveTotal??archive.length;if(typeof archiveTotal!=="number"||!Number.isSafeInteger(archiveTotal)||archiveTotal<archive.length||archiveTotal>1000000)return null;
+ return {message:x.message,context:x.context.map(v=>({role:v.role,text:v.text})),archiveTotal,archive:archive.map(v=>({role:v.role,text:v.text,sender:v.sender,time:v.time}))};
 }
 export function parseSmartReply(x:unknown){
  if(!rec(x)||!Array.isArray(x.suggestions)||x.suggestions.length!==2||!x.suggestions.every(v=>typeof v==="string"&&v.trim().length>0&&v.length<=1000))return null;

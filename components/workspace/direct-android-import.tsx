@@ -2,9 +2,10 @@
 import {useEffect,useRef} from "react";
 import {usePathname,useRouter} from "next/navigation";
 import {useWorkspace} from "./provider";
+import {selectArchive} from "@/lib/smart-reply-ai";
 import {archiveCatalog,archiveForChat} from "@/lib/smart-reply-archive";
 type Receiver=(raw:string)=>"pending"|"imported"|"rejected";
-declare global {interface Window{__bubbliDirectImport?:Receiver;__bubbliBackupRefreshScope?:()=>string[];__bubbliReplyArchive?:(owner:string,chatId:string|null)=>unknown}}
+declare global {interface Window{__bubbliDirectImport?:Receiver;__bubbliBackupRefreshScope?:()=>string[];__bubbliReplyArchive?:(owner:string,chatId:string|null,message?:string)=>unknown}}
 export function DirectAndroidImport(){
  const {importBackup,backupRefreshScope,accountScope,selectedChats,messages}=useWorkspace();
  const router=useRouter(),pathname=usePathname();const pendingRef=useRef(new Map<string,"pending"|"imported"|"rejected">());
@@ -23,9 +24,9 @@ export function DirectAndroidImport(){
     pending.set(raw,"pending");void importBackup(envelope.batch,true,"refreshOnly" in envelope&&envelope.refreshOnly===true).then(result=>pending.set(raw,result?"imported":"rejected")).catch(()=>pending.set(raw,"rejected"));return "pending";
    }catch{return "rejected";}
   };
-  const archive=(owner:string,chatId:string|null)=>{
+  const archive=(owner:string,chatId:string|null,message="")=>{
    if(!accountScope||owner!==accountScope)return null;
-   return chatId===null?archiveCatalog(selectedChats,messages):archiveForChat(selectedChats,messages,chatId);
+   if(chatId===null)return archiveCatalog(selectedChats,messages);const full=archiveForChat(selectedChats,messages,chatId);if(!full)return null;const selected=selectArchive(full.rows,message);return {id:full.id,rows:selected.rows,total:selected.total};
   };
   window.__bubbliReplyArchive=archive;
   window.__bubbliDirectImport=receive;

@@ -91,11 +91,11 @@ public final class SmartReplyService extends NotificationListenerService {
   final long epoch=backgroundEpoch;
   item.generating=true;item.error=null;notifyItem(item);
   String linkedId=linked(this,item.contact);
-  SmartReplyArchive.load(linkedId,(archive,archiveError)->{
+  SmartReplyArchive.load(linkedId,item.text,(archive,archiveTotal,archiveError)->{
    if(instance!=this||inbox.get(item.id)!=item||!enabled(this)||!allowed(this,item.contact)||!Objects.equals(linkedId,linked(this,item.contact))){item.generating=false;return;}
    if(inBackground&&(epoch!=backgroundEpoch||!background(this))){item.generating=false;return;}
    if(archiveError!=null){item.generating=false;item.error=archiveError;notifyItem(item);return;}
-   SmartReplyAI.generate(item.text,item.context,archive,(drafts,ack,error,total,included)->{
+   SmartReplyAI.generate(item.text,item.context,archive,archiveTotal,(drafts,ack,error,total,included)->{
    if(instance!=this||inbox.get(item.id)!=item||!enabled(this)||!allowed(this,item.contact))return;
    item.generating=false;
    if(inBackground&&(epoch!=backgroundEpoch||!background(this))){item.error=null;notifyItem(item);return;}
