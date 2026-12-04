@@ -15,9 +15,9 @@ export type Database = {
   public: {
     Tables: {
       account_backups: {
-        Row: { owner_id: string; revision: string; envelope: string; updated_at: string; chunk_count: number|null; envelope_chars: number|null; envelope_sha256: string|null }
-        Insert: { owner_id: string; revision: string; envelope: string; updated_at?: string; chunk_count?: number|null; envelope_chars?: number|null; envelope_sha256?: string|null }
-        Update: { owner_id?: string; revision?: string; envelope?: string; updated_at?: string; chunk_count?: number|null; envelope_chars?: number|null; envelope_sha256?: string|null }
+        Row: { owner_id: string; revision: string; envelope: string; updated_at: string; chunk_count: number|null; envelope_chars: number|null; envelope_sha256: string|null; archive_objects: string[]|null }
+        Insert: { owner_id: string; revision: string; envelope: string; updated_at?: string; chunk_count?: number|null; envelope_chars?: number|null; envelope_sha256?: string|null; archive_objects?: string[]|null }
+        Update: { owner_id?: string; revision?: string; envelope?: string; updated_at?: string; chunk_count?: number|null; envelope_chars?: number|null; envelope_sha256?: string|null; archive_objects?: string[]|null }
         Relationships: []
       }
       account_backup_parts: {
@@ -25,6 +25,12 @@ export type Database = {
         Insert: {owner_id:string;revision:string;part:number;ciphertext:string;created_at?:string}
         Update: never
         Relationships: []
+      }
+      workspace_archive_objects: {
+        Row:{owner_id:string;object_id:string;ciphertext:string;created_at:string}
+        Insert:{owner_id:string;object_id:string;ciphertext:string;created_at?:string}
+        Update:never
+        Relationships:[]
       }
       user_profiles: {
         Row: {
@@ -78,6 +84,8 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      commit_workspace_archive:{Args:{p_revision:string;p_expected:string|null;p_manifest:string;p_objects:string[]};Returns:boolean}
+      delete_workspace_archive:{Args:{p_expected:string};Returns:boolean}
       commit_account_backup:{Args:{p_revision:string;p_expected:string|null;p_count:number;p_chars:number;p_sha:string};Returns:boolean}
       delete_account_backup:{Args:{p_expected:string};Returns:boolean}
     }

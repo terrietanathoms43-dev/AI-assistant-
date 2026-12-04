@@ -1,10 +1,11 @@
 "use client";
 import {createContext,useContext,useEffect,useRef,useState,type ReactNode} from "react";
 import {useWorkspace} from "./provider";
-import {backupDigest,deriveBackupKey,decryptBackup,decryptWithBackupKey,encryptWithBackupKey,parseEnvelope} from "@/lib/account-backup";
+import {backupDigest,deriveBackupKey} from "@/lib/account-backup";
 import {readBackupKey,storeBackupKey,removeBackupKey,type BackupDeviceKey} from "@/lib/backup-device-key";
 import {emptyWorkspace} from "@/lib/workspace-storage";
-import {cloudMeta,downloadCloud,uploadCloud,deleteCloud as removeCloud,SyncConflict} from "@/lib/account-sync";
+import {SyncConflict} from "@/lib/account-sync";
+import {archiveHead,archiveSalt,readArchive,unlockArchive,writeArchive,removeArchive} from "@/lib/workspace-archive";
 type Phase="loading"|"disabled"|"enabled"|"saving"|"conflict"|"error";
 type BackupContext={phase:Phase;message:string;lastSaved:string;busy:boolean;enable:(password:string,copyDevice:boolean,allowReplace:boolean)=>Promise<void>;pause:()=>Promise<void>;deleteCloud:()=>Promise<void>};
 const Context=createContext<BackupContext|null>(null);
@@ -34,13 +35,12 @@ export function AutoBackupProvider({children}:{children:ReactNode}){
     try{
      const local=await latest.current.readBackupSource(false);if(!local)throw Error("Local workspace unavailable.");
      const localRaw=JSON.stringify(local),digest=await backupDigest(localRaw);
-     const remote=await cloudMeta(owner);
+     const remote=await archiveHead(owner);
      if(!remote){blocked.current=true;setPhase("conflict");setMessage("Cloud copy was removed. Local data remains safe. Unlock to explicitly resume sync.");return;}
      if(remote.revision!==record.revision){
-      const envelope=await downloadCloud(owner,remote);
-      const info=parseEnvelope(envelope);
-      if(!sameSalt(info.salt,record.salt))throw new SyncConflict("Cloud recovery key changed. Unlock before continuing.");
-      const state=await decryptWithBackupKey(envelope,record.key,owner);
+      const salt=await archiveSalt(owner,remote);
+      if(!sameSalt(salt,record.salt))throw new SyncConflict("Cloud recovery key changed. Unlock before continuing.");
+      const state=await readArchive(owner,remote,record.key);
       const incomingDigest=await backupDigest(JSON.stringify(state));
       // An upload whose confirmation was lost can be reconciled without uploading again.
       if(incomingDigest!==digest){
@@ -51,10 +51,9 @@ export function AutoBackupProvider({children}:{children:ReactNode}){
       const updated={...record,revision:remote.revision,digest:incomingDigest,updatedAt:remote.updated_at};
       await storeBackupKey(owner,updated);device.current=updated;setLastSaved(remote.updated_at);setMessage("");setPhase("enabled");return;
      }
-     if(digest===record.digest){setMessage("");setPhase("enabled");return;}
+     if(digest===record.digest&&remote.archive){setMessage("");setPhase("enabled");return;}
      setPhase("saving");
-     const envelope=await encryptWithBackupKey(local,record.key,record.salt,owner);
-     const saved=await uploadCloud(owner,envelope,record.revision);
+     const saved=await writeArchive(owner,local,record.key,record.salt,remote);
      const updated={...record,revision:saved.revision,digest,updatedAt:saved.updated_at};
      await storeBackupKey(owner,updated);device.current=updated;
      setLastSaved(saved.updated_at);setMessage("");setPhase("enabled");
@@ -72,12 +71,11 @@ export function AutoBackupProvider({children}:{children:ReactNode}){
   try{
    if(password.length<12||password.length>256)throw Error("Use a backup passphrase of 12–256 characters.");
    const local=await latest.current.readBackupSource(false);if(!local)throw Error("Workspace not available.");
-   const remote=await cloudMeta(owner);
+   const remote=await archiveHead(owner);
    let salt:Uint8Array<ArrayBuffer>,state=local;
    if(remote){
-    const envelope=await downloadCloud(owner,remote);
-    salt=parseEnvelope(envelope).salt;
-    state=await decryptBackup(envelope,password,owner).catch(()=>{throw Error("Could not unlock the backup. Check your passphrase.");});
+    const unlocked=await unlockArchive(owner,remote,password).catch(()=>{throw Error("Could not unlock the backup. Check your passphrase and connection.");});
+    salt=unlocked.salt;state=unlocked.state;
     if(copyDevice)throw Error("A cloud backup already exists. Restore it first; the old device copy stays intact.");
    }else{
     salt=crypto.getRandomValues(new Uint8Array(16));
@@ -91,7 +89,7 @@ export function AutoBackupProvider({children}:{children:ReactNode}){
    }
    const key=await deriveBackupKey(password,salt);
    const digest=await backupDigest(JSON.stringify(state));
-   const saved=remote??await uploadCloud(owner,await encryptWithBackupKey(state,key,salt,owner),null);
+   const saved=remote??await writeArchive(owner,state,key,salt,null);
    if(!saved)throw Error("Cloud backup not confirmed.");
    const record={key,salt,revision:saved.revision,digest,updatedAt:saved.updated_at};
    await storeBackupKey(owner,record);device.current=record;blocked.current=false;
@@ -109,7 +107,7 @@ export function AutoBackupProvider({children}:{children:ReactNode}){
  async function deleteCloud(){
   if(!owner||locked.current)return;
   locked.current=true;setBusy(true);
-  try{const remote=await cloudMeta(owner);if(remote)await removeCloud(owner,remote.revision);
+  try{const remote=await archiveHead(owner);if(remote)await removeArchive(owner,remote.revision);
    await removeBackupKey(owner);device.current=null;blocked.current=false;setLastSaved("");setPhase("disabled");setMessage("Cloud backup deleted. Local data remains on this device.");
   }catch{setMessage("Could not complete cloud deletion. Check again.");}
   finally{locked.current=false;setBusy(false);}

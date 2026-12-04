@@ -10,8 +10,9 @@ async function bounded(req:NextRequest){const reader=req.body?.getReader();if(!r
 export async function GET(req:NextRequest){
  const a=await account(req);if(!a)return json({error:"Sign in again."},401);
  const id=a.user.id,p=req.nextUrl.searchParams;
- const {data,error}=await a.client.from("account_backups").select("revision,updated_at,chunk_count,envelope_chars,envelope_sha256").eq("owner_id",id).maybeSingle();
+ const {data,error}=await a.client.from("account_backups").select("revision,updated_at,chunk_count,envelope_chars,envelope_sha256,archive_objects").eq("owner_id",id).maybeSingle();
  if(error)return json({error:"Cloud sync unavailable."},503);
+ if(data?.archive_objects)return json({error:"Update Bubbli to access the new archive."},409);
  if(!p.has("revision"))return json({backup:data});
  if(!data||data.revision!==p.get("revision"))return json({error:"Cloud revision changed."},409);
  if(p.get("legacy")==="1"&&data.chunk_count===null){
@@ -33,6 +34,7 @@ export async function POST(req:NextRequest){
   return r.error?json({error:"Part could not be saved."},503):json({ok:true});
  }
  if(p.action==="commit"){
+  const current=await a.client.from("account_backups").select("archive_objects").eq("owner_id",a.user.id).maybeSingle();if(current.error||current.data?.archive_objects)return json({error:"Update Bubbli to access the new archive."},409);
   if(!(p.expected===null||isUuid(p.expected))||!Number.isInteger(p.count)||p.count<1||p.count>80||!Number.isInteger(p.chars)||p.chars<100||p.chars>80000000||typeof p.sha!=="string"||!(/^[a-f0-9]{64}$/).test(p.sha))return json({error:"Invalid manifest."},400);
   const r=await a.client.rpc("commit_account_backup",{p_revision:p.revision,p_expected:p.expected,p_count:p.count,p_chars:p.chars,p_sha:p.sha});
   if(r.error)return json({error:"Cloud commit failed."},503);if(!r.data)return json({error:"Cloud revision changed."},409);
@@ -45,5 +47,6 @@ export async function DELETE(req:NextRequest){
  if(req.headers.get("origin")!==req.nextUrl.origin)return json({error:"Invalid origin."},403);
  const a=await account(req);if(!a)return json({error:"Sign in again."},401);
  const revision=req.headers.get("x-bubbli-revision");if(!isUuid(revision))return json({error:"Invalid revision."},400);
+ const current=await a.client.from("account_backups").select("archive_objects").eq("owner_id",a.user.id).maybeSingle();if(current.error||current.data?.archive_objects)return json({error:"Update Bubbli to access the new archive."},409);
  const r=await a.client.rpc("delete_account_backup",{p_expected:revision});return r.error?json({error:"Cloud delete failed."},503):r.data?json({ok:true}):json({error:"Cloud revision changed."},409);
 }
