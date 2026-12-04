@@ -88,7 +88,7 @@ test("assistant chat threads, names and local evidence",async({page})=>{
  await page.getByRole("button",{name:"Save name"}).click();
  await page.getByRole("textbox",{name:"Message assistant"}).fill("Show conversation Study group");
  await page.getByRole("button",{name:"Send message",exact:true}).click();
- await page.getByText("Conversation evidence (2)",{exact:true}).click();
+ await page.getByText("Sources (2)",{exact:true}).click();
  await expect(page.getByText("Could you review the probability worksheet before Friday?",{exact:true})).toBeVisible();
  await page.getByRole("textbox",{name:"Message assistant"}).fill("Create a response");
  await page.getByRole("button",{name:"Send message",exact:true}).click();
@@ -151,7 +151,7 @@ test("approved Overview hero and functional quick actions",async({page})=>{
  await quick.getByRole("link",{name:"Get summaries"}).click();
  await expect(page.getByRole("textbox",{name:"Message assistant"})).toHaveValue("Give me a recap of my shared conversations.");
  await page.getByRole("button",{name:"Send message",exact:true}).click();
- await expect(page.getByText(/Here is a local evidence recap/)).toBeVisible();
+ await expect(page.getByText(/Here are the latest messages in your imported conversations/)).toBeVisible();
 });
 
 test("Chats inbox categories and conversation selection",async({page})=>{
@@ -179,8 +179,8 @@ test("Assistant reference layout, searchable history and source cards",async({pa
  await page.getByRole("button",{name:"Get a recap",exact:true}).click();
  await expect(page.getByRole("textbox",{name:"Message assistant"})).toHaveValue("Give me a recap of my shared conversations.");
  await page.getByRole("button",{name:"Send message",exact:true}).click();
- await expect(page.getByText("Context recap",{exact:true})).toBeVisible();
- await page.getByText(/Conversation evidence \(/).click();
+ await expect(page.getByText(/Here are the latest messages in your imported conversations/)).toBeVisible();
+ await page.getByText(/Sources \(/).click();
  await expect(page.locator(".bubbli-source-card").first()).toBeVisible();
  await page.getByRole("button",{name:"Chat history",exact:true}).click();
  await page.getByRole("textbox",{name:"Search chat history"}).fill("not-a-real-chat");
@@ -250,15 +250,21 @@ test("mobile Assistant occupies the viewport and has a clear exit",async({page},
  expect(size!.height).toBeGreaterThanOrEqual(viewport.height-2);
  await expect(page.getByRole("textbox",{name:"Message assistant"})).toBeVisible();
  await expect(page.getByLabel("Conversation context",{exact:true})).toBeVisible();
- await expect(page.getByRole("button",{name:"Choose conversation context",exact:true})).toBeVisible();
- await expect(page.getByText("Your conversation assistant",{exact:true})).toBeVisible();
- await expect(page.getByRole("textbox",{name:"Message assistant"})).toHaveAttribute("rows","2");
+ await expect(page.locator(".bubbli-assistant-header").getByLabel("Conversation context",{exact:true})).toBeVisible();
+ const headerBox=await page.locator(".bubbli-assistant-header").boundingBox();
+ const composerBox=await page.locator(".bubbli-assistant-composer").boundingBox();
+ expect(headerBox!.height).toBeLessThanOrEqual(58);
+ expect(composerBox!.height).toBeLessThanOrEqual(64);
+ await expect(page.getByRole("button",{name:"Name assistant"})).toBeVisible();
+ await expect(page.getByRole("textbox",{name:"Message assistant"})).toHaveAttribute("rows","1");
  await page.getByRole("textbox",{name:"Message assistant"}).fill("Show conversation Study group");
  await page.getByRole("button",{name:"Send message",exact:true}).click();
  await expect(page.locator('[data-role="assistant"]')).toBeVisible();
  await page.getByRole("link",{name:"Exit assistant"}).click();
  await expect(page.getByRole("heading",{name:"Stay in the loop",exact:true})).toBeVisible();
  await expect(page.getByRole("navigation",{name:"Mobile navigation"})).toBeVisible();
+ expect((await page.locator(".bubbli-mobile-header").boundingBox())!.height).toBeLessThanOrEqual(50);
+ expect((await page.locator(".bubbli-mobile-nav").boundingBox())!.height).toBeLessThanOrEqual(54);
 });
 
 test("legacy export payload is rejected",async({page})=>{
@@ -396,7 +402,7 @@ test("approved backup text powers local search, topics and assistant; deletion r
  await page.goto("/assistant");
  await page.getByRole("textbox",{name:"Message assistant"}).fill("Show conversation Backup planning");
  await page.getByRole("button",{name:"Send message",exact:true}).click();
- await page.getByText("Conversation evidence (1)",{exact:true}).click();
+ await page.getByText("Sources (1)",{exact:true}).click();
  await expect(page.getByText(body,{exact:true}).first()).toBeVisible();
  await page.goto("/conversations");
  await page.getByRole("button",{name:"Remove",exact:true}).click();

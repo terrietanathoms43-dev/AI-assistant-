@@ -216,3 +216,17 @@
  .bubbli-assistant-paper{padding:.625rem;}
  .bubbli-assistant-bubble{max-width:100%;}
 }
+
+/* Keep mobile chrome slim; touch targets remain at least 44 CSS pixels. */
+@media(max-width:767px){
+ .bubbli-mobile-header .bubbli-brand>span{width:30px;height:30px;border-radius:9px;}
+ .bubbli-mobile-header .bubbli-brand>span svg{width:24px;height:24px;}
+ .bubbli-mobile-nav a{min-height:48px;}
+ .bubbli-immersive-chat .bubbli-assistant-header{padding:calc(2px + env(safe-area-inset-top)) 4px 2px;gap:2px;}
+ .bubbli-assistant-header>button,.bubbli-assistant-header>a{width:44px;height:44px;min-width:44px;}
+ .bubbli-assistant-header .bubbli-header-context{height:22px;line-height:18px;overflow:hidden;text-overflow:ellipsis;}
+ .bubbli-immersive-chat .bubbli-assistant-composer{padding:4px 8px calc(4px + env(safe-area-inset-bottom));}
+ .bubbli-assistant-composer .bubbli-composer-field{padding-inline:4px;}
+ .bubbli-assistant-composer .bubbli-message-input{padding-block:8px;}
+}
+@media(max-width:360px){.bubbli-assistant-header .bubbli-header-mascot{display:none;}}
