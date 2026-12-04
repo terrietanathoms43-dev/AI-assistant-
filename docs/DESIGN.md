@@ -133,3 +133,6 @@ Local v2 IndexedDB upgrades in-place to separate message pages and an atomic rev
 
 ## Screen capture (0.1.30)
 User explicitly requests screenshots and screen recording enabled throughout Bubbli, including main workspace, smart replies and backup review. Remove FLAG_SECURE from all app and shared backup-lab activity sources. Do not reintroduce capture blocking without explicit request. Existing encryption, permissions, sign-in and reply approval unchanged. Screens may contain sensitive conversation content; capture is controlled by the device owner.
+
+## Account-based AI access
+User explicitly rejects the separate team access code. Both AI endpoints authorize via the signed-in Supabase account (native connection issues a scoped one-hour bearer credential signed using a server-only key, never the former team code). Retain explicit processing consent, approved-chat restrictions, optional background AI and auto-reply defaults. Old team-cookie unlock is not accepted. Per-instance rate guard is not a durable billing quota. Never reintroduce a team-code prompt without explicit request.

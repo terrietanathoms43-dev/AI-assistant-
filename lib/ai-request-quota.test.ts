@@ -1,0 +1,2 @@
+import {test} from "node:test";import assert from "node:assert/strict";import {allowAIRequest} from "./ai-request-quota.ts";
+test("AI account rate guard is isolated and resets after one minute",()=>{for(let i=0;i<15;i++)assert.equal(allowAIRequest("one",100000),true);assert.equal(allowAIRequest("one",100001),false);assert.equal(allowAIRequest("two",100001),true);assert.equal(allowAIRequest("one",160000),true);});

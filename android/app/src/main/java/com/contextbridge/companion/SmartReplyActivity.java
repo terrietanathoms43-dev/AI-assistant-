@@ -17,7 +17,7 @@ public final class SmartReplyActivity extends Activity{
   ScrollView scroll=new ScrollView(this);root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);int p=(int)(16*getResources().getDisplayMetrics().density);root.setPadding(p,p,p,p);
   root.setOnApplyWindowInsetsListener((v,i)->{if(Build.VERSION.SDK_INT>=30){android.graphics.Insets bars=i.getInsets(WindowInsets.Type.systemBars());v.setPadding(p+bars.left,p+bars.top,p+bars.right,p+bars.bottom);}return i;});scroll.addView(root);setContentView(scroll);
   text("Bubbli • Smart replies");text("AI-generated suggestions for approved WhatsApp chats. Approved incoming messages and recent available notification context are sent to Bubbli’s OpenAI service. Other notifications are ignored. Settings apply to this device.");
-  text(SmartReplyAI.connected()?"AI connected (temporary session)":"AI disconnected. Sign in, unlock AI in the Assistant, then open Smart Replies from Bubbli Settings to connect.");
+  text(SmartReplyAI.connected()?"AI connected (temporary session)":"AI disconnected. Sign in, then open Smart Replies from Bubbli Settings to connect.");
   if(SmartReplyAI.connected())button("Disconnect AI",()->{SmartReplyService.clear(this);render();});
   boolean on=SmartReplyService.enabled(this);
   text(on?"Smart suggestions: On":"Smart suggestions: Off");

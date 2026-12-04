@@ -23,7 +23,7 @@ export function Assistant({initialQuery="",initialScope=""}:{initialQuery?:strin
  const {messages,conversationIndex,selectedChats,assistantName,setAssistantName,threads,activeThread,setActiveThread,newThread,deleteThread,updateThread}=useWorkspace();
  const thread=threads.find(t=>t.id===activeThread)??threads[0];
  const [ai,setAI]=useState({configured:false,authorized:false});
- const [aiDialog,setAIDialog]=useState(false);const [code,setCode]=useState("");const [aiConsent,setAIConsent]=useState(false);const [aiError,setAIError]=useState("");const [thinking,setThinking]=useState(false);
+ const [aiDialog,setAIDialog]=useState(false);const [aiConsent,setAIConsent]=useState(false);const [aiError,setAIError]=useState("");const [thinking,setThinking]=useState(false);
  const pending=useRef(false);
  useEffect(()=>{let alive=true;fetch("/api/assistant",{cache:"no-store"}).then(r=>r.json()).then(v=>{if(alive)setAI({configured:v.configured===true,authorized:v.authorized===true});}).catch(()=>{});return()=>{alive=false;};},[]);
  const [query,setQuery]=useState(initialQuery);const [history,setHistory]=useState(false);
@@ -61,14 +61,10 @@ export function Assistant({initialQuery="",initialScope=""}:{initialQuery?:strin
  function closeHistory(){setHistory(false);setDeleting(null);setHistoryQuery("");requestAnimationFrame(()=>historyToggle.current?.focus());}
  function startThread(){if(pending.current)return;newThread();setQuery("");setFeedback("");setDeleting(null);if(!desktop)closeHistory();}
 
- async function enableAI(){
+ function enableAI(){
   if(!aiConsent){setAIError("Confirm permission to process relevant messages with OpenAI.");return;}
-  setAIError("");
-  if(!ai.authorized){
-   try{const response=await fetch("/api/assistant",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"unlock",code})});if(!response.ok){setAIError("Incorrect team access code or AI unavailable.");return;}setAI({...ai,authorized:true});setCode("");}
-   catch{setAIError("Could not unlock AI access.");return;}
-  }
-  setAIDialog(false);setFeedback("AI enabled. Send your question.");
+  if(!ai.authorized){setAIError("Sign in to your Bubbli account to use AI.");return;}
+  setAIError("");setAIDialog(false);setFeedback("AI enabled. Send your question.");
  }
  async function submit(){
   const text=query.trim();if(!text||text.length>2000||!safeScope||thread.turns.length>=99||pending.current)return;
@@ -86,7 +82,7 @@ export function Assistant({initialQuery="",initialScope=""}:{initialQuery?:strin
   try{
    const response=await fetch("/api/assistant",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"answer",consent:true,...prepared}),signal:AbortSignal.timeout(55000)});
    const data=await response.json();
-   if(response.status===401){setAI({...ai,authorized:false});setAIDialog(true);throw Error("Team access expired. Enable AI again and retry.");}
+   if(response.status===401){setAI({...ai,authorized:false});setAIDialog(true);throw Error("Your sign-in session expired. Sign in again and retry.");}
    const reply=readAIReply(data.reply,prepared.evidence.map(m=>m.id));
    if(!response.ok||!reply)throw Error(typeof data.error==="string"?data.error:"AI unavailable.");
    await updateThread({...next,turns:[...next.turns,{id:crypto.randomUUID(),role:"assistant",text:reply.text,sourceIds:reply.sourceIds,draft:reply.draft}]});
@@ -122,7 +118,7 @@ export function Assistant({initialQuery="",initialScope=""}:{initialQuery?:strin
  {thinking&&<p role="status" className="px-2 py-2 text-sm text-muted-foreground">Bubbli is thinking…</p>}
  <div ref={last}/>
  </div>
- {aiDialog&&<div className="border-t bg-card p-3"><p className="text-sm font-semibold">Enable OpenAI assistant</p><p className="mt-1 text-xs text-muted-foreground">Relevant imported messages and your questions will be sent to OpenAI to generate answers. Bubbli does not store them on its server. Provider data policies apply. Only share conversations you have permission to process.</p>{!ai.authorized&&<label className="mt-2 grid gap-1 text-xs">Team access code<input type="password" autoComplete="off" maxLength={128} className="min-h-11 rounded-lg border bg-background px-3 text-sm" value={code} onChange={e=>setCode(e.target.value)}/></label>}<label className="mt-2 flex gap-2 text-xs"><input type="checkbox" checked={aiConsent} onChange={e=>setAIConsent(e.target.checked)}/>Allow AI analysis of relevant imported messages during this session.</label>{aiError&&<p role="alert" className="mt-1 text-xs text-muted-foreground">{aiError}</p>}<div className="mt-2 flex gap-2"><Button variant="primary" disabled={!aiConsent||(!ai.authorized&&!code.trim())} onClick={enableAI}>Enable AI</Button><Button onClick={()=>{setAIDialog(false);setCode("");setAIConsent(false);}}>Cancel</Button></div></div>}
+ {aiDialog&&<div className="border-t bg-card p-3"><p className="text-sm font-semibold">Enable OpenAI assistant</p><p className="mt-1 text-xs text-muted-foreground">Relevant imported messages and your questions will be sent to OpenAI to generate answers. Bubbli does not store them on its server. Provider data policies apply. Only share conversations you have permission to process.</p>{!ai.authorized&&<Link href="/login" className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-link">Sign in to use AI</Link>}<label className="mt-2 flex gap-2 text-xs"><input type="checkbox" checked={aiConsent} onChange={e=>setAIConsent(e.target.checked)}/>Allow AI analysis of relevant imported messages during this session.</label>{aiError&&<p role="alert" className="mt-1 text-xs text-muted-foreground">{aiError}</p>}<div className="mt-2 flex gap-2"><Button variant="primary" disabled={!aiConsent||!ai.authorized} onClick={enableAI}>Enable AI</Button><Button onClick={()=>{setAIDialog(false);setAIConsent(false);}}>Cancel</Button></div></div>}
  <form className="bubbli-assistant-composer grid shrink-0 gap-1 border-t px-2 py-1 sm:px-3" onSubmit={e=>{e.preventDefault();submit();}}>
 
  <div className="flex min-w-0 items-end gap-1.5"><div className="bubbli-composer-field flex min-w-0 flex-1 items-center gap-1 rounded-[24px] border bg-card px-2"><textarea ref={composer} aria-label="Message assistant" className="bubbli-message-input min-h-10 min-w-0 flex-1 resize-none bg-transparent px-2 py-2 text-base leading-5 outline-none" rows={1} maxLength={2000} placeholder={"Message "+assistantName+"…"} value={query} onChange={e=>setQuery(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();submit();}}}/></div><Button type="submit" variant="primary" className="bubbli-send-button size-11 shrink-0 rounded-full p-0" aria-label="Send message" disabled={thinking||!query.trim()||!safeScope||thread.turns.length>=99}><Send className="size-5" aria-hidden/></Button></div>
