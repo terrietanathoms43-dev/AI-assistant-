@@ -1,0 +1,2 @@
+import {test} from "node:test";import assert from "node:assert/strict";import {splitEnvelope,envelopeHash,CHUNK_SIZE} from "./account-sync.ts";
+test("large envelopes split and reassemble without truncation",async()=>{const data="a".repeat(4*CHUNK_SIZE+43);const chunks=splitEnvelope(data);assert.equal(chunks.length,5);assert.equal(chunks.join(""),data);assert.equal(await envelopeHash(chunks.join("")),await envelopeHash(data));assert.throws(()=>splitEnvelope("small"));});

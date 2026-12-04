@@ -1,5 +1,5 @@
 import {readWorkspace,type SavedWorkspace} from "./workspace-storage.ts";
-export const MAX_ENVELOPE_CHARS=4_000_000;
+export const MAX_ENVELOPE_CHARS=80_000_000;
 const encoder=new TextEncoder();
 const iterations=600_000;
 function b64(bytes:Uint8Array){let value="";for(let i=0;i<bytes.length;i+=8192)value+=String.fromCharCode(...bytes.subarray(i,i+8192));return btoa(value);}
@@ -30,8 +30,10 @@ export async function encryptBackup(state:SavedWorkspace,password:string,owner:s
  return result;
 }
 export async function decryptBackup(raw:string,password:string,owner:string):Promise<SavedWorkspace>{
- const {salt,iv,ciphertext,version}=parseEnvelope(raw);
- const derived=await deriveBackupKey(password,salt);
+ const {salt}=parseEnvelope(raw);return decryptWithBackupKey(raw,await deriveBackupKey(password,salt),owner);
+}
+export async function decryptWithBackupKey(raw:string,derived:CryptoKey,owner:string):Promise<SavedWorkspace>{
+ const {iv,ciphertext,version}=parseEnvelope(raw);
  const plaintext=await crypto.subtle.decrypt({name:"AES-GCM",iv,additionalData:encoder.encode("Bubbli account backup v"+version+":"+owner)},derived,ciphertext);
  return readWorkspace(version===2?await decompress(plaintext):new TextDecoder("utf-8",{fatal:true}).decode(plaintext));
 }

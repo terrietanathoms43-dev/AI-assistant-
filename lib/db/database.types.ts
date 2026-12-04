@@ -15,9 +15,15 @@ export type Database = {
   public: {
     Tables: {
       account_backups: {
-        Row: { owner_id: string; revision: string; envelope: string; updated_at: string }
-        Insert: { owner_id: string; revision: string; envelope: string; updated_at?: string }
-        Update: { owner_id?: string; revision?: string; envelope?: string; updated_at?: string }
+        Row: { owner_id: string; revision: string; envelope: string; updated_at: string; chunk_count: number|null; envelope_chars: number|null; envelope_sha256: string|null }
+        Insert: { owner_id: string; revision: string; envelope: string; updated_at?: string; chunk_count?: number|null; envelope_chars?: number|null; envelope_sha256?: string|null }
+        Update: { owner_id?: string; revision?: string; envelope?: string; updated_at?: string; chunk_count?: number|null; envelope_chars?: number|null; envelope_sha256?: string|null }
+        Relationships: []
+      }
+      account_backup_parts: {
+        Row: {owner_id:string;revision:string;part:number;ciphertext:string;created_at:string}
+        Insert: {owner_id:string;revision:string;part:number;ciphertext:string;created_at?:string}
+        Update: never
         Relationships: []
       }
       user_profiles: {
@@ -72,7 +78,8 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      commit_account_backup:{Args:{p_revision:string;p_expected:string|null;p_count:number;p_chars:number;p_sha:string};Returns:boolean}
+      delete_account_backup:{Args:{p_expected:string};Returns:boolean}
     }
     Enums: {
       [_ in never]: never
