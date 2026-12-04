@@ -9,7 +9,7 @@ async function deliverBackup(page:Page,raw:string){
  },raw);
 }
 async function readStored(page:Page){
- return page.evaluate(async()=>{const db=await new Promise<IDBDatabase>((resolve,reject)=>{const r=indexedDB.open("bubbli.workspaces.v2",1);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});try{return await new Promise<string|null>((resolve,reject)=>{const tx=db.transaction("workspaces","readonly"),r=tx.objectStore("workspaces").get("bubbli.workspace.v1.device");tx.oncomplete=()=>resolve(r.result?.raw??null);tx.onerror=()=>reject(tx.error);});}finally{db.close();}});
+ return page.evaluate(async()=>{const db=await new Promise<IDBDatabase>((resolve,reject)=>{const r=indexedDB.open("bubbli.workspaces.v2",2);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});try{return await new Promise<unknown>((resolve,reject)=>{const tx=db.transaction(["workspaces","pages"],"readonly"),r=tx.objectStore("workspaces").get("bubbli.workspace.v1.device"),pages=tx.objectStore("pages").getAll();tx.oncomplete=()=>resolve({head:r.result??null,pages:pages.result});tx.onerror=()=>reject(tx.error);});}finally{db.close();}});
 }
 // Only tests that exercise evidence opt into a synthetic fixture. Real workspaces are empty.
 async function seedEvidence(page:Page){
