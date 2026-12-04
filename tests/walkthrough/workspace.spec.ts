@@ -1,6 +1,16 @@
 import {test,expect,type Page} from "@playwright/test";
 import {emptyWorkspace} from "../../lib/workspace-storage";
 import {messages as examples} from "../../lib/demo";
+async function deliverBackup(page:Page,raw:string){
+ return page.evaluate(async raw=>{
+  const w=window as unknown as {__bubbliDirectImport?:(raw:string)=>string};
+  for(let i=0;i<100;i++){const status=w.__bubbliDirectImport?.(raw);if(status&&status!=="pending")return status;await new Promise(resolve=>setTimeout(resolve,50));}
+  throw Error("Reviewed import did not acknowledge");
+ },raw);
+}
+async function readStored(page:Page){
+ return page.evaluate(async()=>{const db=await new Promise<IDBDatabase>((resolve,reject)=>{const r=indexedDB.open("bubbli.workspaces.v2",1);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});try{return await new Promise<string|null>((resolve,reject)=>{const tx=db.transaction("workspaces","readonly"),r=tx.objectStore("workspaces").get("bubbli.workspace.v1.device");tx.oncomplete=()=>resolve(r.result?.raw??null);tx.onerror=()=>reject(tx.error);});}finally{db.close();}});
+}
 // Only tests that exercise evidence opt into a synthetic fixture. Real workspaces are empty.
 async function seedEvidence(page:Page){
  const state=emptyWorkspace();state.messages=examples.map(m=>({...m,source:"excerpt"}));
@@ -53,11 +63,13 @@ test("consent, removal and persistence",async({page})=>{
  await page.goto("/settings");
  await page.getByRole("button",{name:"Clear saved chats and messages"}).click();
  await page.getByRole("button",{name:"Confirm clear"}).click();
+ await expect(page.getByText("Local chats, messages, topics and assistant threads cleared.")).toBeVisible();
  await page.goto("/conversations");await expect(page.getByText("No conversations yet",{exact:true})).toBeVisible();
  await add();await page.getByPlaceholder("Paste messages here").fill("temporary synthetic test");
  await page.getByRole("checkbox").check();await page.getByRole("button",{name:"Cancel",exact:true}).click();
  await add();await expect(page.getByPlaceholder("Paste messages here")).toHaveValue("");await expect(page.getByRole("checkbox")).not.toBeChecked();
  await page.getByPlaceholder("Paste messages here").fill("temporary synthetic test");await page.getByRole("checkbox").check();await save.click();
+ await expect(page.getByRole("region",{name:"Chat messages"}).getByText("temporary synthetic test",{exact:true})).toBeVisible();
  await page.reload();await page.getByRole("button",{name:"Open conversation Saved messages"}).click();
  await expect(page.getByRole("region",{name:"Chat messages"}).getByText("temporary synthetic test",{exact:true})).toBeVisible();
 });
@@ -306,7 +318,7 @@ test("empty workspace, isolated tutorial and immediate persistent greeting conte
  await page.addInitScript(()=>Object.defineProperty(navigator,"userAgent",{configurable:true,get:()=> "BubbliCompanion/0.1.16"}));
  await page.goto("/conversations");
  await page.waitForFunction(()=>typeof (window as unknown as {__bubbliDirectImport?:unknown}).__bubbliDirectImport==="function");
- expect(await page.evaluate(()=>(window as unknown as {__bubbliDirectImport:(raw:string)=>string}).__bubbliDirectImport(JSON.stringify({type:"bubbli-reviewed-backup",consent:true,batch:{version:1,chats:[{id:"a".repeat(64),label:"Test friend",kind:"individual",rows:[{id:"b".repeat(64),sender:"Friend",timestamp:1700000000000,body:"Hey"}]}]}})))).toBe("imported");
+ expect(await deliverBackup(page,JSON.stringify({type:"bubbli-reviewed-backup",consent:true,batch:{version:1,chats:[{id:"a".repeat(64),label:"Test friend",kind:"individual",rows:[{id:"b".repeat(64),sender:"Friend",timestamp:1700000000000,body:"Hey"}]}]}}))).toBe("imported");
  await page.getByRole("button",{name:"Open conversation Test friend"}).click();
  await page.getByRole("button",{name:"Chat summary",exact:true}).click();
  await expect(page.getByText("Greetings",{exact:true})).toBeVisible();
@@ -323,7 +335,7 @@ test("approved backup batches persist once, reject missing consent and preserve 
  await page.goto("/conversations");
  await page.waitForFunction(()=>typeof (window as unknown as {__bubbliDirectImport?:unknown}).__bubbliDirectImport==="function");
  const batch={version:1,chats:[{id:"a".repeat(64),kind:"group",label:"Backup study group",rows:[{id:"b".repeat(64),sender:"You",timestamp:1700000000000,body:"Fictional backup message"}]},{id:"c".repeat(64),kind:"individual",label:"Backup friend",rows:[{id:"d".repeat(64),sender:"Sender",timestamp:1700000001000,body:"Fictional second chat"}]}]};
- const deliver=(consent:boolean)=>page.evaluate(raw=>(window as unknown as {__bubbliDirectImport:(raw:string)=>string}).__bubbliDirectImport(raw),JSON.stringify({type:"bubbli-reviewed-backup",consent,batch}));
+ const deliver=(consent:boolean)=>deliverBackup(page,JSON.stringify({type:"bubbli-reviewed-backup",consent,batch}));
  expect(await deliver(false)).toBe("rejected");
  await expect(page.getByRole("button",{name:"Open conversation Backup study group"})).toHaveCount(0);
  expect(await deliver(true)).toBe("imported");
@@ -346,15 +358,11 @@ test("failed backup workspace write leaves prior saved conversations intact",asy
  await page.addInitScript(()=>Object.defineProperty(navigator,"userAgent",{configurable:true,get:()=> "BubbliCompanion/0.1.16"}));
  await page.goto("/conversations");
  await page.waitForFunction(()=>typeof (window as unknown as {__bubbliDirectImport?:unknown}).__bubbliDirectImport==="function");
- const result=await page.evaluate(()=>{
-  const old=Storage.prototype.setItem;const before=localStorage.getItem("bubbli.workspace.v1.device");
-  Storage.prototype.setItem=function(){throw new DOMException("Test quota","QuotaExceededError");};
-  try{const receive=(window as unknown as {__bubbliDirectImport:(raw:string)=>string}).__bubbliDirectImport;
-   const status=receive(JSON.stringify({type:"bubbli-reviewed-backup",consent:true,batch:{version:1,chats:[{id:"a".repeat(64),label:"Rejected batch",kind:"group",rows:[{id:"b".repeat(64),sender:"You",timestamp:1700000000000,body:"Not stored"}]}]}}));
-   return {status,unchanged:before===localStorage.getItem("bubbli.workspace.v1.device")};
-  }finally{Storage.prototype.setItem=old;}
- });
- expect(result).toEqual({status:"rejected",unchanged:true});
+ const before=await readStored(page);
+ await page.evaluate(()=>{const original=IDBObjectStore.prototype.put;IDBObjectStore.prototype.put=function(...args:Parameters<IDBObjectStore["put"]>){if(this.name==="workspaces") {this.transaction.abort();return original.apply(this,args);}return original.apply(this,args);};});
+ const status=await deliverBackup(page,JSON.stringify({type:"bubbli-reviewed-backup",consent:true,batch:{version:1,chats:[{id:"a".repeat(64),label:"Rejected batch",kind:"group",rows:[{id:"b".repeat(64),sender:"You",timestamp:1700000000000,body:"Not stored"}]}]}}));
+ expect(status).toBe("rejected");
+ expect(await readStored(page)).toEqual(before);
  await expect(page.getByRole("button",{name:"Open conversation Product workshop"})).toBeVisible();
  await expect(page.getByRole("button",{name:"Open conversation Rejected batch"})).toHaveCount(0);
 });
@@ -365,7 +373,7 @@ test("backup refresh rejects unapproved chats and is idempotent",async({page})=>
  await page.goto("/conversations");
  await page.waitForFunction(()=>typeof (window as unknown as {__bubbliDirectImport?:unknown}).__bubbliDirectImport==="function");
  const chat={id:"a".repeat(64),kind:"group",label:"Refresh study group",rows:[{id:"b".repeat(64),sender:"You",timestamp:1700000000000,body:"Initial fictional message"}]};
- const send=(chats:unknown[],refreshOnly:boolean)=>page.evaluate(raw=>(window as unknown as {__bubbliDirectImport:(raw:string)=>string}).__bubbliDirectImport(raw),JSON.stringify({type:"bubbli-reviewed-backup",consent:true,refreshOnly,batch:{version:1,chats}}));
+ const send=(chats:unknown[],refreshOnly:boolean)=>deliverBackup(page,JSON.stringify({type:"bubbli-reviewed-backup",consent:true,refreshOnly,batch:{version:1,chats}}));
  expect(await send([chat],true)).toBe("rejected");
  expect(await send([chat],false)).toBe("imported");
  const updated={...chat,rows:[...chat.rows,{...chat.rows[0],id:"c".repeat(64),timestamp:1700000001000,body:"New fictional message"}]};
@@ -388,7 +396,7 @@ test("native refresh scope exposes only currently imported opaque backup IDs",as
  const scope=()=>page.evaluate(()=>(window as unknown as {__bubbliBackupRefreshScope:()=>string[]}).__bubbliBackupRefreshScope());
  expect(await scope()).toEqual([]);
  const id="a".repeat(64),batch={version:1,chats:[{id,kind:"group",label:"Scoped refresh test",rows:[{id:"b".repeat(64),sender:"You",timestamp:1700000000000,body:"Fictional scope test"}]}]};
- const status=await page.evaluate(raw=>(window as unknown as {__bubbliDirectImport:(raw:string)=>string}).__bubbliDirectImport(raw),JSON.stringify({type:"bubbli-reviewed-backup",consent:true,batch}));
+ const status=await deliverBackup(page,JSON.stringify({type:"bubbli-reviewed-backup",consent:true,batch}));
  expect(status).toBe("imported");
  await expect.poll(scope).toEqual([id]);
  await page.reload();
@@ -404,7 +412,7 @@ test("approved backup text powers local search, topics and assistant; deletion r
  await page.waitForFunction(()=>typeof (window as unknown as {__bubbliDirectImport?:unknown}).__bubbliDirectImport==="function");
  const id="a".repeat(64),body="We agreed on a fictional lavender venue.";
  const batch={version:1,chats:[{id,kind:"group",label:"Backup planning",rows:[{id:"b".repeat(64),sender:"You",timestamp:1700000000000,body}]}]};
- const status=await page.evaluate(raw=>(window as unknown as {__bubbliDirectImport:(raw:string)=>string}).__bubbliDirectImport(raw),JSON.stringify({type:"bubbli-reviewed-backup",consent:true,batch}));
+ const status=await deliverBackup(page,JSON.stringify({type:"bubbli-reviewed-backup",consent:true,batch}));
  expect(status).toBe("imported");
  await page.getByRole("button",{name:"Open conversation Backup planning"}).click();
  await page.getByRole("button",{name:"Search messages",exact:true}).click();
