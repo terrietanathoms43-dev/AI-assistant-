@@ -19,3 +19,5 @@ Use a consenting test account and fictional conversations. Test file and folder 
 ## Hardened publication gate
 
 Push CI builds debug and unsigned release artifacts without signing credentials. Explicit signed preview dispatch requires physical_device_verified and publish_preview, current main SHA, successful push runs of all four verification workflows, and a non-debuggable release APK. Publication is rejected if the version is not higher or signer differs from the highest checksum-verified published release. No new key is generated automatically, and a mismatched key must not be used to force upgrade. If the original signing key is unavailable, plan and verify a separate recovery/migration route before replacing the existing package. The checklist remains until physical tests and required functionality are complete.
+
+Current candidate: 0.1.16 (17). The owner has retired the export workflow in main; the preserved branch remains the rollback source. The old version is not offered as a new download. Do not remove old APK metadata used by installed clients' update checks.

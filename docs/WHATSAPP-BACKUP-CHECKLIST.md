@@ -1,6 +1,6 @@
 # WhatsApp backup integration — development checklist
 
-Active branch: main. Preserved fallback: whatsapp-export-version. Do not remove the working export path until an owner-authorized phone test and a signed upgrade pass. Use a consenting test account and fictional content, never real keys or private backups in GitHub/ChatGPT/Vercel/Supabase.
+Active branch: main. Preserved fallback: whatsapp-export-version. Owner requested removal of export from active main; fallback branch is preserved. Do not uninstall an existing installation containing local chats. Use a consenting test account and fictional content, never real keys or private backups in GitHub/ChatGPT/Vercel/Supabase.
 
 ## A. Compatibility and discovery
 - [x] Preserve export branch; move backup development onto main.
@@ -57,3 +57,5 @@ Active branch: main. Preserved fallback: whatsapp-export-version. Do not remove 
 - [ ] Update documentation and approve release only after evidence.
 
 Do not mark a test complete merely because code has been committed.
+
+- [x] Remove export UI, native share receiver and old signal workflow from main; retain existing workspace storage and fallback branch. Backup-only candidate build and physical verification pending.
