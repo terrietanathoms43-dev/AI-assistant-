@@ -93,3 +93,6 @@ Normal launcher entry opens the saved first-party web workspace after the existi
 
 ## Approved profile correction
 Use a clean neutral profile page and preview in both themes. Use illustrated human portraits with varied hair, skin tones and clothing, plus optional initials. Each portrait has a coordinated background; no separate circle color picker or fixed purple preview panel. Keep the existing persisted avatar IDs and color column for backward compatibility; the old color no longer controls the portrait. Preserve account names, navigation dimensions, backups, and all other approved screens.
+
+## Account settings and automatic backup correction
+Settings uses the authenticated session, not the deployment mode, for signed-in status. Use the existing profile portrait and name. Automatic backups run from the workspace on changes after one-time recovery passphrase setup per device. Preserve local data on failure, retry when online, never overwrite a conflicting remote revision silently. No WhatsApp key upload. Preserve previous navigation and profile design.
