@@ -8,6 +8,11 @@ import java.util.*;
 public final class BackupReader implements AutoCloseable {
     public static final int MAX_CHATS=200,MAX_MESSAGES=500;
     private final SQLiteDatabase db;
+    private final boolean subject,sender;
+    static final class ReaderFailure extends IllegalArgumentException {
+        final String code;
+        ReaderFailure(String code,Throwable cause){super(code,cause);this.code=code;}
+    }
     public static final class Chat {
         public final long rowId,count; public final String address,id,label;
         Chat(long rowId,String address,long count,String source,String subject){
@@ -20,27 +25,55 @@ public final class BackupReader implements AutoCloseable {
         Message(String id,String sender,String text,long timestamp,boolean outgoing){this.id=id;this.sender=sender;this.text=text;this.timestamp=timestamp;this.outgoing=outgoing;}
     }
     public BackupReader(File file){
-        db=SQLiteDatabase.openDatabase(file.getAbsolutePath(),null,SQLiteDatabase.OPEN_READONLY|SQLiteDatabase.NO_LOCALIZED_COLLATORS);
+        try{db=SQLiteDatabase.openDatabase(file.getAbsolutePath(),null,SQLiteDatabase.OPEN_READONLY|SQLiteDatabase.NO_LOCALIZED_COLLATORS);}
+        catch(RuntimeException e){throw new ReaderFailure("DB-02",e);}
         try{
-            db.execSQL("PRAGMA trusted_schema=OFF");
-            try(Cursor c=db.rawQuery("PRAGMA quick_check(1)",null)){
-                if(!c.moveToFirst()||!"ok".equals(c.getString(0)))throw new IllegalArgumentException("Database integrity check failed");
-            }
-            require("chat","_id","jid_row_id");require("jid","_id","raw_string");require("message","_id","chat_row_id","key_id","from_me","timestamp","text_data","message_type","sender_jid_row_id");
+            try{
+                db.execSQL("PRAGMA trusted_schema=OFF");
+                db.execSQL("PRAGMA query_only=ON");
+            }catch(RuntimeException e){throw new ReaderFailure("DB-03",e);}
+            Set<String> chat=columns("chat"),jid=columns("jid"),message=columns("message");
+            require(chat,"chat","_id","jid_row_id");
+            require(jid,"jid","_id","raw_string");
+            require(message,"message","_id","chat_row_id","key_id","from_me","timestamp","text_data","message_type");
+            subject=chat.contains("subject");sender=message.contains("sender_jid_row_id");
+            // Check the required tables, not unrelated WhatsApp feature tables.
+            try{
+                boolean partial=false;
+                try(Cursor version=db.rawQuery("SELECT sqlite_version()",null)){
+                    if(version.moveToFirst()){
+                        String[] v=version.getString(0).split("\\.");
+                        if(v.length>=2){int major=Integer.parseInt(v[0]),minor=Integer.parseInt(v[1]);partial=major>3||(major==3&&minor>=33);}
+                    }
+                }
+                if(partial){check("PRAGMA quick_check(chat)");check("PRAGMA quick_check(jid)");check("PRAGMA quick_check(message)");}
+                else check("PRAGMA quick_check(1)");
+            }catch(RuntimeException e){throw new ReaderFailure("DB-04",e);}
         }catch(RuntimeException e){db.close();throw e;}
     }
-    private void require(String table,String... columns){
-        try(Cursor c=db.rawQuery("SELECT type FROM sqlite_master WHERE name=?",new String[]{table})){if(!c.moveToFirst()||!"table".equals(c.getString(0)))throw new IllegalArgumentException("Unsupported schema");}
-        Set<String> names=new HashSet<>();
-        try(Cursor c=db.rawQuery("PRAGMA table_info("+table+")",null)){while(c.moveToNext())names.add(c.getString(1));}
-        if(!names.containsAll(Arrays.asList(columns)))throw new IllegalArgumentException("Unsupported schema");
+    private void check(String sql){
+        try(Cursor c=db.rawQuery(sql,null)){
+            if(!c.moveToFirst()||!"ok".equals(c.getString(0))||c.moveToNext())throw new IllegalArgumentException("Required table integrity check failed");
+        }
     }
-    private boolean hasSubject(){try(Cursor c=db.rawQuery("PRAGMA table_info(chat)",null)){while(c.moveToNext())if("subject".equals(c.getString(1)))return true;return false;}}
+    private Set<String> columns(String table){
+        try{
+            try(Cursor c=db.rawQuery("SELECT type,sql FROM sqlite_master WHERE name=?",new String[]{table})){
+                if(!c.moveToFirst()||!"table".equals(c.getString(0))||c.isNull(1)||!c.getString(1).trim().toUpperCase(Locale.ROOT).startsWith("CREATE TABLE"))throw new ReaderFailure("DB-05-"+table,null);
+            }
+            Set<String> names=new HashSet<>();
+            try(Cursor c=db.rawQuery("PRAGMA table_info("+table+")",null)){while(c.moveToNext())names.add(c.getString(1));}
+            return names;
+        }catch(ReaderFailure e){throw e;}catch(RuntimeException e){throw new ReaderFailure("DB-05-"+table,e);}
+    }
+    private void require(Set<String> names,String table,String... required){
+        for(String column:required)if(!names.contains(column))throw new ReaderFailure("DB-06-"+table+"-"+column,null);
+    }
     public List<Chat> chats(String source){return chats(source,null);}
     public List<Chat> chats(String source,Set<String> approved){
         List<Chat> result=new ArrayList<>();
         if(approved!=null&&approved.isEmpty())return result;
-        String query=hasSubject()?BackupSchema.CHATS_WITH_SUBJECT:BackupSchema.CHATS;
+        String query=subject?BackupSchema.CHATS_WITH_SUBJECT:BackupSchema.CHATS;
         if(approved!=null)query=query.replace("LIMIT 201","LIMIT 10001");
         try(Cursor c=db.rawQuery(query,null)){
             int inspected=0;
@@ -52,14 +85,15 @@ public final class BackupReader implements AutoCloseable {
                 if(approved==null||approved.contains(chat.id))result.add(chat);
                 if(approved!=null&&result.size()==approved.size())break;
             }
-        }
+        }catch(RuntimeException e){throw new ReaderFailure("DB-07",e);}
         return result;
     }
     public List<Message> messages(Chat chat,String source){return messages(chat,source,0,MAX_MESSAGES);}
     public List<Message> messages(Chat chat,String source,int offset,int limit){
         if(offset<0||offset>1_000_000||limit<1||limit>MAX_MESSAGES)throw new IllegalArgumentException("Invalid history page");
         List<Message> result=new ArrayList<>();BackupIdentity.Seen seen=new BackupIdentity.Seen();
-        try(Cursor c=db.rawQuery(BackupSchema.MESSAGE_PAGE,new String[]{Long.toString(chat.rowId),Integer.toString(limit),Integer.toString(offset)})){
+        String sql=sender?BackupSchema.MESSAGE_PAGE:BackupSchema.MESSAGE_PAGE.replace("s.raw_string","NULL").replace(" LEFT JOIN jid s ON s._id=m.sender_jid_row_id","");
+        try(Cursor c=db.rawQuery(sql,new String[]{Long.toString(chat.rowId),Integer.toString(limit),Integer.toString(offset)})){
             int rows=0;
             while(c.moveToNext()&&rows++<limit){
                 if(Thread.currentThread().isInterrupted())throw new IllegalStateException("Cancelled");
@@ -68,7 +102,7 @@ public final class BackupReader implements AutoCloseable {
                 String id=BackupIdentity.message(source,chat.address,key,outgoing,sender);
                 if(seen.accept(id)){String label=outgoing?"You":sender==null||sender.isEmpty()?"Unknown sender":"Sender "+BackupIdentity.stable("wa-backup-sender-v1",source,sender).substring(0,8);result.add(new Message(id,label,body,c.getLong(2),outgoing));}
             }
-        }
+        }catch(RuntimeException e){throw new ReaderFailure("DB-08",e);}
         return result;
     }
     @Override public void close(){db.close();}

@@ -58,7 +58,7 @@ public final class MainActivity extends Activity {
         scroll.addView(root);host=new FrameLayout(this);host.addView(scroll,new FrameLayout.LayoutParams(-1,-1));setContentView(host);
         root.setOnApplyWindowInsetsListener((v,insets)->{if(android.os.Build.VERSION.SDK_INT>=30){android.graphics.Insets bars=insets.getInsets(android.view.WindowInsets.Type.systemBars());v.setPadding(dp(16)+bars.left,dp(16)+bars.top,dp(16)+bars.right,dp(24)+bars.bottom);}return insets;});
         heading(root,"Bubbli",26);welcomeHero();
-        if(getPackageName().endsWith(".backuptrial4"))text(root,"Device test installation. Separate local workspace; not a production upgrade. Keep your existing Bubbli installed.",14,MUTED);
+        if(getPackageName().endsWith(".backuptrial5"))text(root,"Device test installation. Separate local workspace; not a production upgrade. Keep your existing Bubbli installed.",14,MUTED);
         button(root,"Import from WhatsApp backup",()->openReader(null));
         button(root,"Open Bubbli workspace",this::openSavedWorkspace);
         backupStatus=text(root,"Select an encrypted backup and review permitted conversations. Your existing saved chats are unchanged.",14,MUTED);
@@ -114,7 +114,7 @@ public final class MainActivity extends Activity {
         LinearLayout copy=new LinearLayout(this);copy.setOrientation(LinearLayout.VERTICAL);hero.addView(copy,new LinearLayout.LayoutParams(0,-2,1));
         heading(copy,"Stay in the loop",21);
         text(copy,"Bring your approved WhatsApp backup into Bubbli and find your context.",14,INK);
-        TextView badge=text(copy,"Backup preview 0.1.19",12,PURPLE);badge.setBackground(rounded(CARD,18,0));badge.setPadding(dp(10),dp(5),dp(10),dp(5));
+        TextView badge=text(copy,"Backup preview 0.1.20",12,PURPLE);badge.setBackground(rounded(CARD,18,0));badge.setPadding(dp(10),dp(5),dp(10),dp(5));
         android.widget.ImageView art=new android.widget.ImageView(this);art.setImageResource(R.drawable.hero_girl);art.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);art.setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         hero.addView(art,new LinearLayout.LayoutParams(dp(116),dp(134)));
     }

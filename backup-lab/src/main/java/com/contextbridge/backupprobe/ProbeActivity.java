@@ -58,7 +58,7 @@ public final class ProbeActivity extends Activity {
     private File privateDir;
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
-        integrated=getCallingActivity()!=null&&(getPackageName().equals("com.contextbridge.companion")||getPackageName().equals("com.contextbridge.companion.backuptrial")||getPackageName().equals("com.contextbridge.companion.backuptrial2")||getPackageName().equals("com.contextbridge.companion.backuptrial3")||getPackageName().equals("com.contextbridge.companion.backuptrial4"))&&getCallingActivity().getPackageName().equals(getPackageName());
+        integrated=getCallingActivity()!=null&&(getPackageName().equals("com.contextbridge.companion")||getPackageName().equals("com.contextbridge.companion.backuptrial")||getPackageName().equals("com.contextbridge.companion.backuptrial2")||getPackageName().equals("com.contextbridge.companion.backuptrial3")||getPackageName().equals("com.contextbridge.companion.backuptrial4")||getPackageName().equals("com.contextbridge.companion.backuptrial5"))&&getCallingActivity().getPackageName().equals(getPackageName());
         if(integrated&&getIntent().hasExtra("approved_backup_ids")){
             scopedRefresh=true;String[] ids=getIntent().getStringArrayExtra("approved_backup_ids");
             if(ids!=null&&ids.length<=200)for(String id:ids)if(id!=null&&id.matches("[a-f0-9]{64}"))approvedIds.add(id);
@@ -290,7 +290,19 @@ public final class ProbeActivity extends Activity {
             if("Unsupported or damaged full backup".equals(reason))return "FILE-03: The encrypted file is incomplete, damaged or uses an unsupported backup format.";
             return "FORMAT-02: The encrypted backup format could not be read. No messages were imported.";
         }
-        if("DATABASE".equals(stage))return "DB-01: The encryption key was accepted, but Bubbli could not read the backup’s conversation database.";
+        if("DATABASE".equals(stage)){
+            if(error instanceof BackupReader.ReaderFailure){
+                String code=((BackupReader.ReaderFailure)error).code;
+                if(code.equals("DB-02"))return code+": Key accepted. SQLite could not open the authenticated database.";
+                if(code.equals("DB-03"))return code+": Key accepted. SQLite could not configure a safe read-only connection.";
+                if(code.equals("DB-04"))return code+": Key accepted. A required conversation table did not pass integrity verification.";
+                if(code.startsWith("DB-05-"))return code+": Key accepted. A required conversation table is missing or unreadable.";
+                if(code.startsWith("DB-06-"))return code+": Key accepted. A required database field is missing.";
+                if(code.equals("DB-07"))return code+": Key accepted. Conversation listing failed.";
+                if(code.equals("DB-08"))return code+": Key accepted. Selected message reading failed.";
+            }
+            return "DB-01: Key accepted, but database processing could not be completed.";
+        }
         return "READ-01: Bubbli could not read the selected backup. Reconnect the folder and check available storage.";
     }
     private void runProbe(boolean readMessages){

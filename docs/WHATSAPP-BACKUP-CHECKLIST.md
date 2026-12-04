@@ -70,3 +70,8 @@ Do not mark a test complete merely because code has been committed.
 ## Real-device feedback: unclear result after key entry
 - [x] Distinguish backup discovered, key authenticated, database opened, chat selection and import acknowledgment. Add non-sensitive error categories and dialog; defer unlock callback until foreground and reviewed transfer until update gate is current.
 - [ ] Verify real backup and key on user's device; obtain only the visible error code, never a key or backup.
+
+## Device-reported DB-01
+- [x] User confirmed key authentication and successful decryption on a real backup.
+- [x] Check relevant ordinary tables, tolerate absent optional sender metadata, and report fixed schema/connection/integrity/query codes without private content.
+- [ ] Confirm real-device conversation listing and approved import with the updated reader; precise cause of DB-01 not established.
