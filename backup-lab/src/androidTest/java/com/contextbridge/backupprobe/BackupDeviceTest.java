@@ -11,6 +11,14 @@ import java.util.List;
 public final class BackupDeviceTest extends Instrumentation {
     @Override public void onCreate(Bundle args){super.onCreate(args);start();}
     private void check(boolean condition,String msg){if(!condition)throw new AssertionError(msg);}
+    private byte[] encryptFictionalDatabase(byte[] db,byte[] root)throws Exception{
+        byte[] nonce=new byte[16];new java.security.SecureRandom().nextBytes(nonce);
+        java.io.ByteArrayOutputStream z=new java.io.ByteArrayOutputStream();
+        try(java.util.zip.DeflaterOutputStream stream=new java.util.zip.DeflaterOutputStream(z)){stream.write(db);}
+        javax.crypto.Cipher cipher=javax.crypto.Cipher.getInstance("AES/GCM/NoPadding");
+        cipher.init(javax.crypto.Cipher.ENCRYPT_MODE,new javax.crypto.spec.SecretKeySpec(Crypt15Probe.derive(root),"AES"),new javax.crypto.spec.GCMParameterSpec(128,nonce));
+        java.io.ByteArrayOutputStream out=new java.io.ByteArrayOutputStream();out.write(new byte[]{20,26,18,10,16});out.write(nonce);out.write(cipher.doFinal(z.toByteArray()));out.write(java.security.MessageDigest.getInstance("MD5").digest(out.toByteArray()));return out.toByteArray();
+    }
     @Override public void onStart(){
         Bundle result=new Bundle();File fixture=null;
         try{
@@ -24,6 +32,24 @@ public final class BackupDeviceTest extends Instrumentation {
                 db.execSQL("INSERT INTO chat VALUES(1,1,NULL),(2,2,'Fictional group')");
                 db.execSQL("INSERT INTO message VALUES(1,1,'m1',0,1700000000000,'Earlier',0,1),(2,1,'m2',1,1700000000000,'Later tie',0,NULL),(3,2,'m3',0,1700000001000,'Group row',0,1),(4,2,'m4',0,1700000002000,'Excluded media',1,1)");
             }
+            byte[] testRoot=new byte[32];java.util.Arrays.fill(testRoot,(byte)11);
+            byte[] encrypted=encryptFictionalDatabase(java.nio.file.Files.readAllBytes(fixture.toPath()),testRoot);
+            File decoded=File.createTempFile("fictional-decrypted-",".db",c.getCacheDir());
+            try{
+                try(java.io.FileOutputStream out=new java.io.FileOutputStream(decoded)){Crypt15Probe.verify(encrypted,testRoot,out);}
+                try(BackupReader r=new BackupReader(decoded)){
+                    List<BackupReader.Chat> chats=r.chats("fictional-source");
+                    List<List<BackupReader.Message>> batches=new java.util.ArrayList<>();
+                    for(BackupReader.Chat chat:chats)batches.add(r.messages(chat,"fictional-source",0,20));
+                    ReviewedBackupBatch batch=ReviewedBackupBatch.create(chats,batches,java.util.Collections.emptyMap(),false);
+                    check(batch.chats==2&&batch.messages==3,"Authenticated database to reviewed batch");
+                    org.json.JSONObject envelope=new org.json.JSONObject(batch.payload);
+                    check(envelope.getBoolean("consent")&&envelope.getJSONObject("batch").getJSONArray("chats").length()==2,"Actual import envelope");
+                    check(batch.preview.contains("Earlier")&&batch.preview.contains("Later tie")&&!batch.preview.contains("Excluded media"),"Preview matches eligible messages");
+                    check(!batch.payload.contains("10000000000@s.whatsapp.net")&&!batch.payload.contains("Excluded media"),"No raw address or media transfer");
+                    check(batch.preview.indexOf("Earlier")<batch.preview.indexOf("Later tie"),"Chronological review");
+                }
+            }finally{decoded.delete();java.util.Arrays.fill(testRoot,(byte)0);}
             try(BackupReader r=new BackupReader(fixture)){
                 List<BackupReader.Chat> chats=r.chats("fictional-source");
                 check(chats.size()==2,"Expected two chats");

@@ -62,9 +62,11 @@ public final class BackupReader implements AutoCloseable {
         try(Cursor c=db.rawQuery(BackupSchema.MESSAGE_PAGE,new String[]{Long.toString(chat.rowId),Integer.toString(limit),Integer.toString(offset)})){
             int rows=0;
             while(c.moveToNext()&&rows++<limit){
+                if(Thread.currentThread().isInterrupted())throw new IllegalStateException("Cancelled");
+                String body=c.getString(3);if(body==null||body.trim().isEmpty()||body.length()>2000)continue;
                 String key=c.getString(0),sender=c.getString(4);boolean outgoing=c.getInt(1)==1;
                 String id=BackupIdentity.message(source,chat.address,key,outgoing,sender);
-                if(seen.accept(id)){String label=outgoing?"You":sender==null||sender.isEmpty()?"Unknown sender":"Sender "+BackupIdentity.stable("wa-backup-sender-v1",source,sender).substring(0,8);result.add(new Message(id,label,c.getString(3),c.getLong(2),outgoing));}
+                if(seen.accept(id)){String label=outgoing?"You":sender==null||sender.isEmpty()?"Unknown sender":"Sender "+BackupIdentity.stable("wa-backup-sender-v1",source,sender).substring(0,8);result.add(new Message(id,label,body,c.getLong(2),outgoing));}
             }
         }
         return result;

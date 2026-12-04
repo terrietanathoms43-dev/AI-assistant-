@@ -41,7 +41,12 @@ export function planBackupImport(current:SavedWorkspace,batch:unknown,consent:bo
   }
   fresh.sort((a,b)=>a.time.localeCompare(b.time));messages.push(...fresh);last=id;
  }
- const state:SavedWorkspace={...current,selectedChats,messages,lastImportedId:last};
+ // Keep dated backup messages chronological even when older pages are imported later.
+ // Preserve the positions and relative order of pre-existing legacy/manual rows.
+ const chronological=messages.filter(m=>m.id.startsWith(PREFIX)).sort((a,b)=>a.time.localeCompare(b.time)||a.id.localeCompare(b.id));
+ let index=0;
+ const ordered=messages.map(m=>m.id.startsWith(PREFIX)?chronological[index++]:m);
+ const state:SavedWorkspace={...current,selectedChats,messages:ordered,lastImportedId:last};
  try{const raw=JSON.stringify(state);if(raw.length>MAX_STORAGE_CHARS)return null;readWorkspace(raw);}catch{return null;}
  return {state,added,skipped};
 }

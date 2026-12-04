@@ -42,3 +42,11 @@ test("refresh adds only new messages to previously imported chats, and never rec
  assert.equal(planBackupImport(removed,refresh,true,true),null);
  assert.equal(planBackupImport(old.state,{version:1,chats:[...refresh.chats,{...batch.chats[1],id:hash("f")}]},true,true),null);
 });
+
+test("older history pages do not replace the latest message or reorder legacy rows",()=>{
+ const initial=planBackupImport(emptyWorkspace(),batch,true)!;
+ const older:BackupBatch={version:1,chats:[{...batch.chats[0],rows:[{id:hash("f"),sender:"You",timestamp:1600000000000,body:"Older page"}]}]};
+ const next=planBackupImport(initial.state,older,true)!;
+ assert.deepEqual(next.state.messages.map(m=>m.body),["Older page","Hello","Hello"]);
+ assert.equal(next.state.messages.at(-1)?.id,"backup:"+hash("d"));
+});

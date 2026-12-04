@@ -83,6 +83,10 @@ jobs:
         run: |
           javac -cp /tmp/backup-probe -d /tmp/backup-probe backup-lab/src/main/java/com/contextbridge/backupprobe/BackupInput.java backup-lab/tests/BackupInputTest.java
           java -cp /tmp/backup-probe com.contextbridge.backupprobe.BackupInputTest
+      - name: Short-lived foreground key tests
+        run: |
+          javac -d /tmp/backup-probe backup-lab/src/main/java/com/contextbridge/backupprobe/BackupSessionKey.java backup-lab/tests/BackupSessionKeyTest.java
+          java -cp /tmp/backup-probe com.contextbridge.backupprobe.BackupSessionKeyTest
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.11.1'
