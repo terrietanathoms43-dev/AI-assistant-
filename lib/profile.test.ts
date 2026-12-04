@@ -16,3 +16,6 @@ test("human avatar picker preserves every stored avatar identifier",()=>{
 });
 
 test("all 96 character choices validate and unsafe photo formats are rejected",()=>{let n=0;for(const group of ["female","male"] as const)for(const style of collections[group])for(const tone of skinTones){assert.equal(validVariant(group+":"+style.id+":"+tone.id),true);n++;}assert.equal(n,96);assert.equal(validVariant("female:fade:deep"),false);assert.equal(validVariant("male:fade:unknown"),false);assert.equal(validPhoto("data:image/svg+xml;base64,AAAA"),false);assert.equal(validPhoto("https://example.com/photo.jpg"),false);assert.equal(validPhoto(null),true);});
+
+import {characters,characterGroups,getCharacter} from "./avatar-catalog.ts";
+test("unique character library includes two individually named people per gender and heritage group",()=>{assert.equal(characters.length,24);assert.equal(new Set(characters.map(c=>c.id)).size,24);assert.equal(new Set(characters.map(c=>c.hairstyle)).size,24);for(const g of characterGroups)for(const gender of ["female","male"])assert.equal(characters.filter(c=>c.group===g.id&&c.gender===gender).length,2);for(const c of characters){assert.equal(validVariant("character:"+c.id),true);assert.equal(getCharacter("character:"+c.id)?.name,c.name);}assert.equal(validVariant("character:unknown"),false);});

@@ -102,3 +102,6 @@ Keep neutral profile surfaces; provide female and male character collections, si
 
 ## Audit: gallery selection and backup integrity
 The Android gallery picker is restricted to the trusted profile page and explicitly selected images; no general WebView file access, storage permission, or Javascript native bridge is added. Selected raster images are bounded, decoded and re-encoded before handoff. Browser crop uses the same geometry as the output. Android 0.1.24 requires a compatible signed release before updating existing installations; older apps can use the phone browser for profile photos. Never replace a cloud snapshot with an empty workspace after local storage loss; persist even an empty initialized workspace at setup.
+
+## Individually illustrated profile characters
+Replace the repetitive recolor picker with 24 individually named characters, two per gender in six heritage-inspired collections. Each has a distinct hair silhouette, palette, face outline, expression and accessory combination. Collections are optional browsing labels, not inferred or stored ethnicity. Keep existing saved variants readable, initials, private photo upload, crop, neutral profile surfaces and compact navigation unchanged. No extra identity collection.

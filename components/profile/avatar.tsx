@@ -1,4 +1,5 @@
 import Image from "next/image";
+import {getCharacter} from "@/lib/avatar-catalog";
 import {portraitVariant,skinTones,validPhoto,type ProfileAppearance} from "@/lib/profile";
 const palettes=[["#FBE1D8","#F397A8"],["#DFEDE7","#70B6A4"],["#F3E4F8","#B796D8"],["#FDEBBF","#E8A65F"],["#E0ECFC","#83A6D9"],["#FBE3E8","#DA849A"],["#E6EBD5","#93A86F"],["#F2E5D9","#CBA184"]];
 const styles=["puff","pigtails","braids","locs","bob","long","bun","curly","fade","waves","afro","twists","cornrows","sidepart"];
@@ -17,6 +18,8 @@ export function ProfileAvatar({profile,small=false}:{profile:ProfileAppearance;s
  if(profile.avatar_photo&&validPhoto(profile.avatar_photo))return <Image unoptimized src={profile.avatar_photo} alt="" width={256} height={256} className={cls+" object-cover"}/>;
  const initials=profile.display_name.trim().split(/\s+/).slice(0,2).map(x=>x.slice(0,1).toUpperCase()).join("")||"B";
  if(profile.avatar_style==="initials"&&!profile.avatar_variant)return <span aria-hidden="true" className={"grid "+cls+" place-items-center bg-neutral-200 font-semibold text-neutral-700 dark:bg-neutral-700 dark:text-neutral-100"}>{initials}</span>;
+ const character=getCharacter(profile.avatar_variant);
+ if(character)return <Image unoptimized src={"/avatars/"+character.id+".svg"} alt="" width={112} height={112} className={cls}/>;
  const [gender,style,tone]=portraitVariant(profile).split(":"),female=gender==="female",skin=skinTones.find(t=>t.id===tone)??skinTones[2],idx=Math.max(0,styles.indexOf(style)),[bg,shirt]=palettes[idx%palettes.length];
  const hair=tone==="fair"&&["bob","long","sidepart"].includes(style)?"#A56943":tone==="light"?"#604034":"#362731";
  return <svg aria-hidden="true" focusable="false" viewBox="0 0 112 112" className={cls}><rect width="112" height="112" fill={bg}/><circle cx="56" cy="56" r="45" fill="#FFFFFF" opacity=".34"/>
