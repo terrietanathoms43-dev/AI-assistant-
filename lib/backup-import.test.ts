@@ -15,7 +15,7 @@ test("same display names remain separate and renamed labels are preserved",()=>{
  first.state.selectedChats[0].label="Renamed";
  const later:BackupBatch={version:1,chats:[{...batch.chats[0],rows:[{...batch.chats[0].rows[0],id:hash("e")}]}]};
  const next=planBackupImport(first.state,later,true)!;
- assert.equal(next.state.selectedChats.length,2);assert.equal(next.state.messages.at(-1)?.conversation,"Renamed");
+ assert.equal(next.state.selectedChats.length,2);assert.equal(next.state.messages.find(m=>m.id==="backup:"+hash("e"))?.conversation,"Renamed");
 });
 test("invalid rows and cross-chat identifier collisions fail without changing state",()=>{
  const empty=emptyWorkspace();
