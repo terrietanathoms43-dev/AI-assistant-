@@ -57,7 +57,7 @@ final class WebWorkspace {
   s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
   s.setJavaScriptCanOpenWindowsAutomatically(false);s.setSupportMultipleWindows(false);
   s.setSafeBrowsingEnabled(true);
-  s.setUserAgentString(s.getUserAgentString()+" BubbliCompanion/0.1.29");
+  s.setUserAgentString(s.getUserAgentString()+" BubbliCompanion/0.1.30");
   CookieManager.getInstance().setAcceptThirdPartyCookies(web,false);
   web.setWebChromeClient(new WebChromeClient(){
    @Override public void onPermissionRequest(PermissionRequest request){request.deny();}

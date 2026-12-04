@@ -46,6 +46,12 @@ jobs:
           assert len(listeners)==1 and listeners[0].get(ns+'permission')=='android.permission.BIND_NOTIFICATION_LISTENER_SERVICE'
           assert not any(x.get(ns+'name')=='android.permission.BIND_ACCESSIBILITY_SERVICE' for x in root.iter('uses-permission'))
           PY
+      - name: Verify user-approved screen capture remains available
+        run: |
+          if grep -R -nE 'FLAG_SECURE|setScreenCaptureDisabled\(' android/app/src/main/java backup-lab/src/main/java; then
+            echo 'Screen capture restrictions must not be reintroduced without user approval.'
+            exit 1
+          fi
       - name: Smart reply safety unit tests
         run: |
           mkdir -p /tmp/bubbli-reply-test

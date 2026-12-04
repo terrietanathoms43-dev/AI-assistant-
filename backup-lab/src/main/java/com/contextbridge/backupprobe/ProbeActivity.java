@@ -9,7 +9,6 @@ import android.database.Cursor;
 import java.util.ArrayList;
 import java.util.List;
 import android.text.InputType;
-import android.view.WindowManager;
 import android.widget.*;
 import java.io.*;
 import java.util.Arrays;
@@ -75,7 +74,6 @@ public final class ProbeActivity extends Activity {
         privateDir=new File(getCacheDir(),"backup-preview");
         privateDir.mkdirs();
         // Cleanup runs under the same lock as decryption, not while another reader is active.
-        getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         ScrollView scroll=new ScrollView(this);LinearLayout body=new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);int p=(int)(20*getResources().getDisplayMetrics().density);body.setPadding(p,p*2,p,p);
         scroll.addView(body);setContentView(scroll);

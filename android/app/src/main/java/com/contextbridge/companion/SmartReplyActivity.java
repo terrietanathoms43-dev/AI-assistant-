@@ -8,7 +8,7 @@ import android.widget.*;
 import java.util.*;
 public final class SmartReplyActivity extends Activity{
  LinearLayout root;String selected;
- @Override public void onCreate(Bundle b){super.onCreate(b);getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);selected=getIntent().getStringExtra("item");}
+ @Override public void onCreate(Bundle b){super.onCreate(b);selected=getIntent().getStringExtra("item");}
  @Override public void onResume(){super.onResume();render();}
  @Override public void onRequestPermissionsResult(int request,String[] permissions,int[] results){super.onRequestPermissionsResult(request,permissions,results);render();}
  void text(String s){TextView t=new TextView(this);t.setText(s);t.setTextSize(15);t.setPadding(0,10,0,10);root.addView(t);}
