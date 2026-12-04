@@ -117,3 +117,6 @@ Support up to 250 prior messages from compatible notifications, accumulating in 
 
 ## Imported history for smart replies (0.1.28)
 Explicit per-account, per-notification-shortcut link to exact imported individual chat ID; do not infer identity from names. WebView bridge reads current signed-in workspace at generation time, no native persisted plaintext copy. Reject missing, deleted, wrong-account or unavailable linked archives; no fallback silently. Full imported text within bounded model input budget, otherwise scan entire archive for recent, relevant and time-spread evidence; show total and included counts. Recent notifications remain separate. Background generation and auto-send defaults unchanged. Only already imported text, not unimported WhatsApp history; existing workspace/import size limits apply. Physical device testing required.
+
+## Larger workspace storage
+Account-scoped IndexedDB workspace snapshots support up to 50 million serialized characters, subject to actual device quota. Legacy localStorage migrates without deletion. Transactional revision checks prevent stale overwrite; import success only after durable commit. Gzip before AES-GCM encryption increases effective backup capacity; old v1 envelopes remain decryptable. Existing 4 MB encrypted transport cap remains, so incompressible archives may need future chunked backup support.

@@ -1,7 +1,7 @@
 import type {Message,SelectedChat,Topic,AssistantThread} from "./types";
 import {resolveBackupSenders} from "./intelligence.ts";
 export type SavedWorkspace={version:1;messages:Message[];selectedChats:SelectedChat[];topics:Topic[];assistantName:string;threads:AssistantThread[];activeThread:string;lastImportedId:string};
-export const MAX_STORAGE_CHARS=2_000_000;
+export const MAX_STORAGE_CHARS=50_000_000;
 export function emptyWorkspace():SavedWorkspace{return {version:1,messages:[],selectedChats:[],topics:[],assistantName:"Bubbli",threads:[{id:"initial",title:"New chat",turns:[],scope:"all"}],activeThread:"initial",lastImportedId:""};}
 function str(value:unknown,max:number):value is string{return typeof value==="string"&&value.length<=max;}
 function record(value:unknown):value is Record<string,unknown>{return !!value&&typeof value==="object"&&!Array.isArray(value);}

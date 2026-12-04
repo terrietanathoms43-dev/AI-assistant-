@@ -1,15 +1,16 @@
 "use client";
-import {useEffect} from "react";
+import {useEffect,useRef} from "react";
 import {usePathname,useRouter} from "next/navigation";
 import {useWorkspace} from "./provider";
 import {archiveCatalog,archiveForChat} from "@/lib/smart-reply-archive";
 type Receiver=(raw:string)=>"pending"|"imported"|"rejected";
 declare global {interface Window{__bubbliDirectImport?:Receiver;__bubbliBackupRefreshScope?:()=>string[];__bubbliReplyArchive?:(owner:string,chatId:string|null)=>unknown}}
 export function DirectAndroidImport(){
- const {importBackup,backupRefreshScope,accountScope,readBackupSource}=useWorkspace();
- const router=useRouter(),pathname=usePathname();
+ const {importBackup,backupRefreshScope,accountScope,selectedChats,messages}=useWorkspace();
+ const router=useRouter(),pathname=usePathname();const pendingRef=useRef(new Map<string,"pending"|"imported"|"rejected">());
  useEffect(()=>{
   if(!navigator.userAgent.includes("BubbliCompanion/"))return;
+  const pending=pendingRef.current;
   const receive:Receiver=raw=>{
    if(typeof raw!=="string"||raw.length>200000)return "rejected";
    try{
@@ -17,17 +18,18 @@ export function DirectAndroidImport(){
     if(!envelope||typeof envelope!=="object"||!("type" in envelope)||envelope.type!=="bubbli-reviewed-backup"||!("consent" in envelope)||envelope.consent!==true||!("batch" in envelope))return "rejected";
     if("refreshOnly" in envelope&&typeof envelope.refreshOnly!=="boolean")return "rejected";
     if(pathname!=="/conversations"){router.push("/conversations");return "pending";}
-    return importBackup(envelope.batch,true,"refreshOnly" in envelope&&envelope.refreshOnly===true)?"imported":"rejected";
+    const prior=pending.get(raw);if(prior){if(prior!=="pending")pending.delete(raw);return prior;}
+    pending.set(raw,"pending");void importBackup(envelope.batch,true,"refreshOnly" in envelope&&envelope.refreshOnly===true).then(result=>pending.set(raw,result?"imported":"rejected")).catch(()=>pending.set(raw,"rejected"));return "pending";
    }catch{return "rejected";}
   };
   const archive=(owner:string,chatId:string|null)=>{
    if(!accountScope||owner!==accountScope)return null;
-   try{const state=readBackupSource(false);if(!state)return null;return chatId===null?archiveCatalog(state.selectedChats,state.messages):archiveForChat(state.selectedChats,state.messages,chatId);}catch{return null;}
+   return chatId===null?archiveCatalog(selectedChats,messages):archiveForChat(selectedChats,messages,chatId);
   };
   window.__bubbliReplyArchive=archive;
   window.__bubbliDirectImport=receive;
   window.__bubbliBackupRefreshScope=backupRefreshScope;
   return ()=>{if(window.__bubbliReplyArchive===archive)delete window.__bubbliReplyArchive;if(window.__bubbliDirectImport===receive)delete window.__bubbliDirectImport;if(window.__bubbliBackupRefreshScope===backupRefreshScope)delete window.__bubbliBackupRefreshScope;};
- },[importBackup,backupRefreshScope,accountScope,readBackupSource,pathname,router]);
+ },[importBackup,backupRefreshScope,accountScope,selectedChats,messages,pathname,router]);
  return null;
 }

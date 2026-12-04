@@ -24,3 +24,5 @@ test("device-held nonextractable key supports automatic snapshots and recovery w
  assert.deepEqual(await decryptBackup(two,password,owner),next);
  assert.notEqual(await backupDigest(JSON.stringify(state)),await backupDigest(JSON.stringify(next)));
 });
+
+test("large repetitive history compresses before encryption and round trips",async()=>{const s=emptyWorkspace();s.selectedChats=[{id:"a",label:"Alex",kind:"individual"}];s.messages=Array.from({length:5000},(_,i)=>({id:String(i),chatId:"a",conversation:"Alex",sender:"Alex",body:"example conversation ".repeat(30),time:"2025-01-01",source:"excerpt",imported:true}));assert.ok(JSON.stringify(s).length>2000000);const enc=await encryptBackup(s,"large test password","owner");assert.equal(parseEnvelope(enc).version,2);assert.ok(enc.length<1000000);assert.deepEqual(await decryptBackup(enc,"large test password","owner"),s);});
