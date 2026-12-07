@@ -463,3 +463,31 @@ test("native companion preserves compact approved chrome and does not double-pad
  await page.screenshot({path:info.outputPath("native-compact-assistant.png"),fullPage:true});
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
 });
+
+
+test("mobile-style inbox search and dark chat surfaces",async({page},info)=>{
+ await seedEvidence(page);await page.goto("/conversations");
+ const inbox=page.getByRole("region",{name:"Chat inbox"});
+ const input=inbox.getByRole("textbox",{name:"Search conversations"});
+ await input.fill("Product workshop");
+ await expect(inbox.getByRole("button",{name:"Open conversation Study group"})).toHaveCount(0);
+ await inbox.getByRole("button",{name:"Clear chat search"}).click();
+ await expect(input).toHaveValue("");
+ await expect(inbox.getByRole("button",{name:"Open conversation Study group"})).toBeVisible();
+ await page.goto("/settings");
+ await page.getByRole("button",{name:"Dark",exact:true}).click();
+ await page.goto("/conversations");
+ await expect(page.locator("html")).toHaveClass(/dark/);
+ await expect(inbox.getByRole("button",{name:"Open conversation Product workshop"}).locator("time")).toBeVisible();
+ await inbox.getByRole("button",{name:"Open conversation Product workshop"}).click();
+ await expect(page.locator(".bubbli-chat-detail-header")).toBeVisible();
+ if((page.viewportSize()?.width??1280)<768)await expect(page.locator(".bubbli-mobile-header")).toBeHidden();
+ await page.getByRole("button",{name:"Search messages"}).click();
+ await page.getByRole("textbox",{name:"Search messages"}).fill("missing fictional text");
+ await page.getByRole("button",{name:"Clear message search"}).click();
+ await expect(page.getByRole("textbox",{name:"Search messages"})).toHaveValue("");
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
+ await page.screenshot({path:info.outputPath("dark-conversation-refinement.png"),fullPage:true});
+ await page.getByRole("button",{name:"Back to chats"}).click();
+ await expect(inbox).toBeVisible();
+});
