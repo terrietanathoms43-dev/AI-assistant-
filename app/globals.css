@@ -251,3 +251,90 @@
 .bubbli-nav-destination:active .bubbli-nav-indicator,.bubbli-inbox-list button:active{background:var(--accent);}
 @media(pointer:coarse){.bubbli-action:not(.bubbli-send-button):not(.bubbli-new-chat){min-height:48px;}.bubbli-inbox-search{min-height:48px;}.bubbli-filter-chip{min-width:48px;min-height:48px;}}
 @media(prefers-reduced-motion:reduce){.bubbli-action,.bubbli-nav-destination{transition:none!important;}}
+
+
+/* Native-feeling workspace refinement. Keep approved compact chrome and brand artwork. */
+:root {
+ --chat-surface:#fffcff;
+ --chat-outgoing:#ede0fb;
+ --chat-outgoing-ink:#30203e;
+ --chat-incoming:#fffaff;
+ --chat-divider:#eee6f3;
+ --native-press:rgba(105,69,150,.12);
+ --chat-wallpaper:linear-gradient(155deg,#f9f5fc,#f3edf8);
+}
+.dark {
+ /* Warm aubergine instead of flat gray; harmonize with the Android companion. */
+ --background:#191522; --foreground:#f4effa;
+ --card:#241e30; --sidebar:#1e1929;
+ --border:#514460; --muted:#30283c; --muted-foreground:#c4b9d1;
+ --primary:#d7bfff; --primary-foreground:#26163e;
+ --ring:#c4a4f5; --link:#d9c4fb;
+ --sidebar-accent:#3c2d51; --accent:#352b44;
+ --welcome:#30233f; --welcome-border:#59446f;
+ --violet-soft:#403054; --violet-ink:#e1cbff;
+ --mint-soft:#243e36; --mint-ink:#a6e8c7;
+ --peach-soft:#49352e; --peach-ink:#ffd1b4;
+ --blush-soft:#493044; --blush-ink:#f9c7e2;
+ --sky-soft:#29394f; --butter-ink:#f8df9c;
+ --hero-glow-start:#382941; --hero-glow-end:#302344;
+ --hero-action-top:#30263d; --hero-action-bottom:#261f32;
+ --hero-action-border:#514063;
+ --hero-action-shadow:0 2px 10px rgba(0,0,0,.13);
+ --chat-surface:#241e30; --chat-outgoing:#493660;
+ --chat-outgoing-ink:#fff2ff; --chat-incoming:#2b2338;
+ --chat-divider:#3b3049; --native-press:rgba(215,191,255,.15);
+ --chat-wallpaper:linear-gradient(155deg,#191522,#21192d);
+}
+.bubbli-inbox-list {background:var(--chat-surface);border-color:var(--chat-divider);}
+.bubbli-inbox-list>button {min-height:68px;border-color:var(--chat-divider);}
+.bubbli-inbox-list>button:active {background:var(--accent);}
+.bubbli-inbox-list>button:focus-visible {outline-offset:-3px;}
+.bubbli-chat-time {font-variant-numeric:tabular-nums;}
+.bubbli-chat-bubble-in {background:var(--chat-incoming);color:var(--foreground);border-color:var(--chat-divider);}
+.bubbli-chat-bubble-out,.bubbli-user-bubble {background:var(--chat-outgoing);color:var(--chat-outgoing-ink);box-shadow:none;}
+.bubbli-assistant-paper {background-image:var(--doodle-pattern),var(--chat-wallpaper);}
+.bubbli-assistant-bubble {background:var(--chat-incoming);border-color:var(--chat-divider);box-shadow:none;}
+.bubbli-assistant-header,.bubbli-assistant-composer {background:var(--card);}
+.bubbli-composer-field {background:var(--background);}
+.bubbli-message-input::placeholder,.bubbli-inbox-search input::placeholder {color:var(--muted-foreground);opacity:1;}
+.bubbli-mobile-header,.bubbli-mobile-nav {background:var(--card);}
+.bubbli-action:not(:disabled):active,.bubbli-secondary-action:not(:disabled):active,.bubbli-native-icon:active,.bubbli-nav-destination:active {
+ box-shadow:inset 0 0 0 100px var(--native-press);
+}
+.bubbli-native-icon {touch-action:manipulation;transition:background-color .12s;}
+.bubbli-chat-detail-header {background:var(--card);z-index:11;}
+@media(max-width:767px){
+ .bubbli-inbox-list {border-radius:12px;}
+ .bubbli-inbox-list>button {padding-block:10px;}
+ .bubbli-canvas:has(.bubbli-chat-detail) .bubbli-mobile-header {display:none;}
+ .bubbli-canvas:has(.bubbli-chat-detail) .bubbli-workspace-main {padding-top:0;}
+ .bubbli-chat-detail-header {position:sticky;top:0;margin-inline:-12px;padding-inline:8px;border-width:0 0 1px;border-radius:0;}
+ .bubbli-chat-detail-header .bubbli-inbox-avatar {width:36px;height:36px;}
+ .bubbli-chat-detail-header .bubbli-inbox-avatar>svg:not(:first-child){width:28px;height:28px;}
+ .bubbli-chat-detail .bubbli-assistant-paper {border-radius:12px;}
+ .bubbli-assistant-bubble {max-width:96%;}
+}
+@media(prefers-reduced-motion:reduce){.bubbli-native-icon{transition:none;}}
+
+.bubbli-secondary-action {touch-action:manipulation;-webkit-tap-highlight-color:transparent;}
+
+/* Native-feeling sheets and compact chrome. */
+.bubbli-chat-row {user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:pan-y;}
+.bubbli-action-sheet {width:min(440px,calc(100% - 24px));overscroll-behavior:contain;}
+.bubbli-sheet-handle {touch-action:none;}
+@keyframes bubbli-sheet-in {from{opacity:.65;transform:translateY(16px);}to{opacity:1;transform:translateY(0);}}
+.bubbli-action-sheet[open]{animation:bubbli-sheet-in .16s ease-out;}
+@media(max-width:767px){
+ .bubbli-action-sheet {inset:auto 0 0;margin:0;width:100%;border-radius:24px 24px 0 0;padding-bottom:env(safe-area-inset-bottom);}
+ .bubbli-sheet-handle {display:flex;}
+ .bubbli-canvas[data-native-companion="true"] .bubbli-action-sheet {padding-bottom:0;}
+ .bubbli-canvas[data-native-companion="true"] .bubbli-assistant-composer .bubbli-send-button {min-height:44px;height:44px;}
+}
+@media(prefers-reduced-motion:reduce){.bubbli-action-sheet[open]{animation:none;}}
+
+.bubbli-thinking-dot {width:6px;height:6px;border-radius:50%;background:var(--violet-ink);animation:bubbli-pulse 1.2s ease-in-out infinite;}
+.bubbli-thinking-dot:nth-child(2){animation-delay:.15s;}
+.bubbli-thinking-dot:nth-child(3){animation-delay:.3s;}
+@keyframes bubbli-pulse {0%,80%,100%{opacity:.45;transform:translateY(0);}40%{opacity:1;transform:translateY(-3px);}}
+@media(prefers-reduced-motion:reduce){.bubbli-thinking-dot{animation:none;}}

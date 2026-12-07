@@ -112,7 +112,7 @@ public final class MainActivity extends Activity {
         catch(Exception e){backupStatus.setText("Unable to open Bubbli. Retry the reviewed backup transfer.");}
     }
     private void openSavedWorkspace(){if(blocked())return;try{workspace().openSaved();}catch(Exception e){Toast.makeText(this,"Could not open Bubbli. Please try again.",Toast.LENGTH_LONG).show();}}
-    @Override public void onBackPressed(){if(blocked()){finish();return;}if(webWorkspace!=null&&webWorkspace.visible()){webWorkspace.hide();return;}super.onBackPressed();}
+    @Override public void onBackPressed(){if(blocked()){finish();return;}if(webWorkspace!=null&&webWorkspace.visible()){webWorkspace.goBack();return;}super.onBackPressed();}
     @Override protected void onResume(){super.onResume();if(updateGate!=null)updateGate.resume();}
     @Override protected void onPause(){if(updateGate!=null)updateGate.pause();super.onPause();}
     @Override protected void onDestroy(){reviewedBackupBatch=null;deferredIntent=null;if(updateGate!=null)updateGate.destroy();if(webWorkspace!=null)webWorkspace.destroy();super.onDestroy();}
@@ -127,7 +127,7 @@ public final class MainActivity extends Activity {
         LinearLayout copy=new LinearLayout(this);copy.setOrientation(LinearLayout.VERTICAL);hero.addView(copy,new LinearLayout.LayoutParams(0,-2,1));
         heading(copy,"Stay in the loop",21);
         text(copy,"Bring your approved WhatsApp backup into Bubbli and find your context.",14,INK);
-        TextView badge=text(copy,"Backup preview 0.1.32",12,PURPLE);badge.setBackground(rounded(CARD,18,0));badge.setPadding(dp(10),dp(5),dp(10),dp(5));
+        TextView badge=text(copy,"Backup preview 0.1.33",12,PURPLE);badge.setBackground(rounded(CARD,18,0));badge.setPadding(dp(10),dp(5),dp(10),dp(5));
         android.widget.ImageView art=new android.widget.ImageView(this);art.setImageResource(R.drawable.hero_girl);art.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);art.setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         hero.addView(art,new LinearLayout.LayoutParams(dp(116),dp(134)));
     }

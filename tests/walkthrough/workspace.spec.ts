@@ -182,7 +182,7 @@ test("Chats inbox categories and conversation selection",async({page},info)=>{
  await page.getByRole("button",{name:"Chat summary",exact:true}).click();
  await page.getByRole("button",{name:"Manage chat"}).click();
  await expect(page.getByRole("button",{name:"Rename",exact:true})).toBeVisible();
- await page.getByRole("button",{name:"Manage chat"}).click();
+ await page.getByRole("button",{name:"Close manage chat"}).click();
  await page.screenshot({path:info.outputPath("simplified-conversation.png"),fullPage:true});
  await page.getByRole("button",{name:"Back to chats"}).click();
  await inbox.getByRole("button",{name:"Filter chats"}).click();await inbox.getByLabel("Filter by category").selectOption("Study");
@@ -462,4 +462,67 @@ test("native companion preserves compact approved chrome and does not double-pad
  expect(await composer.evaluate(n=>getComputedStyle(n).paddingBottom)).toBe("3px");
  await page.screenshot({path:info.outputPath("native-compact-assistant.png"),fullPage:true});
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
+});
+
+
+test("mobile-style inbox search and dark chat surfaces",async({page},info)=>{
+ await seedEvidence(page);await page.goto("/conversations");
+ const inbox=page.getByRole("region",{name:"Chat inbox"});
+ const input=inbox.getByRole("textbox",{name:"Search conversations"});
+ await input.fill("Product workshop");
+ await expect(inbox.getByRole("button",{name:"Open conversation Study group"})).toHaveCount(0);
+ await inbox.getByRole("button",{name:"Clear chat search"}).click();
+ await expect(input).toHaveValue("");
+ await expect(inbox.getByRole("button",{name:"Open conversation Study group"})).toBeVisible();
+ await page.goto("/settings");
+ await page.getByRole("button",{name:"Dark",exact:true}).click();
+ await page.goto("/conversations");
+ await expect(page.locator("html")).toHaveClass(/dark/);
+ await expect(inbox.getByRole("button",{name:"Open conversation Product workshop"}).locator("time")).toBeVisible();
+ await inbox.getByRole("button",{name:"Open conversation Product workshop"}).click();
+ await expect(page.locator(".bubbli-chat-detail-header")).toBeVisible();
+ if((page.viewportSize()?.width??1280)<768)await expect(page.locator(".bubbli-mobile-header")).toBeHidden();
+ await page.getByRole("button",{name:"Search messages"}).click();
+ await page.getByRole("textbox",{name:"Search messages"}).fill("missing fictional text");
+ await page.getByRole("button",{name:"Clear message search"}).click();
+ await expect(page.getByRole("textbox",{name:"Search messages"})).toHaveValue("");
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
+ await page.screenshot({path:info.outputPath("dark-conversation-refinement.png"),fullPage:true});
+ await page.getByRole("button",{name:"Back to chats"}).click();
+ await expect(inbox).toBeVisible();
+});
+
+test("chat action sheet supports contextual opening and platform back",async({page},info)=>{
+ await seedEvidence(page);await page.goto("/conversations");
+ const row=page.getByRole("button",{name:"Open conversation Product workshop"});
+ await row.dispatchEvent("contextmenu");
+ const sheet=page.getByRole("dialog",{name:"Manage chat"});
+ await expect(sheet).toBeVisible();
+ await expect(sheet.getByRole("button",{name:"Rename",exact:true})).toBeVisible();
+ const handled=()=>page.evaluate(()=>!window.dispatchEvent(new Event("bubbli:back",{cancelable:true})));
+ expect(await handled()).toBe(true);
+ await expect(sheet).toHaveCount(0);
+ await page.getByRole("button",{name:"Search messages"}).click();
+ expect(await handled()).toBe(true);
+ await expect(page.getByRole("textbox",{name:"Search messages"})).toHaveCount(0);
+ expect(await handled()).toBe(true);
+ await expect(row).toBeVisible();
+ await page.getByRole("button",{name:"Chat options",exact:true}).click();
+ await expect(page.getByRole("dialog",{name:"Chat options"})).toBeVisible();
+ await page.screenshot({path:info.outputPath("chat-action-sheet.png")});
+ await page.keyboard.press("Escape");
+ await expect(page.getByRole("dialog",{name:"Chat options"})).toHaveCount(0);
+});
+
+test("assistant platform back closes history before leaving conversation",async({page},info)=>{
+ test.skip(!info.project.name.startsWith("phone"));
+ await page.goto("/assistant");
+ await page.getByRole("button",{name:"Chat history"}).click();
+ await expect(page.getByRole("dialog",{name:"Your chats"})).toBeVisible();
+ const back=()=>page.evaluate(()=>!window.dispatchEvent(new Event("bubbli:back",{cancelable:true})));
+ expect(await back()).toBe(true);
+ await expect(page.getByRole("dialog",{name:"Your chats"})).toBeHidden();
+ await expect(page.getByRole("textbox",{name:"Message assistant"})).toBeVisible();
+ expect(await back()).toBe(true);
+ await expect(page).toHaveURL(/\/$/);
 });
