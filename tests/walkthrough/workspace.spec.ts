@@ -182,7 +182,7 @@ test("Chats inbox categories and conversation selection",async({page},info)=>{
  await page.getByRole("button",{name:"Chat summary",exact:true}).click();
  await page.getByRole("button",{name:"Manage chat"}).click();
  await expect(page.getByRole("button",{name:"Rename",exact:true})).toBeVisible();
- await page.getByRole("button",{name:"Manage chat"}).click();
+ await page.getByRole("button",{name:"Close manage chat"}).click();
  await page.screenshot({path:info.outputPath("simplified-conversation.png"),fullPage:true});
  await page.getByRole("button",{name:"Back to chats"}).click();
  await inbox.getByRole("button",{name:"Filter chats"}).click();await inbox.getByLabel("Filter by category").selectOption("Study");
@@ -490,4 +490,26 @@ test("mobile-style inbox search and dark chat surfaces",async({page},info)=>{
  await page.screenshot({path:info.outputPath("dark-conversation-refinement.png"),fullPage:true});
  await page.getByRole("button",{name:"Back to chats"}).click();
  await expect(inbox).toBeVisible();
+});
+
+test("chat action sheet supports contextual opening and platform back",async({page},info)=>{
+ await seedEvidence(page);await page.goto("/conversations");
+ const row=page.getByRole("button",{name:"Open conversation Product workshop"});
+ await row.dispatchEvent("contextmenu");
+ const sheet=page.getByRole("dialog",{name:"Manage chat"});
+ await expect(sheet).toBeVisible();
+ await expect(sheet.getByRole("button",{name:"Rename",exact:true})).toBeVisible();
+ const handled=()=>page.evaluate(()=>!window.dispatchEvent(new Event("bubbli:back",{cancelable:true})));
+ expect(await handled()).toBe(true);
+ await expect(sheet).toHaveCount(0);
+ await page.getByRole("button",{name:"Search messages"}).click();
+ expect(await handled()).toBe(true);
+ await expect(page.getByRole("textbox",{name:"Search messages"})).toHaveCount(0);
+ expect(await handled()).toBe(true);
+ await expect(row).toBeVisible();
+ await page.getByRole("button",{name:"Chat options",exact:true}).click();
+ await expect(page.getByRole("dialog",{name:"Chat options"})).toBeVisible();
+ await page.screenshot({path:info.outputPath("chat-action-sheet.png")});
+ await page.keyboard.press("Escape");
+ await expect(page.getByRole("dialog",{name:"Chat options"})).toHaveCount(0);
 });
