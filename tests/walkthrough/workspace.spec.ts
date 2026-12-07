@@ -463,3 +463,22 @@ test("native companion preserves compact approved chrome and does not double-pad
  await page.screenshot({path:info.outputPath("native-compact-assistant.png"),fullPage:true});
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
 });
+
+
+test("Dot setup is honest and opens only the fictional browser preview",async({page})=>{
+ await seedEvidence(page);
+ await page.goto("/connections");
+ const dot=page.getByRole("region",{name:"Connect your Dot"});
+ await expect(dot.getByText("Not connected",{exact:true})).toBeVisible();
+ await dot.getByRole("button",{name:"Set up Dot"}).click();
+ await expect(dot.getByText(/private WhatsApp chats and encrypted backups are not shared/)).toBeVisible();
+ await expect(dot.getByRole("link",{name:"Open Dots"})).toHaveAttribute("href","https://chatgpt.com/dots");
+ await expect(dot.getByRole("link",{name:"View sample"})).toHaveAttribute("href","/agent-preview");
+ await page.goto("/agent-preview");
+ await expect(page.getByRole("heading",{name:"Bubbli sample conversations"})).toBeVisible();
+ await expect(page.getByText(/The workshop starts Thursday at 2 PM/)).toBeVisible();
+ await expect(page.getByText("Could you review the probability worksheet before Friday?",{exact:true})).toBeVisible();
+ await expect(page.getByText("Fictional samples only.",{exact:false})).toBeVisible();
+ await expect(page.getByRole("button")).toHaveCount(0);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
+});
