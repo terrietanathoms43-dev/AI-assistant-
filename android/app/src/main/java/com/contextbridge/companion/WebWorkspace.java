@@ -5,7 +5,6 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
-import android.graphics.Color;
 import android.view.View;
 import android.view.WindowInsets;
 import android.webkit.*;
@@ -44,12 +43,12 @@ final class WebWorkspace {
  }
  private static WebResourceResponse blocked(){return new WebResourceResponse("text/plain","UTF-8",403,"Blocked",java.util.Collections.emptyMap(),new java.io.ByteArrayInputStream(new byte[0]));}
  private void initialize(){
-  screen=new FrameLayout(activity);screen.setBackgroundColor(Color.WHITE);
+  screen=new FrameLayout(activity);screen.setBackgroundColor(activity.getColor(R.color.bubbli_background));
   screen.setOnApplyWindowInsetsListener((v,insets)->{
    if(android.os.Build.VERSION.SDK_INT>=30){android.graphics.Insets bars=insets.getInsets(WindowInsets.Type.systemBars());v.setPadding(bars.left,bars.top,bars.right,bars.bottom);}
    return insets;
   });
-  web=new WebView(activity);SmartReplyArchive.attach(web);
+  web=new WebView(activity);web.setBackgroundColor(activity.getColor(R.color.bubbli_background));SmartReplyArchive.attach(web);
   WebView.setWebContentsDebuggingEnabled(false);
   WebSettings s=web.getSettings();
   s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);
@@ -57,7 +56,7 @@ final class WebWorkspace {
   s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
   s.setJavaScriptCanOpenWindowsAutomatically(false);s.setSupportMultipleWindows(false);
   s.setSafeBrowsingEnabled(true);
-  s.setUserAgentString(s.getUserAgentString()+" BubbliCompanion/0.1.32");
+  s.setUserAgentString(s.getUserAgentString()+" BubbliCompanion/0.1.33");
   CookieManager.getInstance().setAcceptThirdPartyCookies(web,false);
   web.setWebChromeClient(new WebChromeClient(){
    @Override public void onPermissionRequest(PermissionRequest request){request.deny();}
@@ -100,8 +99,8 @@ final class WebWorkspace {
    }
   });
   screen.addView(web,new FrameLayout.LayoutParams(-1,-1));
-  progress=new LinearLayout(activity);progress.setOrientation(LinearLayout.VERTICAL);progress.setGravity(android.view.Gravity.CENTER);progress.setPadding(28,24,28,24);progress.setBackgroundColor(Color.WHITE);
-  status=new TextView(activity);status.setTextColor(0xff59349e);status.setTextSize(16);status.setGravity(android.view.Gravity.CENTER);status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);progress.addView(status,new LinearLayout.LayoutParams(-1,-2));
+  progress=new LinearLayout(activity);progress.setOrientation(LinearLayout.VERTICAL);progress.setGravity(android.view.Gravity.CENTER);progress.setPadding(28,24,28,24);progress.setBackgroundColor(activity.getColor(R.color.bubbli_background));
+  status=new TextView(activity);status.setTextColor(activity.getColor(R.color.bubbli_primary));status.setTextSize(16);status.setGravity(android.view.Gravity.CENTER);status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);progress.addView(status,new LinearLayout.LayoutParams(-1,-2));
   Button back=new Button(activity);back.setText("Back to backup options");back.setAllCaps(false);back.setOnClickListener(v->hide());progress.addView(back,new LinearLayout.LayoutParams(-1,-2));
   screen.addView(progress,new FrameLayout.LayoutParams(-1,-1));screen.setVisibility(View.GONE);host.addView(screen,new FrameLayout.LayoutParams(-1,-1));
   web.loadUrl(START);
@@ -233,6 +232,18 @@ final class WebWorkspace {
   }catch(Exception e){activity.runOnUiThread(()->Toast.makeText(activity,"Could not read this photo. Try a smaller image.",Toast.LENGTH_LONG).show());}},"bubbli-profile-photo").start();
  }
  void cancelTransfer(){onImported=null;generation++;openingSaved=false;payload=null;delivering=false;handler.removeCallbacks(poll);}
+ private boolean backPending=false;
+ void goBack(){
+  if(backPending)return;
+  if(web==null||!loaded||!showing||payload!=null||progress.getVisibility()==View.VISIBLE||web.getUrl()==null||!trusted(Uri.parse(web.getUrl()))){hide();return;}
+  final WebView target=web;
+  backPending=true;
+  target.evaluateJavascript("(function(){if(location.origin!=='"+ORIGIN+"'||window!==window.top)return false;return !window.dispatchEvent(new Event('bubbli:back',{cancelable:true}));})()",value->{
+   backPending=false;
+   if(web!=target||!showing)return;
+   if(!"true".equals(value))hide();
+  });
+ }
  void hide(){cancelTransfer();showing=false;if(screen!=null)screen.setVisibility(View.GONE);nativeView.setVisibility(View.VISIBLE);}
  void destroy(){cancelTransfer();showing=false;if(web!=null){SmartReplyArchive.detach(web);screen.removeView(web);web.stopLoading();web.destroy();web=null;}if(screen!=null){host.removeView(screen);screen=null;}feedback=null;}
 }

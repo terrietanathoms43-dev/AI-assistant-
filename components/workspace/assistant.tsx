@@ -1,7 +1,7 @@
 "use client";
 import {useState,useRef,useEffect,useSyncExternalStore,useMemo} from "react";
 import Link from "next/link";
-import {ArrowLeft,MessageSquare,Plus,Trash2,Pencil,Copy,PanelLeft,Share2,X,Search,Sparkles,Paperclip,ClipboardList,MessageCircle,Send} from "lucide-react";
+import {ArrowLeft,MessageSquare,Plus,Trash2,Pencil,Copy,PanelLeft,Share2,X,Search,Sparkles,Paperclip,ClipboardList,MessageCircle,Send,ArrowDown} from "lucide-react";
 import {Button} from "@/components/ui/button";
 import {conversationKey} from "@/lib/intelligence";
 import {replyToQuestion} from "@/lib/assistant-local";
@@ -37,17 +37,28 @@ export function Assistant({initialQuery="",initialScope=""}:{initialQuery?:strin
  const layoutRef=useRef<HTMLElement>(null);
  const composer=useRef<HTMLTextAreaElement>(null);
  const last=useRef<HTMLDivElement>(null);
+ const pinned=useRef(true);
+ const [showJump,setShowJump]=useState(false);
  const options=useMemo(()=>{const map=new Map(messages.map(m=>[conversationKey(m),m.conversation]));for(const c of selectedChats)map.set("selected:"+c.id,c.label);return map;},[messages,selectedChats]);
  const initialApplied=useRef(false);
  useEffect(()=>{if(!initialApplied.current&&initialScope&&options.has(initialScope)){initialApplied.current=true;updateThread({...thread,scope:initialScope});}},[initialScope,options,thread,updateThread]);
  const safeScope=thread.scope==="all"||options.has(thread.scope)?thread.scope:"";
- useEffect(()=>{if(thread.turns.length)last.current?.scrollIntoView({block:"nearest"});},[activeThread,thread.turns.length]);
+ useEffect(()=>{if(pinned.current&&thread.turns.length)last.current?.scrollIntoView({block:"end"});},[activeThread,thread.turns.length]);
+ useEffect(()=>{
+  function handleBack(e:Event){
+   if(history){e.preventDefault();setHistory(false);setDeleting(null);setHistoryQuery("");requestAnimationFrame(()=>historyToggle.current?.focus());}
+   else if(aiDialog){e.preventDefault();setAIDialog(false);setAIConsent(false);}
+   else if(naming){e.preventDefault();setNaming(false);}
+   else {const exit=layoutRef.current?.querySelector<HTMLAnchorElement>(".bubbli-assistant-exit");if(exit){e.preventDefault();exit.click();}}
+  }
+  window.addEventListener("bubbli:back",handleBack);return()=>window.removeEventListener("bubbli:back",handleBack);
+ },[history,aiDialog,naming]);
  useEffect(()=>{
   // Android browsers may resize only the visual viewport when their keyboard opens.
   const viewport=window.visualViewport;
   const layout=layoutRef.current;
   if(!viewport||!layout)return;
-  const fit=()=>{layout.style.setProperty("--bubbli-chat-height",viewport.height+"px");layout.style.setProperty("--bubbli-chat-top",viewport.offsetTop+"px");};
+  const fit=()=>{layout.style.setProperty("--bubbli-chat-height",viewport.height+"px");layout.style.setProperty("--bubbli-chat-top",viewport.offsetTop+"px");if(pinned.current)requestAnimationFrame(()=>{if(pinned.current)last.current?.scrollIntoView({block:"end"});});};
   fit();viewport.addEventListener("resize",fit);viewport.addEventListener("scroll",fit);
   return ()=>{viewport.removeEventListener("resize",fit);viewport.removeEventListener("scroll",fit);};
  },[]);
@@ -59,7 +70,7 @@ export function Assistant({initialQuery="",initialScope=""}:{initialQuery?:strin
   else if(dialog.open)dialog.close();
  },[history,desktop]);
  function closeHistory(){setHistory(false);setDeleting(null);setHistoryQuery("");requestAnimationFrame(()=>historyToggle.current?.focus());}
- function startThread(){if(pending.current)return;newThread();setQuery("");setFeedback("");setDeleting(null);if(!desktop)closeHistory();}
+ function startThread(){if(pending.current)return;pinned.current=true;setShowJump(false);newThread();setQuery("");setFeedback("");setDeleting(null);if(!desktop)closeHistory();}
 
  function enableAI(){
   if(!aiConsent){setAIError("Confirm permission to process relevant messages with OpenAI.");return;}
@@ -69,6 +80,7 @@ export function Assistant({initialQuery="",initialScope=""}:{initialQuery?:strin
  async function submit(){
   const text=query.trim();if(!text||text.length>2000||!safeScope||thread.turns.length>=99||pending.current)return;
   if(ai.configured&&(!ai.authorized||!aiConsent)){setAIDialog(true);return;}
+  pinned.current=true;setShowJump(false);
   const currentThread={...thread,scope:safeScope};
   const userTurn={id:crypto.randomUUID(),role:"user" as const,text};
   if(!ai.configured){
@@ -89,7 +101,7 @@ export function Assistant({initialQuery="",initialScope=""}:{initialQuery?:strin
   }catch(e){setFeedback(e instanceof Error?e.message:"AI request failed. Retry.");setQuery(text);await updateThread(currentThread);}
   finally{pending.current=false;setThinking(false);}
  }
- function switchThread(id:string){if(pending.current)return;setActiveThread(id);setQuery("");setFeedback("");setDeleting(null);if(!desktop)closeHistory();}
+ function switchThread(id:string){if(pending.current)return;pinned.current=true;setShowJump(false);setActiveThread(id);setQuery("");setFeedback("");setDeleting(null);if(!desktop)closeHistory();}
  const visibleThreads=[...threads].reverse().filter(t=>t.title.toLowerCase().includes(historyQuery.trim().toLowerCase()));
  const activeCategory=selectedChats.find(chat=>"selected:"+chat.id===safeScope)?.category;
  const historyContent=<div className="flex min-h-0 flex-1 flex-col gap-3">
@@ -110,14 +122,14 @@ export function Assistant({initialQuery="",initialScope=""}:{initialQuery?:strin
  <header className="bubbli-assistant-header flex shrink-0 items-center gap-1 border-b px-2 py-1"><Link href="/" aria-label="Exit assistant" className="bubbli-assistant-exit grid size-11 shrink-0 place-items-center rounded-full text-violet-ink hover:bg-violet-soft md:hidden"><ArrowLeft className="size-5" aria-hidden/></Link><button ref={historyToggle} type="button" className="grid size-11 shrink-0 place-items-center rounded-full text-violet-ink hover:bg-violet-soft" aria-label="Chat history" aria-expanded={history} aria-controls={desktop?(history?"assistant-history-desktop":undefined):"assistant-history-mobile"} onClick={()=>history?closeHistory():setHistory(true)}><PanelLeft className="size-5" aria-hidden/></button><span className="bubbli-header-mascot grid size-8 shrink-0 place-items-center rounded-full bg-violet-soft text-violet-ink"><BubbleMascot className="size-6"/></span><div className="min-w-0 flex-1"><p className="flex items-center gap-1 text-sm font-bold leading-tight text-violet-ink"><span className="truncate">{assistantName}</span><Sparkles className="size-4 shrink-0 text-[#DFA73F]" aria-hidden/></p><label className="flex min-w-0 items-center text-xs text-muted-foreground"><span className="sr-only">Conversation context</span><select aria-label="Conversation context" value={safeScope} className="bubbli-header-context w-full min-w-0 rounded-md bg-transparent text-xs leading-tight" disabled={thinking} onChange={e=>updateThread({...thread,scope:e.target.value})}>{!safeScope&&<option value="">Choose context</option>}<option value="all">All chats</option>{[...options].map(([id,label])=><option value={id} key={id}>{label}</option>)}</select></label><span className="sr-only">{ai.configured?"OpenAI assistant available":"Local assistant"}</span></div><button className="grid size-11 shrink-0 place-items-center rounded-full text-violet-ink hover:bg-accent" aria-label="Name assistant" onClick={()=>{setName(assistantName);setNaming(v=>!v);}}><Pencil className="size-4" aria-hidden/></button>{!history&&<Button className="size-11 shrink-0 rounded-full p-0" aria-label="New chat" onClick={startThread}><Plus className="size-4" aria-hidden/></Button>}</header>
  {naming&&<form className="flex flex-wrap items-end gap-2 border-b p-3" onSubmit={async e=>{e.preventDefault();if(await setAssistantName(name))setNaming(false);}}><label className="grid min-w-0 flex-1 gap-1 text-xs font-medium">Assistant name<input className="min-h-11 min-w-0 rounded-md border bg-background px-3" value={name} maxLength={40} required onChange={e=>setName(e.target.value)}/></label><Button type="submit" variant="primary">Save name</Button></form>}
  <div className="bubbli-assistant-topic hidden shrink-0 flex-wrap md:flex items-center justify-between gap-2 border-b px-4 py-2.5"><h2 className="min-w-0 flex-1 text-sm font-semibold [overflow-wrap:anywhere]">{thread.title==="New chat"?"New conversation":thread.title}</h2>{activeCategory&&activeCategory!=="Uncategorized"?<span className="bubbli-category-tag rounded-full px-2 py-1 text-xs font-medium" data-category={activeCategory}>{activeCategory}</span>:null}<span className="rounded-full bg-violet-soft px-2 py-1 text-xs font-medium text-violet-ink">{safeScope==="all"?"All chats":options.get(safeScope)??"Choose context"}</span></div>
- <div className="bubbli-assistant-paper min-h-0 flex-1 space-y-3 overflow-y-auto p-3 sm:p-5" aria-live="polite" aria-label="Conversation messages">
+ <div className="relative min-h-0 flex-1"><div onScroll={e=>{const el=e.currentTarget;pinned.current=el.scrollHeight-el.scrollTop-el.clientHeight<96;setShowJump(!pinned.current);}} className="bubbli-assistant-paper h-full space-y-3 overflow-y-auto p-3 sm:p-5" aria-live="polite" aria-label="Conversation messages">
  {!thread.turns.length&&<div className="mx-auto max-w-md py-6 text-center sm:py-10"><div className="mx-auto flex justify-center"><HeadphoneMascot className="w-28 sm:w-36"/></div><h2 className="mt-4 text-xl font-semibold">What would you like to know?</h2><p className="mt-2 text-sm text-muted-foreground">Ask {assistantName} about a conversation, request a recap, or prepare a reply. Your imported conversations provide context automatically.</p><div className="mt-5 flex flex-wrap justify-center gap-2">{[{label:"Get a recap",prompt:"Give me a recap of my shared conversations."},{label:"Find a conversation",prompt:"Show conversation "},{label:"Prepare a reply",prompt:"Create a response for "}].map(item=><button type="button" key={item.label} className="bubbli-assistant-suggestion min-h-11 rounded-full px-3 text-sm font-medium" onClick={()=>{setQuery(item.prompt);composer.current?.focus();}}>{item.label}</button>)}</div></div>}
  {thread.turns.map(turn=><div key={turn.id} data-role={turn.role} className={turn.role==="user"?"bubbli-user-bubble ml-auto w-fit max-w-[88%] rounded-[20px] rounded-br-sm px-3 py-2":"bubbli-assistant-bubble mr-auto w-fit max-w-[96%] rounded-[20px] rounded-bl-sm border px-3 py-2"}>{turn.role==="assistant"&&<p className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-violet-ink"><BubbleMascot className="size-5 shrink-0"/>{assistantName}</p>}<div className={turn.role==="assistant"&&turn.text.startsWith("Here is a local evidence recap")?"bubbli-recap rounded-xl p-3":""}>{turn.role==="assistant"&&turn.text.startsWith("Here is a local evidence recap")&&<p className="mb-2 flex items-center gap-2 text-sm font-semibold text-violet-ink"><ClipboardList className="size-4" aria-hidden/>Context recap</p>}<p className="whitespace-pre-wrap text-sm leading-relaxed [overflow-wrap:anywhere]">{turn.text}</p></div>
  {turn.sourceIds?.length? <details className="bubbli-evidence-box mt-2 rounded-xl border"><summary className="min-h-9 cursor-pointer px-2.5 py-2 text-xs font-medium text-violet-ink"><Paperclip className="mr-1 inline size-4" aria-hidden/>Sources ({messages.filter(m=>turn.sourceIds?.includes(m.id)).length})</summary><div className="grid gap-2 border-t p-2">{turn.sourceIds.map(id=>messages.find(m=>m.id===id)).filter(m=>m!==undefined).map(m=><div key={m.id} className="bubbli-source-card min-w-0 rounded-xl border"><div className="flex items-center gap-2 px-3 pt-3 text-xs font-semibold text-mint-ink"><MessageCircle className="size-4 shrink-0" aria-hidden/>{m.imported?(m.id.startsWith("backup:")?"WhatsApp backup":"Previously imported WhatsApp chat"):m.source==="demo"?"Sample conversation":"Shared excerpt"}</div><Evidence message={m}/></div>)}</div></details>:null}
  {turn.draft!==undefined&&<div className="bubbli-evidence-box mt-3 grid gap-2 rounded-2xl border p-3"><label className="grid gap-1 text-sm">Review response<textarea className="min-w-0 rounded-md border bg-background p-2 text-sm" rows={3} value={turn.draft} onChange={e=>updateThread({...thread,turns:thread.turns.map(t=>t.id===turn.id?{...t,draft:e.target.value.slice(0,2000)}:t)})}/></label><div className="flex flex-wrap gap-2"><Button disabled={!turn.draft?.trim()} onClick={async()=>{try{await navigator.clipboard.writeText(turn.draft??"");setFeedback("Draft copied. Select the intended chat in WhatsApp and send it yourself.");}catch{setFeedback("Copy unavailable. Select the draft text manually.");}}}><Copy className="size-4" aria-hidden/>Copy draft</Button><Button variant="primary" disabled={!turn.draft?.trim()} onClick={async()=>{if(!navigator.share){setFeedback("Sharing is unavailable in this browser. Copy the draft and open WhatsApp.");return;}try{await navigator.share({text:turn.draft});setFeedback("Draft handed to the system share menu. Confirm the recipient and sending in WhatsApp; delivery is not verified.");}catch{setFeedback("Sharing cancelled or unavailable. Nothing has been confirmed as sent.");}}}><Share2 className="size-4" aria-hidden/>Share reviewed reply</Button></div></div>}</div>)}
- {thinking&&<p role="status" className="px-2 py-2 text-sm text-muted-foreground">Bubbli is thinking…</p>}
+ {thinking&&<p role="status" className="bubbli-thinking flex items-center gap-2 px-2 py-2 text-sm text-muted-foreground"><span className="bubbli-thinking-dot" aria-hidden/><span className="bubbli-thinking-dot" aria-hidden/><span className="bubbli-thinking-dot" aria-hidden/>Bubbli is thinking…</p>}
  <div ref={last}/>
- </div>
+ </div>{showJump&&<button type="button" aria-label="Jump to latest message" onClick={()=>{pinned.current=true;setShowJump(false);last.current?.scrollIntoView({block:"end"});}} className="bubbli-jump-latest absolute bottom-3 right-3 grid size-11 place-items-center rounded-full border bg-card text-violet-ink shadow-sm"><ArrowDown className="size-5" aria-hidden/></button>}</div>
  {aiDialog&&<div className="border-t bg-card p-3"><p className="text-sm font-semibold">Enable OpenAI assistant</p><p className="mt-1 text-xs text-muted-foreground">Relevant imported messages and your questions will be sent to OpenAI to generate answers. Bubbli does not store them on its server. Provider data policies apply. Only share conversations you have permission to process.</p>{!ai.authorized&&<Link href="/login" className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-link">Sign in to use AI</Link>}<label className="mt-2 flex gap-2 text-xs"><input type="checkbox" checked={aiConsent} onChange={e=>setAIConsent(e.target.checked)}/>Allow AI analysis of relevant imported messages during this session.</label>{aiError&&<p role="alert" className="mt-1 text-xs text-muted-foreground">{aiError}</p>}<div className="mt-2 flex gap-2"><Button variant="primary" disabled={!aiConsent||!ai.authorized} onClick={enableAI}>Enable AI</Button><Button onClick={()=>{setAIDialog(false);setAIConsent(false);}}>Cancel</Button></div></div>}
  <form className="bubbli-assistant-composer grid shrink-0 gap-1 border-t px-2 py-1 sm:px-3" onSubmit={e=>{e.preventDefault();submit();}}>
 

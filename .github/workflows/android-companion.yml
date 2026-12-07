@@ -7,6 +7,12 @@ on:
       - 'scripts/release_gate*.py'
       - 'backup-lab/src/main/java/**'
       - '.github/workflows/android-companion.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'android/**'
+      - 'backup-lab/src/main/java/**'
+      - '.github/workflows/android-companion.yml'
   workflow_dispatch:
     inputs:
       publish_preview:

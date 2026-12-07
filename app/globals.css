@@ -332,3 +332,9 @@
  .bubbli-canvas[data-native-companion="true"] .bubbli-assistant-composer .bubbli-send-button {min-height:44px;height:44px;}
 }
 @media(prefers-reduced-motion:reduce){.bubbli-action-sheet[open]{animation:none;}}
+
+.bubbli-thinking-dot {width:6px;height:6px;border-radius:50%;background:var(--violet-ink);animation:bubbli-pulse 1.2s ease-in-out infinite;}
+.bubbli-thinking-dot:nth-child(2){animation-delay:.15s;}
+.bubbli-thinking-dot:nth-child(3){animation-delay:.3s;}
+@keyframes bubbli-pulse {0%,80%,100%{opacity:.45;transform:translateY(0);}40%{opacity:1;transform:translateY(-3px);}}
+@media(prefers-reduced-motion:reduce){.bubbli-thinking-dot{animation:none;}}

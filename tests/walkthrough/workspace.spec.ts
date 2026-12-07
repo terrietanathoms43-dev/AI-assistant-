@@ -513,3 +513,16 @@ test("chat action sheet supports contextual opening and platform back",async({pa
  await page.keyboard.press("Escape");
  await expect(page.getByRole("dialog",{name:"Chat options"})).toHaveCount(0);
 });
+
+test("assistant platform back closes history before leaving conversation",async({page},info)=>{
+ test.skip(!info.project.name.startsWith("phone"));
+ await page.goto("/assistant");
+ await page.getByRole("button",{name:"Chat history"}).click();
+ await expect(page.getByRole("dialog",{name:"Your chats"})).toBeVisible();
+ const back=()=>page.evaluate(()=>!window.dispatchEvent(new Event("bubbli:back",{cancelable:true})));
+ expect(await back()).toBe(true);
+ await expect(page.getByRole("dialog",{name:"Your chats"})).toBeHidden();
+ await expect(page.getByRole("textbox",{name:"Message assistant"})).toBeVisible();
+ expect(await back()).toBe(true);
+ await expect(page).toHaveURL(/\/$/);
+});
