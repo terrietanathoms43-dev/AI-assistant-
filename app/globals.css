@@ -299,7 +299,7 @@
 .bubbli-composer-field {background:var(--background);}
 .bubbli-message-input::placeholder,.bubbli-inbox-search input::placeholder {color:var(--muted-foreground);opacity:1;}
 .bubbli-mobile-header,.bubbli-mobile-nav {background:var(--card);}
-.bubbli-action:not(:disabled):active,.bubbli-native-icon:active,.bubbli-nav-destination:active {
+.bubbli-action:not(:disabled):active,.bubbli-secondary-action:not(:disabled):active,.bubbli-native-icon:active,.bubbli-nav-destination:active {
  box-shadow:inset 0 0 0 100px var(--native-press);
 }
 .bubbli-native-icon {touch-action:manipulation;transition:background-color .12s;}
@@ -316,3 +316,5 @@
  .bubbli-assistant-bubble {max-width:96%;}
 }
 @media(prefers-reduced-motion:reduce){.bubbli-native-icon{transition:none;}}
+
+.bubbli-secondary-action {touch-action:manipulation;-webkit-tap-highlight-color:transparent;}
